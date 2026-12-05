@@ -31,13 +31,22 @@ interface HeroNetworkMapProps {
 }
 
 const NODE_POSITIONS = [
-  { x: 350, y: 310, color: '#FF9900' },
-  { x: 1570, y: 310, color: '#4285F4' },
-  { x: 390, y: 780, color: '#00A4EF' },
-  { x: 1530, y: 780, color: '#10B981' },
+  { x: 320, y: 315, color: '#FF9900' },
+  { x: 1600, y: 315, color: '#4285F4' },
+  { x: 340, y: 740, color: '#00A4EF' },
+  { x: 1580, y: 740, color: '#76B900' },
 ];
 
-const HUB = { x: 960, y: 540 };
+const HUB = { x: 960, y: 520 };
+
+const SLUG_LABELS: Record<string, string> = {
+  amazonaws: 'AWS',
+  aws: 'AWS',
+  googlecloud: 'Google Cloud',
+  microsoft: 'Azure',
+  microsoftazure: 'Azure',
+  nvidia: 'NVIDIA',
+};
 
 export const HeroNetworkMap: React.FC<HeroNetworkMapProps> = ({
   data,
@@ -47,30 +56,11 @@ export const HeroNetworkMap: React.FC<HeroNetworkMapProps> = ({
   reactionMood = 'tech',
 }) => {
   const frame = useCurrentFrame();
-  const { fps, durationInFrames } = useVideoConfig();
+  const { fps } = useVideoConfig();
   const palette = EDITORIAL_ZONES[resolveBeatZone(zone, 'network')];
 
-  // Sequential node zoom-focus camera rig within the Atlas zone
-  const ease = Easing.inOut(Easing.cubic);
-  const KEY_T = [0, 35, 95, 160, 230, Math.max(240, durationInFrames)];
-  const fx = interpolate(frame, KEY_T, [960, 660, 1260, 740, 960, 960], {
-    easing: ease,
-    extrapolateLeft: 'clamp',
-    extrapolateRight: 'clamp',
-  });
-  const fy = interpolate(frame, KEY_T, [540, 420, 420, 650, 540, 540], {
-    easing: ease,
-    extrapolateLeft: 'clamp',
-    extrapolateRight: 'clamp',
-  });
-  const z = interpolate(frame, KEY_T, [1.08, 1.09, 1.09, 1.07, 1.0, 1.0], {
-    easing: ease,
-    extrapolateLeft: 'clamp',
-    extrapolateRight: 'clamp',
-  });
-
   const logos = assets?.logos ?? [];
-  const cableProgress = interpolate(frame, [10, 56], [0, 1], {
+  const cableProgress = interpolate(frame, [8, 44], [0, 1], {
     easing: Easing.out(Easing.cubic),
     extrapolateLeft: 'clamp',
     extrapolateRight: 'clamp',
@@ -79,8 +69,10 @@ export const HeroNetworkMap: React.FC<HeroNetworkMapProps> = ({
   const hubSpring = spring({
     frame,
     fps,
-    config: { damping: 16, stiffness: 110 },
+    config: { damping: 16, stiffness: 120 },
   });
+
+  const activeNodeIdx = Math.floor(frame / Math.max(1, Math.round(fps * 1.1))) % Math.max(1, Math.min(4, logos.length));
 
   const networkLines = logos.slice(0, 4).map((_, idx) => {
     const pos = NODE_POSITIONS[idx % NODE_POSITIONS.length];
@@ -120,8 +112,6 @@ export const HeroNetworkMap: React.FC<HeroNetworkMapProps> = ({
           position: 'absolute',
           width: 1920,
           height: 1080,
-          transform: `translate(${960 - fx}px, ${540 - fy}px) scale(${z})`,
-          transformOrigin: `${fx}px ${fy}px`,
         }}
       >
         <LiveNetworkPulses lines={networkLines} progress={cableProgress} />
@@ -195,11 +185,14 @@ export const HeroNetworkMap: React.FC<HeroNetworkMapProps> = ({
         {logos.slice(0, 4).map((logo, idx) => {
           const pos = NODE_POSITIONS[idx % NODE_POSITIONS.length];
           const nodeSpring = spring({
-            frame: Math.max(0, frame - (18 + idx * 8)),
+            frame: Math.max(0, frame - (12 + idx * 6)),
             fps,
-            config: { damping: 14, stiffness: 130 },
+            config: { damping: 14, stiffness: 140 },
           });
-          const breathe = 1 + Math.sin(frame * 0.06 + idx) * 0.02;
+          const isActive = idx === activeNodeIdx;
+          const activeScale = isActive ? 1.07 : 1.0;
+          const breathe = 1 + Math.sin(frame * 0.06 + idx) * 0.015;
+          const displayLabel = SLUG_LABELS[logo.slug.toLowerCase()] ?? logo.slug;
           return (
             <div
               key={logo.slug}
@@ -212,18 +205,20 @@ export const HeroNetworkMap: React.FC<HeroNetworkMapProps> = ({
                 borderRadius: 18,
                 backgroundColor: '#FFFFFF',
                 border: `4px solid ${pos.color}`,
-                boxShadow: '0 20px 44px rgba(3, 12, 28, 0.45)',
+                boxShadow: isActive
+                  ? `0 0 0 6px ${pos.color}44, 0 22px 48px rgba(3, 12, 28, 0.55)`
+                  : '0 20px 44px rgba(3, 12, 28, 0.45)',
                 display: 'flex',
                 flexDirection: 'column',
                 alignItems: 'center',
                 justifyContent: 'center',
                 padding: 16,
-                transform: `scale(${nodeSpring * breathe})`,
+                transform: `scale(${nodeSpring * breathe * activeScale})`,
               }}
             >
               <Img
                 src={staticFile(logo.path)}
-                style={{ maxWidth: 136, maxHeight: 70, objectFit: 'contain' }}
+                style={{ width: 64, height: 64, objectFit: 'contain' }}
               />
               <span
                 style={{
@@ -232,18 +227,18 @@ export const HeroNetworkMap: React.FC<HeroNetworkMapProps> = ({
                   fontSize: 15,
                   fontWeight: 800,
                   color: '#0F172A',
-                  letterSpacing: 1.4,
+                  letterSpacing: 1.2,
                   textTransform: 'uppercase',
                 }}
               >
-                {logo.slug}
+                {displayLabel}
               </span>
             </div>
           );
         })}
 
         {/* Header Label */}
-        <div style={{ position: 'absolute', top: 56, left: 90 }}>
+        <div style={{ position: 'absolute', top: 48, left: 88 }}>
           <div
             style={{
               fontFamily: EDITORIAL_FONTS.mono,
@@ -269,12 +264,12 @@ export const HeroNetworkMap: React.FC<HeroNetworkMapProps> = ({
           </div>
         </div>
 
-        {/* 3.0s Micro-Beat: Expressive Cutout Illustration */}
+        {/* 1.8s Micro-Beat: Expressive Cutout Illustration */}
         <ExpressiveReactionPop
           mood={reactionMood}
           reactionPath={assets?.reaction}
-          delaySec={2.6}
-          style={{ position: 'absolute', top: 48, right: 86 }}
+          delaySec={1.8}
+          style={{ position: 'absolute', top: 44, right: 88 }}
         />
       </div>
     </AbsoluteFill>

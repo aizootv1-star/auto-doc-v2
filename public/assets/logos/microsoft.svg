@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="240" height="120" viewBox="0 0 240 120">
-  <rect x="2" y="2" width="236" height="116" rx="18" fill="#FFFFFF" stroke="#00A4EF" stroke-width="4"/>
-  <circle cx="42" cy="60" r="18" fill="#00A4EF"/>
-  <text x="74" y="62" font-family="system-ui, sans-serif" font-size="28" font-weight="900" fill="#0F172A">Azure</text>
-  <text x="74" y="88" font-family="system-ui, sans-serif" font-size="13" font-weight="700" fill="#475569">Microsoft Cloud</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <rect x="8" y="8" width="22" height="22" rx="3" fill="#F25022"/>
+  <rect x="34" y="8" width="22" height="22" rx="3" fill="#7FBA00"/>
+  <rect x="8" y="34" width="22" height="22" rx="3" fill="#00A4EF"/>
+  <rect x="34" y="34" width="22" height="22" rx="3" fill="#FFB900"/>
 </svg>

@@ -51,11 +51,11 @@ export const Hero2DData: React.FC<Hero2DDataProps> = ({
     extrapolateRight: 'clamp',
   });
 
-  const animatedCounter = Math.round(
-    interpolate(enter, [0, 1], [0, data.value], {
-      extrapolateRight: 'clamp',
-    })
-  );
+  const counterProgress = interpolate(frame, [0, Math.round(fps * 2.2)], [0, 1], {
+    extrapolateLeft: 'clamp',
+    extrapolateRight: 'clamp',
+  });
+  const animatedCounter = Math.round(data.value * counterProgress);
 
   const items = data.items ?? [
     { label: data.label, value: data.value, color: palette.accent },
@@ -270,13 +270,13 @@ export const Hero2DData: React.FC<Hero2DDataProps> = ({
           <ExpressiveReactionPop
             mood={reactionMood ?? 'boom'}
             reactionPath={assets?.reaction}
-            delaySec={2.6}
+            delaySec={1.9}
           />
         </div>
       ) : null}
 
-      {/* 1.8s Micro-Beat: Bottom Insight Pill */}
-      <MicroBeatSequencer delaySec={1.6}>
+      {/* 1.4s Micro-Beat: Bottom Insight Pill */}
+      <MicroBeatSequencer delaySec={1.4}>
         <div
           style={{
             marginTop: 22,

@@ -86,16 +86,50 @@ def http_get_bytes(url: str, timeout: int = 20) -> Optional[bytes]:
     return None
 
 
+CUSTOM_BRAND_SVGS: Dict[str, str] = {
+    "amazonaws": """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <rect x="6" y="8" width="52" height="36" rx="10" fill="#FF9900"/>
+  <rect x="14" y="16" width="36" height="6" rx="3" fill="#111827"/>
+  <rect x="14" y="28" width="24" height="6" rx="3" fill="#111827"/>
+  <path d="M12 50 Q32 60 52 48" fill="none" stroke="#FF9900" stroke-width="5" stroke-linecap="round"/>
+  <polygon points="55,46 46,45 51,53" fill="#FF9900"/>
+</svg>
+""",
+    "aws": """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <rect x="6" y="8" width="52" height="36" rx="10" fill="#FF9900"/>
+  <rect x="14" y="16" width="36" height="6" rx="3" fill="#111827"/>
+  <rect x="14" y="28" width="24" height="6" rx="3" fill="#111827"/>
+  <path d="M12 50 Q32 60 52 48" fill="none" stroke="#FF9900" stroke-width="5" stroke-linecap="round"/>
+  <polygon points="55,46 46,45 51,53" fill="#FF9900"/>
+</svg>
+""",
+    "microsoft": """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <rect x="8" y="8" width="22" height="22" rx="3" fill="#F25022"/>
+  <rect x="34" y="8" width="22" height="22" rx="3" fill="#7FBA00"/>
+  <rect x="8" y="34" width="22" height="22" rx="3" fill="#00A4EF"/>
+  <rect x="34" y="34" width="22" height="22" rx="3" fill="#FFB900"/>
+</svg>
+""",
+    "microsoftazure": """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <polygon points="34,10 12,52 26,52 38,28" fill="#0078D4"/>
+  <polygon points="36,16 52,52 24,52 32,40 42,40" fill="#00A4EF"/>
+</svg>
+""",
+    "upi": """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <polygon points="18,12 40,32 18,52 26,32" fill="#097939"/>
+  <polygon points="30,12 52,32 30,52 38,32" fill="#FF7F00"/>
+</svg>
+""",
+}
+
+
 def make_fallback_logo_svg(slug: str) -> str:
     meta = BRAND_META.get(slug.lower(), {})
-    label = meta.get("label", slug.upper()[:8])
+    label = meta.get("label", slug.upper()[:4])
     color = meta.get("color", "0284C7")
-    sub = meta.get("sub", slug.title())
-    return f"""<svg xmlns="http://www.w3.org/2000/svg" width="240" height="120" viewBox="0 0 240 120">
-  <rect x="2" y="2" width="236" height="116" rx="18" fill="#FFFFFF" stroke="#{color}" stroke-width="4"/>
-  <circle cx="42" cy="60" r="18" fill="#{color}"/>
-  <text x="74" y="62" font-family="system-ui, sans-serif" font-size="28" font-weight="900" fill="#0F172A">{label}</text>
-  <text x="74" y="88" font-family="system-ui, sans-serif" font-size="13" font-weight="700" fill="#475569">{sub}</text>
+    return f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <rect x="6" y="6" width="52" height="52" rx="14" fill="#{color}"/>
+  <text x="32" y="40" text-anchor="middle" font-family="system-ui, sans-serif" font-size="20" font-weight="900" fill="#FFFFFF">{label}</text>
 </svg>
 """
 
@@ -103,8 +137,15 @@ def make_fallback_logo_svg(slug: str) -> str:
 def fetch_logo(slug: str) -> str:
     safe_slug = re.sub(r"[^a-z0-9_-]", "", slug.lower())
     out_svg = LOGOS_DIR / f"{safe_slug}.svg"
-    if out_svg.exists() and out_svg.stat().st_size > 100:
+
+    if safe_slug in CUSTOM_BRAND_SVGS:
+        out_svg.write_text(CUSTOM_BRAND_SVGS[safe_slug], encoding="utf-8")
         return f"assets/logos/{safe_slug}.svg"
+
+    if out_svg.exists() and out_svg.stat().st_size > 100:
+        existing = out_svg.read_text(encoding="utf-8", errors="ignore")
+        if 'viewBox="0 0 240 120"' not in existing:
+            return f"assets/logos/{safe_slug}.svg"
 
     meta = BRAND_META.get(safe_slug, {})
     color = meta.get("color", "0F172A")
@@ -145,20 +186,57 @@ def make_fallback_photo_svg(query: str) -> str:
 """
 
 
+BANNED_PHOTO_TERMS = {
+    "portrait", "painting", "grave", "cemetery", "tomb", "monument", "statue",
+    "memorial", "grant", "ulysses", "president", "general", "soldier", "historic",
+    "18th", "19th", "engraving", "bust", "sketch", "headshot", "selfie", "uniform",
+    "war", "battle", "coin", "stamp", "coat_of_arms", "seal_of", "flag_of",
+    "drawing", "caricature", "tombstone", "obituary", "funeral", "king", "queen",
+}
+
+TECH_FINANCE_TERMS = {
+    "server", "data", "center", "datacenter", "rack", "fiber", "optic", "cable",
+    "network", "cloud", "computer", "office", "building", "skyline", "terminal",
+    "circuit", "chip", "gpu", "modern", "city", "payment", "bank", "fintech",
+    "mumbai", "hyderabad", "india", "hardware", "switch", "router", "supercomputer",
+}
+
+
+def _is_valid_tech_photo(title: str, url: str, info: Dict[str, Any]) -> int:
+    """Return relevance score (>0) for modern landscape tech/finance photos, or -1 if rejected."""
+    w = int(info.get("width") or 0)
+    h = int(info.get("height") or 0)
+    if w < 800 or h < 450 or h == 0 or (w / h) < 1.2:
+        return -1
+
+    ext = info.get("extmetadata") or {}
+    desc = str((ext.get("ImageDescription") or {}).get("value", ""))
+    cats = str((ext.get("Categories") or {}).get("value", ""))
+    obj_name = str((ext.get("ObjectName") or {}).get("value", ""))
+    blob = f"{title} {url} {desc} {cats} {obj_name}".lower()
+    blob_clean = re.sub(r"<[^>]+>", " ", blob)
+
+    for banned in BANNED_PHOTO_TERMS:
+        if re.search(rf"\b{re.escape(banned)}\b", blob_clean) or banned in title.lower():
+            return -1
+
+    score = sum(1 for kw in TECH_FINANCE_TERMS if kw in blob_clean)
+    return score if score >= 1 else -1
+
+
 def fetch_wikimedia_photo(beat_id: str, query: str) -> str:
     safe_id = re.sub(r"[^a-zA-Z0-9_-]", "_", beat_id)
-    existing_jpg = PHOTOS_DIR / f"{safe_id}.jpg"
-    if existing_jpg.exists() and existing_jpg.stat().st_size > 2000:
-        return f"assets/photos/{safe_id}.jpg"
+    for stale in PHOTOS_DIR.glob(f"{safe_id}.*"):
+        stale.unlink(missing_ok=True)
 
     params = urllib.parse.urlencode({
         "action": "query",
         "generator": "search",
         "gsrnamespace": "6",
         "gsrsearch": f"{query} filetype:bitmap",
-        "gsrlimit": "6",
+        "gsrlimit": "15",
         "prop": "imageinfo",
-        "iiprop": "url|mime",
+        "iiprop": "url|mime|size|extmetadata",
         "iiurlwidth": "1280",
         "format": "json",
     })
@@ -168,7 +246,9 @@ def fetch_wikimedia_photo(beat_id: str, query: str) -> str:
         try:
             data = json.loads(raw_json.decode("utf-8"))
             pages = list(data.get("query", {}).get("pages", {}).values())
+            candidates: List[tuple[int, str, str]] = []
             for page in pages:
+                title = page.get("title", "")
                 info_list = page.get("imageinfo", [])
                 if not info_list:
                     continue
@@ -179,8 +259,14 @@ def fetch_wikimedia_photo(beat_id: str, query: str) -> str:
                 img_url = info.get("thumburl") or info.get("url")
                 if not img_url:
                     continue
+                score = _is_valid_tech_photo(title, img_url, info)
+                if score > 0:
+                    candidates.append((score, mime, img_url))
+
+            candidates.sort(key=lambda item: item[0], reverse=True)
+            for _, mime, img_url in candidates:
                 img_bytes = http_get_bytes(img_url, timeout=25)
-                if img_bytes and len(img_bytes) > 5000:
+                if img_bytes and len(img_bytes) > 8000:
                     ext = "png" if mime == "image/png" else "jpg"
                     out_file = PHOTOS_DIR / f"{safe_id}.{ext}"
                     out_file.write_bytes(img_bytes)

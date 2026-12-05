@@ -64,8 +64,8 @@ export const Hero25DVox: React.FC<Hero25DVoxProps> = ({
     return gen.toPaths(rect);
   }, []);
 
-  // 2.6s Micro-Beat: Marker highlight swipe across the headline
-  const markerProgress = interpolate(frame, [Math.round(fps * 2.2), Math.round(fps * 2.9)], [0, 1], {
+  // 1.5s Micro-Beat: Marker highlight swipe across the headline
+  const markerProgress = interpolate(frame, [Math.round(fps * 1.5), Math.round(fps * 2.2)], [0, 1], {
     easing: Easing.inOut(Easing.cubic),
     extrapolateLeft: 'clamp',
     extrapolateRight: 'clamp',
@@ -204,7 +204,7 @@ export const Hero25DVox: React.FC<Hero25DVoxProps> = ({
             </p>
           ) : null}
 
-          <MicroBeatSequencer delaySec={1.6}>
+          <MicroBeatSequencer delaySec={1.4}>
             <div
               style={{
                 marginTop: 26,
@@ -226,7 +226,7 @@ export const Hero25DVox: React.FC<Hero25DVoxProps> = ({
           </MicroBeatSequencer>
         </div>
 
-        {/* 1.2s Micro-Beat: Right Torn-Paper Photo Cutout (12fps stop-motion) */}
+        {/* 0.8s Micro-Beat: Right Torn-Paper Photo Cutout (12fps stop-motion) */}
         <div style={{ flex: 0.95, position: 'relative', display: 'flex', justifyContent: 'center' }}>
           {assets?.photo ? (
             <TornPaperCutout
@@ -234,17 +234,17 @@ export const Hero25DVox: React.FC<Hero25DVoxProps> = ({
               width={720}
               height={490}
               caption={heroTitle.toUpperCase()}
-              delaySec={1.1}
+              delaySec={0.8}
               tiltDeg={-1.8}
             />
           ) : null}
 
-          {/* 3.0s Micro-Beat: Expressive Cutout Illustration Pop */}
+          {/* 2.0s Micro-Beat: Expressive Cutout Illustration Pop */}
           <div style={{ position: 'absolute', right: -10, bottom: -36, zIndex: 5 }}>
             <ExpressiveReactionPop
               mood={reactionMood}
               reactionPath={assets?.reaction}
-              delaySec={2.8}
+              delaySec={2.0}
             />
           </div>
         </div>

@@ -1,65 +1,43 @@
 {
-  "title": "India's Hidden Cloud & Fintech Backbone",
+  "title": "10s Cloud & Fintech Test Story",
   "fps": 60,
   "width": 1920,
   "height": 1080,
   "transitionFrames": 0,
-  "audioDurationSec": 48.84,
-  "totalFrames": 2931,
+  "audioDurationSec": 16.872,
+  "totalFrames": 1013,
   "beats": [
     {
-      "id": "beat_01_fintech_surge",
+      "id": "beat_01_hook_counter",
       "style": "2d",
       "zone": "blueprint",
       "worldPos": {
         "x": 0,
         "y": 0,
         "zoom": 1,
-        "tiltX": 1.1,
-        "tiltY": -1.3
+        "tiltX": 1.0,
+        "tiltY": -1.2
       },
-      "hero": "Fintech Blueprint Data Surge",
-      "narration": "Har mahine India mein chaudah hazaar crore se zyada UPI transactions hote hain, lekin kya aapne kabhi socha hai ki har ek second mein itna bada financial traffic kaise handle hota hai?",
+      "hero": "Instant Cloud Hook",
+      "narration": "Ek click mein paisa jaata hai, par peeche chalta hai karodon ka cloud!",
       "sfx": "none",
-      "durationInFrames": 802,
+      "durationInFrames": 310,
       "entities": [
-        "visa",
-        "mastercard",
+        "upi",
         "razorpay"
       ],
       "reactionMood": "boom",
       "data2d": {
-        "variant": "bar-chart",
-        "label": "Monthly Digital Payment Volume (Crore Txns)",
-        "value": 14000,
-        "unit": "Cr",
-        "items": [
-          {
-            "label": "2021 Digital Volume",
-            "value": 3200,
-            "color": "#64748B"
-          },
-          {
-            "label": "2023 UPI Surge",
-            "value": 9800,
-            "color": "#0284C7"
-          },
-          {
-            "label": "Current Peak Scale",
-            "value": 14000,
-            "color": "#059669"
-          }
-        ]
+        "variant": "counter",
+        "label": "Cloud API Calls Per Second",
+        "value": 5400,
+        "unit": "+"
       },
       "resolvedAssets": {
         "logos": [
           {
-            "slug": "visa",
-            "path": "assets/logos/visa.svg"
-          },
-          {
-            "slug": "mastercard",
-            "path": "assets/logos/mastercard.svg"
+            "slug": "upi",
+            "path": "assets/logos/upi.svg"
           },
           {
             "slug": "razorpay",
@@ -70,73 +48,31 @@
       }
     },
     {
-      "id": "beat_02_vox_investigation",
-      "style": "2.5d",
-      "zone": "paper",
-      "worldPos": {
-        "x": 2400,
-        "y": -380,
-        "zoom": 1,
-        "tiltX": -0.9,
-        "tiltY": 1.4
-      },
-      "hero": "The Hidden Cloud Tax",
-      "narration": "Aapke phone par payment zero fee mein dikhta hai, par background mein har API call aur fraud check foreign cloud servers par chalta hai, jiska bill karodon mein aata hai.",
-      "sfx": "whoosh",
-      "durationInFrames": 730,
-      "entities": [
-        "razorpay",
-        "paytm"
-      ],
-      "imageQuery": "server room data center rack",
-      "reactionMood": "secret",
-      "data25d": {
-        "tag": "FINTECH AUDIT",
-        "headline": "Zero Fee UPI, Par Cloud Bill Karodon Mein?",
-        "highlightText": "Every Tap Hits Cloud Infrastructure",
-        "subtext": "Instant fraud scoring, ledger sync aur KYC verification milliseconds mein global cloud clusters par process hota hai."
-      },
-      "resolvedAssets": {
-        "logos": [
-          {
-            "slug": "razorpay",
-            "path": "assets/logos/razorpay.svg"
-          },
-          {
-            "slug": "paytm",
-            "path": "assets/logos/paytm.svg"
-          }
-        ],
-        "photo": "assets/photos/beat_02_vox_investigation.jpg",
-        "reaction": "assets/reactions/secret.svg"
-      }
-    },
-    {
-      "id": "beat_03_atlas_network",
+      "id": "beat_02_network_pulse",
       "style": "network",
       "zone": "atlas",
       "worldPos": {
-        "x": 4800,
-        "y": 260,
+        "x": 2400,
+        "y": -280,
         "zoom": 1,
-        "tiltX": 1.0,
-        "tiltY": -1.2
+        "tiltX": -0.9,
+        "tiltY": 1.1
       },
-      "hero": "Global Cloud Routing Atlas",
-      "narration": "Mumbai aur Hyderabad ke regions se lekar AWS, Google Cloud aur Microsoft Azure tak, poora Indian fintech stack ek ultra-low latency fiber network par live daudta hai.",
+      "hero": "Multi-Cloud Verification",
+      "narration": "AWS, Google Cloud, Azure aur NVIDIA milliseconds mein verify karte hain.",
       "sfx": "whoosh",
-      "durationInFrames": 822,
+      "durationInFrames": 423,
       "entities": [
         "amazonaws",
         "googlecloud",
         "microsoft",
         "nvidia"
       ],
-      "imageQuery": "submarine communications cable network",
+      "imageQuery": "data center server rack corridor",
       "reactionMood": "tech",
       "dataNetwork": {
-        "title": "Live Multi-Cloud Fintech Backbone",
-        "subtitle": "Mumbai & Hyderabad Fiber Mesh",
+        "title": "Live Multi-Cloud Mesh",
+        "subtitle": "Sub-Second Verification",
         "hubLabel": "INDIA FINTECH CORE"
       },
       "resolvedAssets": {
@@ -158,29 +94,29 @@
             "path": "assets/logos/nvidia.svg"
           }
         ],
-        "photo": "assets/photos/beat_03_atlas_network.jpg",
+        "photo": "assets/photos/beat_02_network_pulse.svg",
         "reaction": "assets/reactions/tech.svg"
       }
     },
     {
-      "id": "beat_04_3d_towers_payoff",
+      "id": "beat_03_3d_payoff",
       "style": "3d",
       "zone": "atlas",
       "worldPos": {
-        "x": 7200,
-        "y": -220,
+        "x": 4800,
+        "y": 220,
         "zoom": 1,
-        "tiltX": -1.1,
-        "tiltY": 1.2
+        "tiltX": 0.9,
+        "tiltY": -1.0
       },
-      "hero": "4X Compute Tower Payoff",
-      "narration": "Aur yahi wajah hai ki agle chaar saal mein India ka sovereign data center aur AI compute capacity chaar guna badhne wala hai.",
+      "hero": "4X Compute Payoff",
+      "narration": "Aur yahi tech India ko chaar guna tez bana rahi hai!",
       "sfx": "riser",
-      "durationInFrames": 577,
+      "durationInFrames": 280,
       "reactionMood": "shock",
       "data3d": {
         "variant": "towers",
-        "title": "India Cloud & AI Compute Capacity (4X Growth)",
+        "title": "India Cloud & AI Speed (1.2x -> 4.0x)",
         "accentColor": "#38BDF8",
         "bars": [
           {
@@ -196,8 +132,8 @@
             "height": 3.1
           },
           {
-            "label": "2027 (4X)",
-            "height": 4.4
+            "label": "2027",
+            "height": 4.0
           }
         ]
       },
@@ -208,564 +144,179 @@
   ],
   "captions": [
     {
-      "text": "Har",
+      "text": "Ek",
       "startSec": 0.0,
-      "endSec": 0.262
+      "endSec": 0.178
     },
     {
-      "text": "mahine",
-      "startSec": 0.262,
-      "endSec": 0.786
-    },
-    {
-      "text": "India",
-      "startSec": 0.786,
-      "endSec": 1.223
+      "text": "click",
+      "startSec": 0.178,
+      "endSec": 0.623
     },
     {
       "text": "mein",
-      "startSec": 1.223,
-      "endSec": 1.573
+      "startSec": 0.623,
+      "endSec": 0.979
     },
     {
-      "text": "chaudah",
-      "startSec": 1.573,
-      "endSec": 2.184
+      "text": "paisa",
+      "startSec": 0.979,
+      "endSec": 1.423
     },
     {
-      "text": "hazaar",
-      "startSec": 2.184,
-      "endSec": 2.709
-    },
-    {
-      "text": "crore",
-      "startSec": 2.709,
-      "endSec": 3.145
-    },
-    {
-      "text": "se",
-      "startSec": 3.145,
-      "endSec": 3.32
-    },
-    {
-      "text": "zyada",
-      "startSec": 3.32,
-      "endSec": 3.757
-    },
-    {
-      "text": "UPI",
-      "startSec": 3.757,
-      "endSec": 4.019
-    },
-    {
-      "text": "transactions",
-      "startSec": 4.019,
-      "endSec": 5.068
-    },
-    {
-      "text": "hote",
-      "startSec": 5.068,
-      "endSec": 5.417
-    },
-    {
-      "text": "hain,",
-      "startSec": 5.417,
-      "endSec": 5.854
-    },
-    {
-      "text": "lekin",
-      "startSec": 5.854,
-      "endSec": 6.291
-    },
-    {
-      "text": "kya",
-      "startSec": 6.291,
-      "endSec": 6.553
-    },
-    {
-      "text": "aapne",
-      "startSec": 6.553,
-      "endSec": 6.99
-    },
-    {
-      "text": "kabhi",
-      "startSec": 6.99,
-      "endSec": 7.427
-    },
-    {
-      "text": "socha",
-      "startSec": 7.427,
-      "endSec": 7.864
-    },
-    {
-      "text": "hai",
-      "startSec": 7.864,
-      "endSec": 8.126
-    },
-    {
-      "text": "ki",
-      "startSec": 8.126,
-      "endSec": 8.3
-    },
-    {
-      "text": "har",
-      "startSec": 8.3,
-      "endSec": 8.563
-    },
-    {
-      "text": "ek",
-      "startSec": 8.563,
-      "endSec": 8.737
-    },
-    {
-      "text": "second",
-      "startSec": 8.737,
-      "endSec": 9.261
-    },
-    {
-      "text": "mein",
-      "startSec": 9.261,
-      "endSec": 9.611
-    },
-    {
-      "text": "itna",
-      "startSec": 9.611,
-      "endSec": 9.96
-    },
-    {
-      "text": "bada",
-      "startSec": 9.96,
-      "endSec": 10.31
-    },
-    {
-      "text": "financial",
-      "startSec": 10.31,
-      "endSec": 11.096
-    },
-    {
-      "text": "traffic",
-      "startSec": 11.096,
-      "endSec": 11.708
-    },
-    {
-      "text": "kaise",
-      "startSec": 11.708,
-      "endSec": 12.145
-    },
-    {
-      "text": "handle",
-      "startSec": 12.145,
-      "endSec": 12.669
-    },
-    {
-      "text": "hota",
-      "startSec": 12.669,
-      "endSec": 13.019
-    },
-    {
-      "text": "hai?",
-      "startSec": 13.019,
-      "endSec": 13.368
-    },
-    {
-      "text": "Aapke",
-      "startSec": 13.368,
-      "endSec": 13.799
-    },
-    {
-      "text": "phone",
-      "startSec": 13.799,
-      "endSec": 14.231
-    },
-    {
-      "text": "par",
-      "startSec": 14.231,
-      "endSec": 14.49
-    },
-    {
-      "text": "payment",
-      "startSec": 14.49,
-      "endSec": 15.094
-    },
-    {
-      "text": "zero",
-      "startSec": 15.094,
-      "endSec": 15.439
-    },
-    {
-      "text": "fee",
-      "startSec": 15.439,
-      "endSec": 15.698
-    },
-    {
-      "text": "mein",
-      "startSec": 15.698,
-      "endSec": 16.043
-    },
-    {
-      "text": "dikhta",
-      "startSec": 16.043,
-      "endSec": 16.561
+      "text": "jaata",
+      "startSec": 1.423,
+      "endSec": 1.868
     },
     {
       "text": "hai,",
-      "startSec": 16.561,
-      "endSec": 16.906
+      "startSec": 1.868,
+      "endSec": 2.224
     },
     {
       "text": "par",
-      "startSec": 16.906,
-      "endSec": 17.165
+      "startSec": 2.224,
+      "endSec": 2.491
     },
     {
-      "text": "background",
-      "startSec": 17.165,
-      "endSec": 18.028
-    },
-    {
-      "text": "mein",
-      "startSec": 18.028,
-      "endSec": 18.373
-    },
-    {
-      "text": "har",
-      "startSec": 18.373,
-      "endSec": 18.632
-    },
-    {
-      "text": "API",
-      "startSec": 18.632,
-      "endSec": 18.891
-    },
-    {
-      "text": "call",
-      "startSec": 18.891,
-      "endSec": 19.236
-    },
-    {
-      "text": "aur",
-      "startSec": 19.236,
-      "endSec": 19.495
-    },
-    {
-      "text": "fraud",
-      "startSec": 19.495,
-      "endSec": 19.927
-    },
-    {
-      "text": "check",
-      "startSec": 19.927,
-      "endSec": 20.358
-    },
-    {
-      "text": "foreign",
-      "startSec": 20.358,
-      "endSec": 20.962
-    },
-    {
-      "text": "cloud",
-      "startSec": 20.962,
-      "endSec": 21.394
-    },
-    {
-      "text": "servers",
-      "startSec": 21.394,
-      "endSec": 21.998
-    },
-    {
-      "text": "par",
-      "startSec": 21.998,
-      "endSec": 22.257
+      "text": "peeche",
+      "startSec": 2.491,
+      "endSec": 3.025
     },
     {
       "text": "chalta",
-      "startSec": 22.257,
-      "endSec": 22.774
-    },
-    {
-      "text": "hai,",
-      "startSec": 22.774,
-      "endSec": 23.12
-    },
-    {
-      "text": "jiska",
-      "startSec": 23.12,
-      "endSec": 23.551
-    },
-    {
-      "text": "bill",
-      "startSec": 23.551,
-      "endSec": 23.896
-    },
-    {
-      "text": "karodon",
-      "startSec": 23.896,
-      "endSec": 24.5
-    },
-    {
-      "text": "mein",
-      "startSec": 24.5,
-      "endSec": 24.846
-    },
-    {
-      "text": "aata",
-      "startSec": 24.846,
-      "endSec": 25.191
-    },
-    {
-      "text": "hai.",
-      "startSec": 25.191,
-      "endSec": 25.536
-    },
-    {
-      "text": "Mumbai",
-      "startSec": 25.536,
-      "endSec": 26.123
-    },
-    {
-      "text": "aur",
-      "startSec": 26.123,
-      "endSec": 26.417
-    },
-    {
-      "text": "Hyderabad",
-      "startSec": 26.417,
-      "endSec": 27.298
-    },
-    {
-      "text": "ke",
-      "startSec": 27.298,
-      "endSec": 27.494
-    },
-    {
-      "text": "regions",
-      "startSec": 27.494,
-      "endSec": 28.179
-    },
-    {
-      "text": "se",
-      "startSec": 28.179,
-      "endSec": 28.375
-    },
-    {
-      "text": "lekar",
-      "startSec": 28.375,
-      "endSec": 28.864
-    },
-    {
-      "text": "AWS,",
-      "startSec": 28.864,
-      "endSec": 29.256
-    },
-    {
-      "text": "Google",
-      "startSec": 29.256,
-      "endSec": 29.843
-    },
-    {
-      "text": "Cloud",
-      "startSec": 29.843,
-      "endSec": 30.332
-    },
-    {
-      "text": "aur",
-      "startSec": 30.332,
-      "endSec": 30.626
-    },
-    {
-      "text": "Microsoft",
-      "startSec": 30.626,
-      "endSec": 31.507
-    },
-    {
-      "text": "Azure",
-      "startSec": 31.507,
-      "endSec": 31.996
-    },
-    {
-      "text": "tak,",
-      "startSec": 31.996,
-      "endSec": 32.388
-    },
-    {
-      "text": "poora",
-      "startSec": 32.388,
-      "endSec": 32.877
-    },
-    {
-      "text": "Indian",
-      "startSec": 32.877,
-      "endSec": 33.465
-    },
-    {
-      "text": "fintech",
-      "startSec": 33.465,
-      "endSec": 34.15
-    },
-    {
-      "text": "stack",
-      "startSec": 34.15,
-      "endSec": 34.639
-    },
-    {
-      "text": "ek",
-      "startSec": 34.639,
-      "endSec": 34.835
-    },
-    {
-      "text": "ultra-low",
-      "startSec": 34.835,
-      "endSec": 35.716
-    },
-    {
-      "text": "latency",
-      "startSec": 35.716,
-      "endSec": 36.401
-    },
-    {
-      "text": "fiber",
-      "startSec": 36.401,
-      "endSec": 36.891
-    },
-    {
-      "text": "network",
-      "startSec": 36.891,
-      "endSec": 37.576
-    },
-    {
-      "text": "par",
-      "startSec": 37.576,
-      "endSec": 37.87
-    },
-    {
-      "text": "live",
-      "startSec": 37.87,
-      "endSec": 38.261
-    },
-    {
-      "text": "daudta",
-      "startSec": 38.261,
-      "endSec": 38.848
-    },
-    {
-      "text": "hai.",
-      "startSec": 38.848,
-      "endSec": 39.24
-    },
-    {
-      "text": "Aur",
-      "startSec": 39.24,
-      "endSec": 39.52
-    },
-    {
-      "text": "yahi",
-      "startSec": 39.52,
-      "endSec": 39.892
-    },
-    {
-      "text": "wajah",
-      "startSec": 39.892,
-      "endSec": 40.358
+      "startSec": 3.025,
+      "endSec": 3.559
     },
     {
       "text": "hai",
-      "startSec": 40.358,
-      "endSec": 40.638
+      "startSec": 3.559,
+      "endSec": 3.826
     },
     {
-      "text": "ki",
-      "startSec": 40.638,
-      "endSec": 40.824
-    },
-    {
-      "text": "agle",
-      "startSec": 40.824,
-      "endSec": 41.197
-    },
-    {
-      "text": "chaar",
-      "startSec": 41.197,
-      "endSec": 41.663
-    },
-    {
-      "text": "saal",
-      "startSec": 41.663,
-      "endSec": 42.036
-    },
-    {
-      "text": "mein",
-      "startSec": 42.036,
-      "endSec": 42.409
-    },
-    {
-      "text": "India",
-      "startSec": 42.409,
-      "endSec": 42.875
+      "text": "karodon",
+      "startSec": 3.826,
+      "endSec": 4.448
     },
     {
       "text": "ka",
-      "startSec": 42.875,
-      "endSec": 43.061
+      "startSec": 4.448,
+      "endSec": 4.626
     },
     {
-      "text": "sovereign",
-      "startSec": 43.061,
-      "endSec": 43.9
+      "text": "cloud!",
+      "startSec": 4.626,
+      "endSec": 5.16
     },
     {
-      "text": "data",
-      "startSec": 43.9,
-      "endSec": 44.273
+      "text": "AWS,",
+      "startSec": 5.16,
+      "endSec": 5.615
     },
     {
-      "text": "center",
-      "startSec": 44.273,
-      "endSec": 44.832
+      "text": "Google",
+      "startSec": 5.615,
+      "endSec": 6.298
+    },
+    {
+      "text": "Cloud,",
+      "startSec": 6.298,
+      "endSec": 6.981
+    },
+    {
+      "text": "Azure",
+      "startSec": 6.981,
+      "endSec": 7.55
     },
     {
       "text": "aur",
-      "startSec": 44.832,
-      "endSec": 45.112
+      "startSec": 7.55,
+      "endSec": 7.891
     },
     {
-      "text": "AI",
-      "startSec": 45.112,
-      "endSec": 45.298
+      "text": "NVIDIA",
+      "startSec": 7.891,
+      "endSec": 8.574
     },
     {
-      "text": "compute",
-      "startSec": 45.298,
-      "endSec": 45.951
+      "text": "milliseconds",
+      "startSec": 8.574,
+      "endSec": 9.94
     },
     {
-      "text": "capacity",
-      "startSec": 45.951,
-      "endSec": 46.696
+      "text": "mein",
+      "startSec": 9.94,
+      "endSec": 10.395
+    },
+    {
+      "text": "verify",
+      "startSec": 10.395,
+      "endSec": 11.078
+    },
+    {
+      "text": "karte",
+      "startSec": 11.078,
+      "endSec": 11.647
+    },
+    {
+      "text": "hain.",
+      "startSec": 11.647,
+      "endSec": 12.216
+    },
+    {
+      "text": "Aur",
+      "startSec": 12.216,
+      "endSec": 12.549
+    },
+    {
+      "text": "yahi",
+      "startSec": 12.549,
+      "endSec": 12.992
+    },
+    {
+      "text": "tech",
+      "startSec": 12.992,
+      "endSec": 13.435
+    },
+    {
+      "text": "India",
+      "startSec": 13.435,
+      "endSec": 13.99
+    },
+    {
+      "text": "ko",
+      "startSec": 13.99,
+      "endSec": 14.211
     },
     {
       "text": "chaar",
-      "startSec": 46.696,
-      "endSec": 47.162
+      "startSec": 14.211,
+      "endSec": 14.766
     },
     {
       "text": "guna",
-      "startSec": 47.162,
-      "endSec": 47.535
+      "startSec": 14.766,
+      "endSec": 15.209
     },
     {
-      "text": "badhne",
-      "startSec": 47.535,
-      "endSec": 48.094
+      "text": "tez",
+      "startSec": 15.209,
+      "endSec": 15.542
     },
     {
-      "text": "wala",
-      "startSec": 48.094,
-      "endSec": 48.467
+      "text": "bana",
+      "startSec": 15.542,
+      "endSec": 15.985
     },
     {
-      "text": "hai.",
-      "startSec": 48.467,
-      "endSec": 48.84
+      "text": "rahi",
+      "startSec": 15.985,
+      "endSec": 16.429
+    },
+    {
+      "text": "hai!",
+      "startSec": 16.429,
+      "endSec": 16.872
     }
   ]
 }

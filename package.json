@@ -10,11 +10,6 @@
   "author": "",
   "license": "ISC",
   "packageManager": "pnpm@12.26.0",
-  "pnpm": {
-    "onlyBuiltDependencies": [
-      "esbuild"
-    ]
-  },
   "type": "module",
   "dependencies": {
     "@remotion/cli": "^4.0.548",

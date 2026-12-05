@@ -1,0 +1,389 @@
+{
+  "title": "Auto-Doc V2 System Verification",
+  "fps": 60,
+  "width": 1920,
+  "height": 1080,
+  "transitionFrames": 12,
+  "audioDurationSec": 27.984,
+  "totalFrames": 1680,
+  "beats": [
+    {
+      "id": "beat-01-2d",
+      "style": "2d",
+      "hero": "India Digital Growth",
+      "narration": "Bharat ki digital economy pichle paanch saal mein teen guna tezi se aage badh chuki hai.",
+      "sfx": "tick",
+      "durationInFrames": 408,
+      "data2d": {
+        "variant": "bar-chart",
+        "label": "Digital Market Surge",
+        "value": 300,
+        "unit": "B$",
+        "items": [
+          {
+            "label": "2020",
+            "value": 100,
+            "color": "#64748B"
+          },
+          {
+            "label": "2023",
+            "value": 195,
+            "color": "#38BDF8"
+          },
+          {
+            "label": "2025",
+            "value": 300,
+            "color": "#F59E0B"
+          }
+        ]
+      }
+    },
+    {
+      "id": "beat-02-25d",
+      "style": "2.5d",
+      "hero": "Investigation File",
+      "narration": "Lekin asli game un hidden data centers mein chal raha hai jo har second karodon transactions handle karte hain.",
+      "sfx": "paper",
+      "durationInFrames": 516,
+      "data25d": {
+        "tag": "CONFIDENTIAL REPORT",
+        "headline": "Silent Infrastructure Behind Every Instant Payment",
+        "highlightText": "14 Billion Monthly Transactions",
+        "subtext": "Real-time fiber backbones and zero-downtime cloud clusters power the entire ecosystem."
+      }
+    },
+    {
+      "id": "beat-03-3d",
+      "style": "3d",
+      "hero": "Global Cloud Network",
+      "narration": "Duniya bhar ke servers aaj ek saath parallel mein kaam karke impossible speed deliver kar rahe hain.",
+      "sfx": "riser",
+      "durationInFrames": 464,
+      "data3d": {
+        "variant": "globe",
+        "title": "10x Parallel Matrix Architecture",
+        "accentColor": "#38BDF8"
+      }
+    },
+    {
+      "id": "beat-04-quote",
+      "style": "quote",
+      "hero": "The Core Principle",
+      "narration": "Aur yahi hai naye zamane ki autonomous documentary factory.",
+      "sfx": "whoosh",
+      "durationInFrames": 328,
+      "dataQuote": {
+        "quote": "Speed aur Precision jab ek saath aate hain, tab banta hai Broadcast Standard.",
+        "highlightWord": "Broadcast",
+        "attribution": "Auto-Doc V2 Engine"
+      }
+    }
+  ],
+  "captions": [
+    {
+      "text": "Bharat",
+      "startSec": 0.0,
+      "endSec": 0.558
+    },
+    {
+      "text": "ki",
+      "startSec": 0.558,
+      "endSec": 0.744
+    },
+    {
+      "text": "digital",
+      "startSec": 0.744,
+      "endSec": 1.396
+    },
+    {
+      "text": "economy",
+      "startSec": 1.396,
+      "endSec": 2.047
+    },
+    {
+      "text": "pichle",
+      "startSec": 2.047,
+      "endSec": 2.605
+    },
+    {
+      "text": "paanch",
+      "startSec": 2.605,
+      "endSec": 3.163
+    },
+    {
+      "text": "saal",
+      "startSec": 3.163,
+      "endSec": 3.536
+    },
+    {
+      "text": "mein",
+      "startSec": 3.536,
+      "endSec": 3.908
+    },
+    {
+      "text": "teen",
+      "startSec": 3.908,
+      "endSec": 4.28
+    },
+    {
+      "text": "guna",
+      "startSec": 4.28,
+      "endSec": 4.652
+    },
+    {
+      "text": "tezi",
+      "startSec": 4.652,
+      "endSec": 5.024
+    },
+    {
+      "text": "se",
+      "startSec": 5.024,
+      "endSec": 5.21
+    },
+    {
+      "text": "aage",
+      "startSec": 5.21,
+      "endSec": 5.582
+    },
+    {
+      "text": "badh",
+      "startSec": 5.582,
+      "endSec": 5.955
+    },
+    {
+      "text": "chuki",
+      "startSec": 5.955,
+      "endSec": 6.42
+    },
+    {
+      "text": "hai.",
+      "startSec": 6.42,
+      "endSec": 6.792
+    },
+    {
+      "text": "Lekin",
+      "startSec": 6.792,
+      "endSec": 7.254
+    },
+    {
+      "text": "asli",
+      "startSec": 7.254,
+      "endSec": 7.623
+    },
+    {
+      "text": "game",
+      "startSec": 7.623,
+      "endSec": 7.993
+    },
+    {
+      "text": "un",
+      "startSec": 7.993,
+      "endSec": 8.178
+    },
+    {
+      "text": "hidden",
+      "startSec": 8.178,
+      "endSec": 8.732
+    },
+    {
+      "text": "data",
+      "startSec": 8.732,
+      "endSec": 9.102
+    },
+    {
+      "text": "centers",
+      "startSec": 9.102,
+      "endSec": 9.748
+    },
+    {
+      "text": "mein",
+      "startSec": 9.748,
+      "endSec": 10.118
+    },
+    {
+      "text": "chal",
+      "startSec": 10.118,
+      "endSec": 10.487
+    },
+    {
+      "text": "raha",
+      "startSec": 10.487,
+      "endSec": 10.857
+    },
+    {
+      "text": "hai",
+      "startSec": 10.857,
+      "endSec": 11.134
+    },
+    {
+      "text": "jo",
+      "startSec": 11.134,
+      "endSec": 11.319
+    },
+    {
+      "text": "har",
+      "startSec": 11.319,
+      "endSec": 11.596
+    },
+    {
+      "text": "second",
+      "startSec": 11.596,
+      "endSec": 12.15
+    },
+    {
+      "text": "karodon",
+      "startSec": 12.15,
+      "endSec": 12.797
+    },
+    {
+      "text": "transactions",
+      "startSec": 12.797,
+      "endSec": 13.906
+    },
+    {
+      "text": "handle",
+      "startSec": 13.906,
+      "endSec": 14.46
+    },
+    {
+      "text": "karte",
+      "startSec": 14.46,
+      "endSec": 14.922
+    },
+    {
+      "text": "hain.",
+      "startSec": 14.922,
+      "endSec": 15.384
+    },
+    {
+      "text": "Duniya",
+      "startSec": 15.384,
+      "endSec": 15.936
+    },
+    {
+      "text": "bhar",
+      "startSec": 15.936,
+      "endSec": 16.304
+    },
+    {
+      "text": "ke",
+      "startSec": 16.304,
+      "endSec": 16.488
+    },
+    {
+      "text": "servers",
+      "startSec": 16.488,
+      "endSec": 17.132
+    },
+    {
+      "text": "aaj",
+      "startSec": 17.132,
+      "endSec": 17.408
+    },
+    {
+      "text": "ek",
+      "startSec": 17.408,
+      "endSec": 17.592
+    },
+    {
+      "text": "saath",
+      "startSec": 17.592,
+      "endSec": 18.052
+    },
+    {
+      "text": "parallel",
+      "startSec": 18.052,
+      "endSec": 18.788
+    },
+    {
+      "text": "mein",
+      "startSec": 18.788,
+      "endSec": 19.156
+    },
+    {
+      "text": "kaam",
+      "startSec": 19.156,
+      "endSec": 19.524
+    },
+    {
+      "text": "karke",
+      "startSec": 19.524,
+      "endSec": 19.984
+    },
+    {
+      "text": "impossible",
+      "startSec": 19.984,
+      "endSec": 20.904
+    },
+    {
+      "text": "speed",
+      "startSec": 20.904,
+      "endSec": 21.364
+    },
+    {
+      "text": "deliver",
+      "startSec": 21.364,
+      "endSec": 22.008
+    },
+    {
+      "text": "kar",
+      "startSec": 22.008,
+      "endSec": 22.284
+    },
+    {
+      "text": "rahe",
+      "startSec": 22.284,
+      "endSec": 22.652
+    },
+    {
+      "text": "hain.",
+      "startSec": 22.652,
+      "endSec": 23.112
+    },
+    {
+      "text": "Aur",
+      "startSec": 23.112,
+      "endSec": 23.399
+    },
+    {
+      "text": "yahi",
+      "startSec": 23.399,
+      "endSec": 23.781
+    },
+    {
+      "text": "hai",
+      "startSec": 23.781,
+      "endSec": 24.067
+    },
+    {
+      "text": "naye",
+      "startSec": 24.067,
+      "endSec": 24.449
+    },
+    {
+      "text": "zamane",
+      "startSec": 24.449,
+      "endSec": 25.023
+    },
+    {
+      "text": "ki",
+      "startSec": 25.023,
+      "endSec": 25.214
+    },
+    {
+      "text": "autonomous",
+      "startSec": 25.214,
+      "endSec": 26.169
+    },
+    {
+      "text": "documentary",
+      "startSec": 26.169,
+      "endSec": 27.22
+    },
+    {
+      "text": "factory.",
+      "startSec": 27.22,
+      "endSec": 27.984
+    }
+  ]
+}

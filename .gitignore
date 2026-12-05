@@ -1,0 +1,27 @@
+# Secrets & Environment
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Node & Remotion
+node_modules/
+.pnpm-store/
+out/
+dist/
+build/
+.remotion/
+*.log
+
+# Python & Audio Temp
+__pycache__/
+*.pyc
+.venv/
+output/
+tmp/
+*.wav
+
+# OS
+.DS_Store
+Thumbs.db

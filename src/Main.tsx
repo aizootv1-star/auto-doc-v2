@@ -1,16 +1,15 @@
 import React from 'react';
 import { AbsoluteFill, Audio, staticFile } from 'remotion';
-import { TransitionSeries, linearTiming } from '@remotion/transitions';
-import { fade } from '@remotion/transitions/fade';
-import { slide } from '@remotion/transitions/slide';
 import type { Beat, BeatsDocument } from './types';
 import { Hero2DData } from './engine/Hero2DData';
 import { Hero25DVox } from './engine/Hero25DVox';
 import { Hero3DScene } from './engine/Hero3DScene';
 import { HeroNetworkMap } from './engine/HeroNetworkMap';
 import { HeroKineticQuote } from './engine/HeroKineticQuote';
+import { InfiniteWorldCanvas } from './engine/InfiniteWorldCanvas';
 import { GlobalAtmosphere } from './engine/GlobalAtmosphere';
 import { SubtitleOverlay } from './engine/SubtitleOverlay';
+import { FONT_FACE_CSS } from './theme/editorialTheme';
 
 const renderBeatScene = (beat: Beat): React.ReactNode => {
   switch (beat.style) {
@@ -18,6 +17,7 @@ const renderBeatScene = (beat: Beat): React.ReactNode => {
       return (
         <Hero2DData
           heroTitle={beat.hero}
+          zone={beat.zone}
           assets={beat.resolvedAssets}
           reactionMood={beat.reactionMood}
           data={
@@ -33,6 +33,7 @@ const renderBeatScene = (beat: Beat): React.ReactNode => {
       return (
         <Hero25DVox
           heroTitle={beat.hero}
+          zone={beat.zone}
           assets={beat.resolvedAssets}
           reactionMood={beat.reactionMood}
           data={
@@ -46,6 +47,7 @@ const renderBeatScene = (beat: Beat): React.ReactNode => {
       return (
         <HeroNetworkMap
           heroTitle={beat.hero}
+          zone={beat.zone}
           assets={beat.resolvedAssets}
           reactionMood={beat.reactionMood}
           data={
@@ -59,7 +61,9 @@ const renderBeatScene = (beat: Beat): React.ReactNode => {
       return (
         <Hero3DScene
           heroTitle={beat.hero}
+          zone={beat.zone}
           assets={beat.resolvedAssets}
+          reactionMood={beat.reactionMood}
           data={
             beat.data3d ?? {
               variant: 'globe',
@@ -72,6 +76,7 @@ const renderBeatScene = (beat: Beat): React.ReactNode => {
       return (
         <HeroKineticQuote
           heroTitle={beat.hero}
+          zone={beat.zone}
           data={
             beat.dataQuote ?? {
               quote: beat.narration,
@@ -83,27 +88,12 @@ const renderBeatScene = (beat: Beat): React.ReactNode => {
 };
 
 export const Main: React.FC<{ doc: BeatsDocument }> = ({ doc }) => {
-  const transitionFrames = doc.transitionFrames ?? 12;
-
   return (
-    <AbsoluteFill style={{ backgroundColor: '#060911' }}>
+    <AbsoluteFill style={{ backgroundColor: '#F6F4EE' }}>
+      <style>{FONT_FACE_CSS}</style>
       <Audio src={staticFile('master_audio.mp3')} />
 
-      <TransitionSeries>
-        {doc.beats.map((beat, idx) => (
-          <React.Fragment key={beat.id}>
-            <TransitionSeries.Sequence durationInFrames={beat.durationInFrames}>
-              {renderBeatScene(beat)}
-            </TransitionSeries.Sequence>
-            {idx < doc.beats.length - 1 ? (
-              <TransitionSeries.Transition
-                presentation={idx % 2 === 0 ? fade() : slide({ direction: 'from-right' })}
-                timing={linearTiming({ durationInFrames: transitionFrames })}
-              />
-            ) : null}
-          </React.Fragment>
-        ))}
-      </TransitionSeries>
+      <InfiniteWorldCanvas doc={doc} renderBeat={renderBeatScene} />
 
       <GlobalAtmosphere />
       <SubtitleOverlay captions={doc.captions} />

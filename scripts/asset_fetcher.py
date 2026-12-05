@@ -30,8 +30,15 @@ BRAND_META: Dict[str, Dict[str, str]] = {
     "microsoftazure": {"label": "Azure", "color": "0078D4", "sub": "Microsoft Azure"},
     "nvidia": {"label": "NVIDIA", "color": "76B900", "sub": "NVIDIA"},
     "openai": {"label": "OpenAI", "color": "10A37F", "sub": "OpenAI"},
-    "apple": {"label": "Apple", "color": "F8FAFC", "sub": "Apple"},
+    "apple": {"label": "Apple", "color": "111827", "sub": "Apple"},
     "meta": {"label": "Meta", "color": "0668E1", "sub": "Meta"},
+    "visa": {"label": "VISA", "color": "1A1F71", "sub": "Visa Network"},
+    "mastercard": {"label": "Mastercard", "color": "EB001B", "sub": "Mastercard"},
+    "razorpay": {"label": "Razorpay", "color": "0C2451", "sub": "Razorpay"},
+    "paytm": {"label": "Paytm", "color": "00BAF2", "sub": "Paytm"},
+    "upi": {"label": "UPI", "color": "097939", "sub": "Unified Payments"},
+    "phonepe": {"label": "PhonePe", "color": "5F259F", "sub": "PhonePe"},
+    "stripe": {"label": "Stripe", "color": "635BFF", "sub": "Stripe"},
 }
 
 REACTION_SPECS: Dict[str, Dict[str, str]] = {
@@ -81,14 +88,14 @@ def http_get_bytes(url: str, timeout: int = 20) -> Optional[bytes]:
 
 def make_fallback_logo_svg(slug: str) -> str:
     meta = BRAND_META.get(slug.lower(), {})
-    label = meta.get("label", slug.upper()[:6])
-    color = meta.get("color", "38BDF8")
+    label = meta.get("label", slug.upper()[:8])
+    color = meta.get("color", "0284C7")
     sub = meta.get("sub", slug.title())
     return f"""<svg xmlns="http://www.w3.org/2000/svg" width="240" height="120" viewBox="0 0 240 120">
-  <rect width="240" height="120" rx="18" fill="#0F172A" stroke="#{color}" stroke-width="4"/>
+  <rect x="2" y="2" width="236" height="116" rx="18" fill="#FFFFFF" stroke="#{color}" stroke-width="4"/>
   <circle cx="42" cy="60" r="18" fill="#{color}"/>
-  <text x="74" y="62" font-family="system-ui, sans-serif" font-size="30" font-weight="900" fill="#F8FAFC">{label}</text>
-  <text x="74" y="88" font-family="system-ui, sans-serif" font-size="13" font-weight="600" fill="#94A3B8">{sub}</text>
+  <text x="74" y="62" font-family="system-ui, sans-serif" font-size="28" font-weight="900" fill="#0F172A">{label}</text>
+  <text x="74" y="88" font-family="system-ui, sans-serif" font-size="13" font-weight="700" fill="#475569">{sub}</text>
 </svg>
 """
 
@@ -100,7 +107,7 @@ def fetch_logo(slug: str) -> str:
         return f"assets/logos/{safe_slug}.svg"
 
     meta = BRAND_META.get(safe_slug, {})
-    color = meta.get("color", "FFFFFF")
+    color = meta.get("color", "0F172A")
     cdn_url = f"https://cdn.simpleicons.org/{safe_slug}/{color}"
     raw = http_get_bytes(cdn_url, timeout=15)
     if raw and b"<svg" in raw[:400].lower():
@@ -189,13 +196,61 @@ def fetch_wikimedia_photo(beat_id: str, query: str) -> str:
 def ensure_reaction_svg(mood: str) -> str:
     safe_mood = mood.lower() if mood.lower() in REACTION_SPECS else "tech"
     out_svg = REACTIONS_DIR / f"{safe_mood}.svg"
-    spec = REACTION_SPECS[safe_mood]
-    svg = f"""<svg xmlns="http://www.w3.org/2000/svg" width="260" height="96" viewBox="0 0 260 96">
-  <rect x="4" y="4" width="252" height="88" rx="16" fill="{spec['bg']}" stroke="#FFFFFF" stroke-width="4"/>
-  <circle cx="48" cy="48" r="26" fill="{spec['accent']}"/>
-  <text x="48" y="59" text-anchor="middle" font-family="system-ui, sans-serif" font-size="34" font-weight="900" fill="{spec['bg']}">{spec['symbol']}</text>
-  <text x="90" y="44" font-family="system-ui, sans-serif" font-size="14" font-weight="700" fill="{spec['accent']}" letter-spacing="1.5">EVIDENCE</text>
-  <text x="90" y="68" font-family="system-ui, sans-serif" font-size="20" font-weight="900" fill="#FFFFFF">{spec['title']}</text>
+
+    if safe_mood == "secret":
+        # Magnifying glass over hidden server racks (Vox cutout illustration)
+        svg = """<svg xmlns="http://www.w3.org/2000/svg" width="240" height="170" viewBox="0 0 240 170">
+  <rect x="8" y="8" width="224" height="154" rx="22" fill="#FFFBEB" stroke="#111827" stroke-width="5"/>
+  <rect x="34" y="34" width="62" height="102" rx="8" fill="#1E293B" stroke="#111827" stroke-width="4"/>
+  <rect x="44" y="48" width="42" height="12" rx="3" fill="#38BDF8"/>
+  <rect x="44" y="70" width="42" height="12" rx="3" fill="#F59E0B"/>
+  <rect x="44" y="92" width="42" height="12" rx="3" fill="#38BDF8"/>
+  <circle cx="138" cy="76" r="42" fill="#FEF08A" fill-opacity="0.85" stroke="#111827" stroke-width="6"/>
+  <circle cx="138" cy="76" r="24" fill="none" stroke="#DC2626" stroke-width="5" stroke-dasharray="6 4"/>
+  <line x1="168" y1="106" x2="206" y2="144" stroke="#111827" stroke-width="12" stroke-linecap="round"/>
+  <line x1="168" y1="106" x2="206" y2="144" stroke="#D97706" stroke-width="6" stroke-linecap="round"/>
+</svg>
+"""
+    elif safe_mood == "boom":
+        # Surging fintech rupee/dollar growth chart
+        svg = """<svg xmlns="http://www.w3.org/2000/svg" width="240" height="170" viewBox="0 0 240 170">
+  <rect x="8" y="8" width="224" height="154" rx="22" fill="#ECFDF5" stroke="#111827" stroke-width="5"/>
+  <rect x="34" y="102" width="28" height="36" rx="4" fill="#94A3B8" stroke="#111827" stroke-width="3"/>
+  <rect x="74" y="82" width="28" height="56" rx="4" fill="#38BDF8" stroke="#111827" stroke-width="3"/>
+  <rect x="114" y="58" width="28" height="80" rx="4" fill="#10B981" stroke="#111827" stroke-width="3"/>
+  <rect x="154" y="34" width="28" height="104" rx="4" fill="#F59E0B" stroke="#111827" stroke-width="3"/>
+  <polyline points="28,96 86,70 128,46 196,24" fill="none" stroke="#DC2626" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+  <polygon points="208,18 182,16 194,38" fill="#DC2626" stroke="#111827" stroke-width="2"/>
+</svg>
+"""
+    elif safe_mood == "tech":
+        # Glowing cloud server rack + live pulse nodes
+        svg = """<svg xmlns="http://www.w3.org/2000/svg" width="240" height="170" viewBox="0 0 240 170">
+  <rect x="8" y="8" width="224" height="154" rx="22" fill="#EFF6FF" stroke="#111827" stroke-width="5"/>
+  <rect x="64" y="28" width="112" height="32" rx="8" fill="#0F172A" stroke="#0284C7" stroke-width="3"/>
+  <rect x="64" y="70" width="112" height="32" rx="8" fill="#0F172A" stroke="#0284C7" stroke-width="3"/>
+  <rect x="64" y="112" width="112" height="32" rx="8" fill="#0F172A" stroke="#F59E0B" stroke-width="3"/>
+  <circle cx="84" cy="44" r="6" fill="#34D399"/><circle cx="104" cy="44" r="6" fill="#38BDF8"/>
+  <circle cx="84" cy="86" r="6" fill="#34D399"/><circle cx="104" cy="86" r="6" fill="#38BDF8"/>
+  <circle cx="84" cy="128" r="6" fill="#F59E0B"/><circle cx="104" cy="128" r="6" fill="#34D399"/>
+  <path d="M 32 44 L 64 44 M 176 86 L 208 86 M 32 128 L 64 128" stroke="#0284C7" stroke-width="4" stroke-linecap="round"/>
+</svg>
+"""
+    elif safe_mood == "warning":
+        # Bold editorial warning stamp
+        svg = """<svg xmlns="http://www.w3.org/2000/svg" width="240" height="170" viewBox="0 0 240 170">
+  <rect x="8" y="8" width="224" height="154" rx="22" fill="#FEF2F2" stroke="#111827" stroke-width="5"/>
+  <polygon points="120,24 202,142 38,142" fill="#F59E0B" stroke="#111827" stroke-width="6" stroke-linejoin="round"/>
+  <rect x="113" y="64" width="14" height="42" rx="7" fill="#111827"/>
+  <circle cx="120" cy="122" r="9" fill="#111827"/>
+</svg>
+"""
+    else:
+        # 'shock': Explosive editorial starburst + 4X scale visual
+        svg = """<svg xmlns="http://www.w3.org/2000/svg" width="240" height="170" viewBox="0 0 240 170">
+  <rect x="8" y="8" width="224" height="154" rx="22" fill="#FEF2F2" stroke="#111827" stroke-width="5"/>
+  <polygon points="120,16 144,54 190,34 172,76 216,96 170,114 188,154 142,134 120,160 98,134 52,154 70,114 24,96 68,76 50,34 96,54" fill="#FACC15" stroke="#DC2626" stroke-width="5" stroke-linejoin="round"/>
+  <text x="120" y="102" text-anchor="middle" font-family="system-ui, sans-serif" font-size="40" font-weight="900" fill="#111827">4X!</text>
 </svg>
 """
     out_svg.write_text(svg, encoding="utf-8")

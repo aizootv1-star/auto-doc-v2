@@ -2,7 +2,6 @@ import React, { useMemo } from 'react';
 import {
   AbsoluteFill,
   Easing,
-  Img,
   interpolate,
   spring,
   staticFile,
@@ -11,16 +10,23 @@ import {
 } from 'remotion';
 import rough from 'roughjs';
 import { FileText } from 'lucide-react';
-import type { Beat25DVox, ReactionMood, ResolvedAssets } from '../types';
+import type { Beat25DVox, ReactionMood, ResolvedAssets, ZoneMode } from '../types';
 import {
-  CameraRig25D,
+  BrandLogoCard,
   ExpressiveReactionPop,
   MicroBeatSequencer,
+  TornPaperCutout,
 } from '../presets/MotionPrimitives';
+import {
+  EDITORIAL_FONTS,
+  EDITORIAL_ZONES,
+  resolveBeatZone,
+} from '../theme/editorialTheme';
 
 interface Hero25DVoxProps {
   data: Beat25DVox;
   heroTitle: string;
+  zone?: ZoneMode;
   assets?: ResolvedAssets;
   reactionMood?: ReactionMood;
 }
@@ -28,11 +34,13 @@ interface Hero25DVoxProps {
 export const Hero25DVox: React.FC<Hero25DVoxProps> = ({
   data,
   heroTitle,
+  zone,
   assets,
   reactionMood = 'secret',
 }) => {
   const frame = useCurrentFrame();
-  const { fps, durationInFrames } = useVideoConfig();
+  const { fps } = useVideoConfig();
+  const palette = EDITORIAL_ZONES[resolveBeatZone(zone, '2.5d')];
 
   const enter = spring({
     frame,
@@ -40,34 +48,24 @@ export const Hero25DVox: React.FC<Hero25DVoxProps> = ({
     config: { damping: 16, stiffness: 115 },
   });
 
-  const blurPx = interpolate(frame, [0, 14], [8, 0], {
-    easing: Easing.out(Easing.cubic),
-    extrapolateRight: 'clamp',
-  });
-
-  // Deterministic roughjs marker behind text (fixed seed = 42)
+  // Deterministic roughjs yellow/red marker highlight behind key text (fixed seed = 42)
   const markerPaths = useMemo(() => {
     const gen = rough.generator();
-    const rect = gen.rectangle(6, 10, 560, 46, {
+    const rect = gen.rectangle(6, 8, 590, 50, {
       seed: 42,
-      roughness: 1.7,
-      fill: 'rgba(250, 204, 21, 0.45)',
+      roughness: 1.8,
+      fill: 'rgba(250, 204, 21, 0.52)',
       fillStyle: 'hachure',
       hachureAngle: -10,
       hachureGap: 5,
-      stroke: '#CA8A04',
-      strokeWidth: 2,
+      stroke: '#DC2626',
+      strokeWidth: 2.2,
     });
     return gen.toPaths(rect);
   }, []);
 
-  const markerProgress = interpolate(frame, [18, 44], [0, 1], {
-    easing: Easing.inOut(Easing.cubic),
-    extrapolateLeft: 'clamp',
-    extrapolateRight: 'clamp',
-  });
-
-  const kenBurnsScale = interpolate(frame, [0, durationInFrames], [1.0, 1.12], {
+  // 2.6s Micro-Beat: Marker highlight swipe across the headline
+  const markerProgress = interpolate(frame, [Math.round(fps * 2.2), Math.round(fps * 2.9)], [0, 1], {
     easing: Easing.inOut(Easing.cubic),
     extrapolateLeft: 'clamp',
     extrapolateRight: 'clamp',
@@ -76,188 +74,181 @@ export const Hero25DVox: React.FC<Hero25DVoxProps> = ({
   return (
     <AbsoluteFill
       style={{
-        backgroundColor: '#121316',
-        backgroundImage:
-          'radial-gradient(rgba(255,255,255,0.08) 1.5px, transparent 1.5px)',
-        backgroundSize: '20px 20px',
+        justifyContent: 'center',
+        alignItems: 'center',
+        padding: '40px 80px 150px',
       }}
     >
-      <CameraRig25D zoomPunch={1.12} tiltDeg={2.4}>
-        <AbsoluteFill
+      <div
+        style={{
+          width: 1660,
+          display: 'flex',
+          alignItems: 'center',
+          gap: 52,
+          transform: `scale(${interpolate(enter, [0, 1], [0.94, 1])})`,
+          opacity: enter,
+        }}
+      >
+        {/* 0.0s Micro-Beat: Left Editorial Investigation Card */}
+        <div
           style={{
-            justifyContent: 'center',
-            alignItems: 'center',
-            filter: `blur(${blurPx}px)`,
+            flex: 1.08,
+            backgroundColor: palette.cardBg,
+            color: palette.ink,
+            borderRadius: 16,
+            padding: '46px 50px',
+            border: `2px solid ${palette.cardBorder}`,
+            boxShadow: palette.cardShadow,
+            fontFamily: EDITORIAL_FONTS.body,
+            position: 'relative',
           }}
         >
+          {/* Editorial dossier header */}
           <div
             style={{
-              width: 1560,
               display: 'flex',
               alignItems: 'center',
-              gap: 44,
-              transform: `scale(${interpolate(enter, [0, 1], [0.92, 1])})`,
-              opacity: enter,
+              justifyContent: 'space-between',
+              marginBottom: 20,
             }}
           >
-            {/* Sub-Beat 0s: Editorial Paper Card */}
-            <div
-              style={{
-                flex: 1.25,
-                padding: '60px 68px',
-                backgroundColor: '#F3EFE6',
-                color: '#18181B',
-                borderRadius: 6,
-                boxShadow: '0 36px 80px rgba(0, 0, 0, 0.72)',
-                fontFamily: 'Georgia, Cambria, "Times New Roman", serif',
-                position: 'relative',
-              }}
-            >
-              <div
+            <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+              <FileText size={24} color={palette.danger} />
+              <span
                 style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 10,
-                  marginBottom: 22,
-                  fontFamily: 'system-ui, sans-serif',
+                  fontFamily: EDITORIAL_FONTS.mono,
+                  fontSize: 16,
+                  fontWeight: 700,
+                  letterSpacing: 2.5,
+                  color: palette.danger,
+                  textTransform: 'uppercase',
                 }}
               >
-                <FileText size={22} color="#B91C1C" />
-                <span
-                  style={{
-                    fontSize: 17,
-                    fontWeight: 800,
-                    letterSpacing: 2.5,
-                    textTransform: 'uppercase',
-                    color: '#B91C1C',
-                  }}
-                >
-                  {data.tag ?? heroTitle}
-                </span>
-              </div>
-
-              <div
-                style={{
-                  fontSize: 54,
-                  fontWeight: 900,
-                  lineHeight: 1.15,
-                  letterSpacing: -1.2,
-                  color: '#09090B',
-                }}
-              >
-                {data.headline}
-              </div>
-
-              {data.highlightText ? (
-                <div
-                  style={{
-                    position: 'relative',
-                    display: 'inline-block',
-                    marginTop: 28,
-                    padding: '10px 20px',
-                  }}
-                >
-                  <svg
-                    width={580}
-                    height={66}
-                    viewBox="0 0 580 66"
-                    style={{
-                      position: 'absolute',
-                      left: 0,
-                      top: 0,
-                      width: '100%',
-                      height: '100%',
-                      clipPath: `inset(0 ${(1 - markerProgress) * 100}% 0 0)`,
-                    }}
-                  >
-                    {markerPaths.map((p, idx) => (
-                      <path
-                        key={idx}
-                        d={p.d}
-                        stroke={p.stroke}
-                        strokeWidth={p.strokeWidth}
-                        fill={p.fill}
-                      />
-                    ))}
-                  </svg>
-                  <span
-                    style={{
-                      position: 'relative',
-                      fontSize: 32,
-                      fontWeight: 800,
-                      color: '#18181B',
-                      fontFamily: 'system-ui, sans-serif',
-                    }}
-                  >
-                    {data.highlightText}
-                  </span>
-                </div>
-              ) : null}
-
-              {data.subtext ? (
-                <div
-                  style={{
-                    marginTop: 24,
-                    fontSize: 25,
-                    lineHeight: 1.45,
-                    color: '#3F3F46',
-                    fontFamily: 'system-ui, sans-serif',
-                    borderTop: '2px solid #D4D4D8',
-                    paddingTop: 18,
-                  }}
-                >
-                  {data.subtext}
-                </div>
-              ) : null}
+                {data.tag ?? heroTitle}
+              </span>
             </div>
 
-            {/* Sub-Beat 1.5s: Vox White-Border Photo Cutout + Ken Burns + Expressive Reaction */}
-            {assets?.photo ? (
-              <div style={{ flex: 0.9, position: 'relative' }}>
-                <MicroBeatSequencer delaySec={1.2}>
-                  <div
-                    style={{
-                      backgroundColor: '#FFFFFF',
-                      padding: 14,
-                      boxShadow: '0 28px 65px rgba(0, 0, 0, 0.78)',
-                      clipPath:
-                        'polygon(0% 1%, 99% 0%, 100% 98%, 97% 100%, 2% 99%, 0% 97%)',
-                    }}
-                  >
-                    <div style={{ position: 'relative', overflow: 'hidden' }}>
-                      <Img
-                        src={staticFile(assets.photo)}
-                        style={{
-                          width: '100%',
-                          height: 440,
-                          objectFit: 'cover',
-                          transform: `scale(${kenBurnsScale})`,
-                          filter: 'contrast(1.12) saturate(0.85)',
-                        }}
-                      />
-                      <div
-                        style={{
-                          position: 'absolute',
-                          inset: 0,
-                          backgroundImage:
-                            'radial-gradient(rgba(0,0,0,0.22) 1px, transparent 1px)',
-                          backgroundSize: '6px 6px',
-                        }}
-                      />
-                    </div>
-                  </div>
-                </MicroBeatSequencer>
-
-                <ExpressiveReactionPop
-                  mood={reactionMood}
-                  delaySec={2.8}
-                  style={{ position: 'absolute', right: -20, bottom: -26 }}
-                />
+            {assets?.logos && assets.logos.length > 0 ? (
+              <div style={{ display: 'flex', gap: 10 }}>
+                {assets.logos.slice(0, 2).map((l) => (
+                  <BrandLogoCard key={l.slug} logoPath={l.path} size={44} />
+                ))}
               </div>
             ) : null}
           </div>
-        </AbsoluteFill>
-      </CameraRig25D>
+
+          <h1
+            style={{
+              fontFamily: EDITORIAL_FONTS.display,
+              fontSize: 56,
+              lineHeight: 1.12,
+              fontWeight: 900,
+              margin: '0 0 22px',
+              color: palette.ink,
+            }}
+          >
+            {data.headline}
+          </h1>
+
+          {/* 2.5s Micro-Beat: Animated roughjs yellow/red marker highlight */}
+          {data.highlightText ? (
+            <div style={{ position: 'relative', display: 'inline-block', marginBottom: 22 }}>
+              <svg
+                width={610}
+                height={68}
+                viewBox="0 0 610 68"
+                style={{
+                  position: 'absolute',
+                  left: -8,
+                  top: -6,
+                  pointerEvents: 'none',
+                  clipPath: `inset(0 ${Math.round((1 - markerProgress) * 100)}% 0 0)`,
+                }}
+              >
+                {markerPaths.map((p, i) => (
+                  <path
+                    key={i}
+                    d={p.d}
+                    stroke={p.stroke}
+                    strokeWidth={p.strokeWidth}
+                    fill={p.fill ?? 'none'}
+                  />
+                ))}
+              </svg>
+              <span
+                style={{
+                  position: 'relative',
+                  fontFamily: EDITORIAL_FONTS.display,
+                  fontSize: 32,
+                  fontWeight: 900,
+                  color: '#111827',
+                  padding: '4px 10px',
+                }}
+              >
+                {data.highlightText}
+              </span>
+            </div>
+          ) : null}
+
+          {data.subtext ? (
+            <p
+              style={{
+                fontSize: 25,
+                lineHeight: 1.48,
+                color: palette.mutedInk,
+                margin: 0,
+                fontWeight: 600,
+              }}
+            >
+              {data.subtext}
+            </p>
+          ) : null}
+
+          <MicroBeatSequencer delaySec={1.6}>
+            <div
+              style={{
+                marginTop: 26,
+                paddingTop: 18,
+                borderTop: `2px dashed ${palette.cardBorder}`,
+                display: 'flex',
+                alignItems: 'center',
+                gap: 14,
+                fontFamily: EDITORIAL_FONTS.mono,
+                fontSize: 17,
+                fontWeight: 700,
+                color: palette.accent,
+              }}
+            >
+              <span>INVESTIGATION BRIEF</span>
+              <span>•</span>
+              <span>INFRASTRUCTURE AUDIT</span>
+            </div>
+          </MicroBeatSequencer>
+        </div>
+
+        {/* 1.2s Micro-Beat: Right Torn-Paper Photo Cutout (12fps stop-motion) */}
+        <div style={{ flex: 0.95, position: 'relative', display: 'flex', justifyContent: 'center' }}>
+          {assets?.photo ? (
+            <TornPaperCutout
+              src={staticFile(assets.photo)}
+              width={720}
+              height={490}
+              caption={heroTitle.toUpperCase()}
+              delaySec={1.1}
+              tiltDeg={-1.8}
+            />
+          ) : null}
+
+          {/* 3.0s Micro-Beat: Expressive Cutout Illustration Pop */}
+          <div style={{ position: 'absolute', right: -10, bottom: -36, zIndex: 5 }}>
+            <ExpressiveReactionPop
+              mood={reactionMood}
+              reactionPath={assets?.reaction}
+              delaySec={2.8}
+            />
+          </div>
+        </div>
+      </div>
     </AbsoluteFill>
   );
 };

@@ -2,12 +2,24 @@ import React from 'react';
 import {
   AbsoluteFill,
   Easing,
+  Img,
   interpolate,
   spring,
+  staticFile,
   useCurrentFrame,
   useVideoConfig,
 } from 'remotion';
 import type { ReactionMood } from '../types';
+import { EDITORIAL_FONTS } from '../theme/editorialTheme';
+
+/**
+ * 0. useStep12fps: Quantizes 60fps frame to 12fps (step = 5 frames)
+ * for authentic Vox tactile paper cutout & stop-motion feel.
+ */
+export function useStep12fps(step = 5): number {
+  const frame = useCurrentFrame();
+  return Math.floor(frame / step) * step;
+}
 
 /**
  * 1. CameraRig25D: Keyframed zoom-punch (1.0 -> 1.18), whip-pan transitions,
@@ -132,37 +144,61 @@ export const MicroBeatSequencer: React.FC<{
 };
 
 /**
- * 3. ExpressiveReactionPop: Bold editorial cutout reaction visual (not a tiny badge!)
- * with high-bounce spring entrance and idle breathing.
+ * 3. ExpressiveReactionPop: Large, expressive editorial cutout illustration / visual stamp
+ * (ZERO "KEY MOMENT" text stickers!) with 12fps stop-motion bounce spring.
  */
 const REACTION_VISUALS: Record<
   ReactionMood,
-  { bg: string; ring: string; label: string; glyph: string }
+  { bg: string; ring: string; ink: string; caption: string; glyph: string }
 > = {
-  shock: { bg: '#DC2626', ring: '#FEF08A', label: 'MASSIVE SHOCK', glyph: '!' },
-  secret: { bg: '#1E293B', ring: '#F59E0B', label: 'HIDDEN TRUTH', glyph: '◎' },
-  boom: { bg: '#D97706', ring: '#FFFFFF', label: 'SURGE MODE', glyph: '▲' },
-  tech: { bg: '#0284C7', ring: '#BAE6FD', label: 'CORE ENGINE', glyph: '⚡' },
-  warning: { bg: '#991B1B', ring: '#FCA5A5', label: 'RED FLAG', glyph: '⚠' },
+  shock: { bg: '#FEF2F2', ring: '#DC2626', ink: '#991B1B', caption: '4X SURGE', glyph: '!' },
+  secret: { bg: '#FFFBEB', ring: '#D97706', ink: '#111827', caption: 'DEEP AUDIT', glyph: '◎' },
+  boom: { bg: '#ECFDF5', ring: '#059669', ink: '#065F46', caption: 'HYPER SCALE', glyph: '▲' },
+  tech: { bg: '#EFF6FF', ring: '#0284C7', ink: '#0C4A6E', caption: 'LIVE ROUTING', glyph: '⚡' },
+  warning: { bg: '#FEF2F2', ring: '#B91C1C', ink: '#7F1D1D', caption: 'BOTTLENECK', glyph: '⚠' },
 };
 
 export const ExpressiveReactionPop: React.FC<{
   mood: ReactionMood;
+  reactionPath?: string;
   delaySec?: number;
   style?: React.CSSProperties;
-}> = ({ mood, delaySec = 2.0, style }) => {
+}> = ({ mood, reactionPath, delaySec = 2.5, style }) => {
   const frame = useCurrentFrame();
+  const stepFrame = useStep12fps(5);
   const { fps } = useVideoConfig();
   const trigger = Math.round(delaySec * fps);
   if (frame < trigger) return null;
 
   const bounce = spring({
-    frame: frame - trigger,
+    frame: Math.max(0, stepFrame - trigger),
     fps,
-    config: { damping: 9, stiffness: 190, mass: 0.85 },
+    config: { damping: 9, stiffness: 195, mass: 0.85 },
   });
-  const breathe = 1 + Math.sin((frame - trigger) * 0.08) * 0.025;
+  const breathe = 1 + Math.sin(Math.max(0, stepFrame - trigger) * 0.09) * 0.028;
   const spec = REACTION_VISUALS[mood] ?? REACTION_VISUALS.tech;
+
+  if (reactionPath) {
+    return (
+      <div
+        style={{
+          transform: `scale(${bounce * breathe}) rotate(${interpolate(bounce, [0, 1], [-10, -2])}deg)`,
+          opacity: Math.min(1, bounce * 1.4),
+          filter: 'drop-shadow(0 20px 36px rgba(15, 23, 42, 0.28))',
+          ...style,
+        }}
+      >
+        <Img
+          src={staticFile(reactionPath)}
+          style={{
+            width: 240,
+            height: 170,
+            objectFit: 'contain',
+          }}
+        />
+      </div>
+    );
+  }
 
   return (
     <div
@@ -172,46 +208,232 @@ export const ExpressiveReactionPop: React.FC<{
         gap: 16,
         padding: '16px 26px',
         backgroundColor: spec.bg,
-        border: '5px solid #FFFFFF',
+        border: `4px solid ${spec.ring}`,
         borderRadius: 20,
-        boxShadow: '0 22px 48px rgba(0, 0, 0, 0.72)',
-        transform: `scale(${bounce * breathe}) rotate(${interpolate(bounce, [0, 1], [-12, -3])}deg)`,
+        boxShadow: '0 20px 44px rgba(15, 23, 42, 0.24)',
+        transform: `scale(${bounce * breathe}) rotate(${interpolate(bounce, [0, 1], [-10, -2])}deg)`,
         opacity: Math.min(1, bounce * 1.4),
-        fontFamily: 'system-ui, -apple-system, sans-serif',
+        fontFamily: EDITORIAL_FONTS.display,
         ...style,
       }}
     >
       <div
         style={{
-          width: 62,
-          height: 62,
+          width: 58,
+          height: 58,
           borderRadius: '50%',
           backgroundColor: spec.ring,
-          color: spec.bg,
+          color: '#FFFFFF',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
-          fontSize: 34,
+          fontSize: 32,
           fontWeight: 900,
         }}
       >
         {spec.glyph}
       </div>
-      <div>
+      <div style={{ fontSize: 24, fontWeight: 900, color: spec.ink, letterSpacing: 0.5 }}>
+        {spec.caption}
+      </div>
+    </div>
+  );
+};
+
+/**
+ * 3b. TornPaperCutout: Crisp white torn-paper frame + multi-layer parallax shadow
+ * + 12fps stop-motion tactile micro-jitter for Vox documentary photos.
+ */
+export const TornPaperCutout: React.FC<{
+  src: string;
+  width?: number;
+  height?: number;
+  caption?: string;
+  delaySec?: number;
+  tiltDeg?: number;
+}> = ({ src, width = 760, height = 500, caption, delaySec = 1.2, tiltDeg = -1.6 }) => {
+  const frame = useCurrentFrame();
+  const stepFrame = useStep12fps(5);
+  const { fps, durationInFrames } = useVideoConfig();
+  const trigger = Math.round(delaySec * fps);
+
+  const pop = spring({
+    frame: Math.max(0, frame - trigger),
+    fps,
+    config: { damping: 14, stiffness: 135 },
+  });
+
+  const kenBurns = interpolate(frame, [0, Math.max(1, durationInFrames)], [1.0, 1.1], {
+    easing: Easing.inOut(Easing.cubic),
+    extrapolateLeft: 'clamp',
+    extrapolateRight: 'clamp',
+  });
+
+  // Subtle 12fps paper cutout wobble
+  const stepTilt = tiltDeg + Math.sin(stepFrame * 0.14) * 0.45;
+  const stepY = Math.cos(stepFrame * 0.11) * 2.5;
+
+  return (
+    <div
+      style={{
+        position: 'relative',
+        width,
+        height,
+        opacity: frame < trigger ? 0 : Math.min(1, pop * 1.4),
+        transform: `translateY(${interpolate(pop, [0, 1], [44, 0]) + stepY}px) scale(${interpolate(
+          pop,
+          [0, 1],
+          [0.9, 1]
+        )}) rotate(${stepTilt}deg)`,
+      }}
+    >
+      {/* Multi-layer parallax paper shadow */}
+      <div
+        style={{
+          position: 'absolute',
+          inset: 0,
+          transform: 'translate(14px, 16px) rotate(1.5deg)',
+          backgroundColor: 'rgba(17, 24, 39, 0.16)',
+          borderRadius: 6,
+        }}
+      />
+      <div
+        style={{
+          position: 'absolute',
+          inset: 0,
+          transform: 'translate(-8px, 10px) rotate(-1deg)',
+          backgroundColor: '#EAE4D3',
+          border: '2px solid #D6CEB8',
+          borderRadius: 6,
+        }}
+      />
+
+      {/* Crisp white torn-paper border frame */}
+      <div
+        style={{
+          position: 'relative',
+          width: '100%',
+          height: '100%',
+          backgroundColor: '#FFFFFF',
+          padding: 18,
+          borderRadius: 4,
+          border: '3px solid #FFFFFF',
+          boxShadow: '0 22px 48px rgba(15, 23, 42, 0.22)',
+          overflow: 'hidden',
+        }}
+      >
         <div
           style={{
-            fontSize: 13,
-            fontWeight: 800,
-            letterSpacing: 2,
-            color: spec.ring,
+            width: '100%',
+            height: '100%',
+            overflow: 'hidden',
+            borderRadius: 2,
+            backgroundColor: '#E2E8F0',
           }}
         >
-          KEY MOMENT
+          <Img
+            src={src}
+            style={{
+              width: '100%',
+              height: '100%',
+              objectFit: 'cover',
+              transform: `scale(${kenBurns})`,
+            }}
+          />
         </div>
-        <div style={{ fontSize: 24, fontWeight: 900, color: '#FFFFFF' }}>
-          {spec.label}
-        </div>
+
+        {/* Editorial masking tape strips */}
+        <div
+          style={{
+            position: 'absolute',
+            top: -6,
+            left: 36,
+            width: 110,
+            height: 28,
+            backgroundColor: 'rgba(253, 224, 71, 0.72)',
+            transform: 'rotate(-8deg)',
+            boxShadow: '0 2px 6px rgba(0,0,0,0.12)',
+          }}
+        />
+        <div
+          style={{
+            position: 'absolute',
+            top: -4,
+            right: 40,
+            width: 100,
+            height: 26,
+            backgroundColor: 'rgba(253, 224, 71, 0.72)',
+            transform: 'rotate(7deg)',
+            boxShadow: '0 2px 6px rgba(0,0,0,0.12)',
+          }}
+        />
+
+        {caption ? (
+          <div
+            style={{
+              position: 'absolute',
+              left: 28,
+              bottom: 28,
+              backgroundColor: 'rgba(17, 24, 39, 0.90)',
+              color: '#F8FAFC',
+              padding: '8px 16px',
+              borderRadius: 8,
+              fontSize: 16,
+              fontWeight: 700,
+              fontFamily: EDITORIAL_FONTS.mono,
+              letterSpacing: 0.6,
+            }}
+          >
+            {caption}
+          </div>
+        ) : null}
       </div>
+    </div>
+  );
+};
+
+/**
+ * 3c. BrandLogoCard: Tactile white/slate card ensuring brand-colored SVGs
+ * remain 100% crisp and visible on bright cream paper & blue atlas zones.
+ */
+export const BrandLogoCard: React.FC<{
+  logoPath: string;
+  label?: string;
+  size?: number;
+}> = ({ logoPath, label, size = 56 }) => {
+  return (
+    <div
+      style={{
+        display: 'inline-flex',
+        alignItems: 'center',
+        gap: 10,
+        padding: '10px 16px',
+        borderRadius: 14,
+        backgroundColor: '#FFFFFF',
+        border: '2px solid #CBD5E1',
+        boxShadow: '0 8px 20px rgba(15, 23, 42, 0.12)',
+      }}
+    >
+      <Img
+        src={staticFile(logoPath)}
+        style={{
+          width: size,
+          height: Math.round(size * 0.62),
+          objectFit: 'contain',
+        }}
+      />
+      {label ? (
+        <span
+          style={{
+            fontFamily: EDITORIAL_FONTS.display,
+            fontSize: 18,
+            fontWeight: 800,
+            color: '#0F172A',
+          }}
+        >
+          {label}
+        </span>
+      ) : null}
     </div>
   );
 };

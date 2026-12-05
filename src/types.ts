@@ -1,5 +1,15 @@
 export type BeatStyle = '2d' | '2.5d' | '3d' | 'network' | 'quote';
 
+export type ZoneMode = 'paper' | 'blueprint' | 'atlas';
+
+export interface WorldPos {
+  x: number;
+  y: number;
+  zoom?: number;
+  tiltX?: number;
+  tiltY?: number;
+}
+
 export type ReactionMood = 'shock' | 'secret' | 'boom' | 'tech' | 'warning';
 
 export interface ResolvedLogo {
@@ -61,6 +71,8 @@ export interface BeatQuote {
 export interface Beat {
   id: string;
   style: BeatStyle;
+  zone?: ZoneMode;
+  worldPos?: WorldPos;
   hero: string;
   narration: string;
   sfx?: 'none' | 'whoosh' | 'paper' | 'tick' | 'riser';

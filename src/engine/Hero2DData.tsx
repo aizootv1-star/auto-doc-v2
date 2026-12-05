@@ -1,24 +1,30 @@
 import React from 'react';
 import {
   AbsoluteFill,
-  Img,
   interpolate,
   spring,
-  staticFile,
   useCurrentFrame,
   useVideoConfig,
 } from 'remotion';
 import { Circle, Triangle } from '@remotion/shapes';
 import { TrendingUp } from 'lucide-react';
-import type { Beat2DData, ReactionMood, ResolvedAssets } from '../types';
+import type { Beat2DData, ReactionMood, ResolvedAssets, ZoneMode } from '../types';
 import {
-  CameraRig25D,
+  BrandLogoCard,
   ExpressiveReactionPop,
+  MicroBeatSequencer,
+  useStep12fps,
 } from '../presets/MotionPrimitives';
+import {
+  EDITORIAL_FONTS,
+  EDITORIAL_ZONES,
+  resolveBeatZone,
+} from '../theme/editorialTheme';
 
 interface Hero2DDataProps {
   data: Beat2DData;
   heroTitle: string;
+  zone?: ZoneMode;
   assets?: ResolvedAssets;
   reactionMood?: ReactionMood;
 }
@@ -26,11 +32,14 @@ interface Hero2DDataProps {
 export const Hero2DData: React.FC<Hero2DDataProps> = ({
   data,
   heroTitle,
+  zone,
   assets,
   reactionMood,
 }) => {
   const frame = useCurrentFrame();
+  const stepFrame = useStep12fps(5);
   const { fps } = useVideoConfig();
+  const palette = EDITORIAL_ZONES[resolveBeatZone(zone, '2d')];
 
   const enter = spring({
     frame,
@@ -49,45 +58,43 @@ export const Hero2DData: React.FC<Hero2DDataProps> = ({
   );
 
   const items = data.items ?? [
-    { label: data.label, value: data.value, color: '#F59E0B' },
+    { label: data.label, value: data.value, color: palette.accent },
   ];
   const maxVal = Math.max(...items.map((i) => i.value), 1);
 
   return (
-    <AbsoluteFill style={{ backgroundColor: '#0A0D14' }}>
-      <CameraRig25D zoomPunch={1.06} tiltDeg={1.2} whipPan={false}>
-        <AbsoluteFill
-          style={{
-            color: '#F8FAFC',
-            fontFamily: 'system-ui, -apple-system, Segoe UI, Roboto, sans-serif',
-            padding: '84px 120px 170px',
-            justifyContent: 'center',
-          }}
-        >
+    <AbsoluteFill
+      style={{
+        color: palette.ink,
+        fontFamily: EDITORIAL_FONTS.body,
+        padding: '76px 110px 175px',
+        justifyContent: 'center',
+      }}
+    >
       {/* Decorative @remotion/shapes geometric accents */}
       <div
         style={{
           position: 'absolute',
-          right: 110,
-          top: 90,
-          opacity: 0.14,
+          right: 90,
+          top: 76,
+          opacity: 0.16,
           transform: `rotate(${interpolate(frame, [0, 300], [0, 45])}deg)`,
         }}
       >
-        <Circle radius={120} fill="none" stroke="#F59E0B" strokeWidth={3} />
+        <Circle radius={110} fill="none" stroke={palette.accent} strokeWidth={3} />
       </div>
       <div
         style={{
           position: 'absolute',
-          right: 170,
-          top: 150,
-          opacity: 0.12,
+          right: 150,
+          top: 136,
+          opacity: 0.14,
         }}
       >
-        <Triangle length={110} direction="up" fill="#38BDF8" />
+        <Triangle length={100} direction="up" fill={palette.accentSecondary} />
       </div>
 
-      {/* Top Header + Reaction Badge */}
+      {/* 0.0s Micro-Beat: Top Header + Brand Cards */}
       <div
         style={{
           opacity: titleOpacity,
@@ -98,159 +105,199 @@ export const Hero2DData: React.FC<Hero2DDataProps> = ({
         }}
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-          <TrendingUp size={28} color="#F59E0B" />
-          <span
+          <div
             style={{
-              fontSize: 22,
+              width: 48,
+              height: 48,
+              borderRadius: 12,
+              backgroundColor: palette.isDark ? 'rgba(245, 158, 11, 0.2)' : '#FEF3C7',
+              border: `2px solid ${palette.accent}`,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
+            <TrendingUp size={26} color={palette.accent} />
+          </div>
+          <div
+            style={{
+              fontFamily: EDITORIAL_FONTS.mono,
+              fontSize: 20,
+              fontWeight: 700,
               letterSpacing: 3,
               textTransform: 'uppercase',
-              color: '#F59E0B',
-              fontWeight: 700,
+              color: palette.accent,
             }}
           >
             {heroTitle}
-          </span>
+          </div>
         </div>
 
-        {reactionMood ? (
-          <ExpressiveReactionPop mood={reactionMood} delaySec={1.6} />
+        {/* Brand-colored logos on crisp tactile white cards */}
+        {assets?.logos && assets.logos.length > 0 ? (
+          <div style={{ display: 'flex', gap: 14, alignItems: 'center' }}>
+            {assets.logos.slice(0, 3).map((logo) => (
+              <BrandLogoCard key={logo.slug} logoPath={logo.path} size={56} />
+            ))}
+          </div>
         ) : null}
       </div>
 
-      {data.variant === 'counter' ? (
-        <div
-          style={{
-            transform: `translateY(${interpolate(enter, [0, 1], [40, 0])}px)`,
-            opacity: enter,
-          }}
-        >
-          <div
-            style={{
-              fontSize: 150,
-              fontWeight: 900,
-              lineHeight: 1,
-              letterSpacing: -4,
-              color: '#FFFFFF',
-            }}
-          >
-            {animatedCounter.toLocaleString('en-IN')}
-            {data.unit ? (
-              <span style={{ color: '#F59E0B', fontSize: 96, marginLeft: 16 }}>
-                {data.unit}
-              </span>
-            ) : null}
-          </div>
-          <div
-            style={{
-              marginTop: 28,
-              fontSize: 38,
-              color: '#94A3B8',
-              fontWeight: 500,
-            }}
-          >
-            {data.label}
-          </div>
-        </div>
-      ) : (
-        <div
-          style={{
-            display: 'flex',
-            flexDirection: 'column',
-            gap: 26,
-            marginTop: 8,
-          }}
-        >
-          <div style={{ fontSize: 42, fontWeight: 700, marginBottom: 6 }}>
-            {data.label}
-          </div>
-          {items.map((item, idx) => {
-            const barSpring = spring({
-              frame: Math.max(0, frame - idx * 6),
-              fps,
-              config: { damping: 18, stiffness: 110 },
-            });
-            const pct = (item.value / maxVal) * 100 * barSpring;
-            const displayVal = Math.round(item.value * barSpring);
-
-            return (
-              <div key={item.label} style={{ width: '100%' }}>
-                <div
-                  style={{
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    fontSize: 26,
-                    fontWeight: 600,
-                    marginBottom: 10,
-                    color: '#E2E8F0',
-                  }}
-                >
-                  <span>{item.label}</span>
-                  <span style={{ color: item.color ?? '#F59E0B' }}>
-                    {displayVal.toLocaleString('en-IN')}
-                    {data.unit ? ` ${data.unit}` : ''}
-                  </span>
-                </div>
-                <div
-                  style={{
-                    height: 36,
-                    width: '100%',
-                    backgroundColor: 'rgba(255,255,255,0.07)',
-                    borderRadius: 10,
-                    overflow: 'hidden',
-                    border: '1px solid rgba(255,255,255,0.08)',
-                  }}
-                >
-                  <div
-                    style={{
-                      height: '100%',
-                      width: `${pct}%`,
-                      background: item.color ?? '#F59E0B',
-                      borderRadius: 10,
-                    }}
-                  />
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      )}
-
-      {/* Optional Entity Logos Strip */}
-      {assets?.logos && assets.logos.length > 0 ? (
-        <div
-          style={{
-            display: 'flex',
-            gap: 24,
-            marginTop: 32,
-            opacity: enter,
-          }}
-        >
-          {assets.logos.map((l) => (
+      {/* Main Content Card */}
+      <div
+        style={{
+          backgroundColor: palette.cardBg,
+          border: `2px solid ${palette.cardBorder}`,
+          borderRadius: 28,
+          padding: '44px 52px',
+          boxShadow: palette.cardShadow,
+          transform: `translateY(${interpolate(enter, [0, 1], [32, 0])}px)`,
+        }}
+      >
+        {data.variant === 'counter' ? (
+          <div>
             <div
-              key={l.slug}
               style={{
-                backgroundColor: '#111827',
-                border: '1px solid rgba(255,255,255,0.12)',
-                borderRadius: 12,
-                padding: '10px 18px',
-                display: 'flex',
-                alignItems: 'center',
-                gap: 10,
+                fontFamily: EDITORIAL_FONTS.display,
+                fontSize: 34,
+                fontWeight: 700,
+                color: palette.mutedInk,
+                marginBottom: 12,
               }}
             >
-              <Img
-                src={staticFile(l.path)}
-                style={{ width: 32, height: 32, objectFit: 'contain' }}
-              />
-              <span style={{ fontSize: 18, fontWeight: 700, color: '#CBD5E1' }}>
-                {l.slug.toUpperCase()}
-              </span>
+              {data.label}
             </div>
-          ))}
+            <div
+              style={{
+                fontFamily: EDITORIAL_FONTS.display,
+                fontSize: 138,
+                fontWeight: 900,
+                lineHeight: 1.0,
+                color: palette.ink,
+                fontVariantNumeric: 'tabular-nums',
+              }}
+            >
+              {animatedCounter.toLocaleString()}
+              {data.unit ? (
+                <span style={{ fontSize: 64, color: palette.accent, marginLeft: 14 }}>
+                  {data.unit}
+                </span>
+              ) : null}
+            </div>
+          </div>
+        ) : (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 26 }}>
+            <div
+              style={{
+                fontFamily: EDITORIAL_FONTS.display,
+                fontSize: 40,
+                fontWeight: 800,
+                color: palette.ink,
+                marginBottom: 6,
+              }}
+            >
+              {data.label}
+            </div>
+
+            {/* 1.5s Micro-Beat: Animated Data Bars */}
+            {items.map((item, idx) => {
+              const barSpring = spring({
+                frame: Math.max(0, frame - (16 + idx * 9)),
+                fps,
+                config: { damping: 15, stiffness: 115 },
+              });
+              const pct = Math.min(100, (item.value / maxVal) * 100);
+              const barColor =
+                item.color ?? (idx === 0 ? palette.accent : palette.accentSecondary);
+
+              return (
+                <div key={item.label} style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                  <div
+                    style={{
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      fontSize: 27,
+                      fontWeight: 700,
+                    }}
+                  >
+                    <span style={{ color: palette.ink }}>{item.label}</span>
+                    <span
+                      style={{
+                        color: barColor,
+                        fontFamily: EDITORIAL_FONTS.mono,
+                        fontVariantNumeric: 'tabular-nums',
+                      }}
+                    >
+                      {Math.round(item.value * barSpring).toLocaleString()}
+                      {data.unit ? ` ${data.unit}` : ''}
+                    </span>
+                  </div>
+                  <div
+                    style={{
+                      height: 36,
+                      width: '100%',
+                      backgroundColor: palette.isDark ? 'rgba(255,255,255,0.1)' : '#E2E8F0',
+                      borderRadius: 18,
+                      overflow: 'hidden',
+                    }}
+                  >
+                    <div
+                      style={{
+                        height: '100%',
+                        width: `${pct * barSpring}%`,
+                        backgroundColor: barColor,
+                        borderRadius: 18,
+                      }}
+                    />
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+
+      {/* 3.0s Micro-Beat: Expressive Cutout Illustration Pop */}
+      {reactionMood || assets?.reaction ? (
+        <div
+          style={{
+            position: 'absolute',
+            right: 96,
+            bottom: 165,
+            transform: `translateY(${Math.sin(stepFrame * 0.12) * 3}px)`,
+          }}
+        >
+          <ExpressiveReactionPop
+            mood={reactionMood ?? 'boom'}
+            reactionPath={assets?.reaction}
+            delaySec={2.6}
+          />
         </div>
       ) : null}
-        </AbsoluteFill>
-      </CameraRig25D>
+
+      {/* 1.8s Micro-Beat: Bottom Insight Pill */}
+      <MicroBeatSequencer delaySec={1.6}>
+        <div
+          style={{
+            marginTop: 22,
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: 12,
+            padding: '10px 22px',
+            borderRadius: 999,
+            backgroundColor: palette.isDark ? 'rgba(16, 185, 129, 0.2)' : '#ECFDF5',
+            border: `2px solid ${palette.emerald}`,
+            color: palette.emerald,
+            fontFamily: EDITORIAL_FONTS.mono,
+            fontSize: 19,
+            fontWeight: 700,
+          }}
+        >
+          <span>VERIFIED SCALE DATA</span>
+          <span>•</span>
+          <span>{data.value.toLocaleString()}{data.unit ?? ''}</span>
+        </div>
+      </MicroBeatSequencer>
     </AbsoluteFill>
   );
 };

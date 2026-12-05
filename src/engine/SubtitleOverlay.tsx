@@ -1,6 +1,7 @@
 import React, { useMemo } from 'react';
 import { AbsoluteFill, useCurrentFrame, useVideoConfig } from 'remotion';
 import type { WordTimestamp } from '../types';
+import { EDITORIAL_FONTS } from '../theme/editorialTheme';
 
 interface SubtitleOverlayProps {
   captions: WordTimestamp[];
@@ -47,23 +48,22 @@ export const SubtitleOverlay: React.FC<SubtitleOverlayProps> = ({ captions }) =>
         pointerEvents: 'none',
         justifyContent: 'flex-end',
         alignItems: 'center',
-        paddingBottom: 64,
+        paddingBottom: 56,
       }}
     >
       <div
         style={{
-          backgroundColor: 'rgba(9, 11, 16, 0.78)',
-          backdropFilter: 'blur(8px)',
-          border: '1px solid rgba(255, 255, 255, 0.12)',
-          borderRadius: 14,
-          padding: '14px 28px',
+          backgroundColor: 'rgba(17, 24, 39, 0.94)',
+          border: '2px solid rgba(255, 255, 255, 0.16)',
+          borderRadius: 16,
+          padding: '14px 30px',
           maxWidth: '82%',
           display: 'flex',
           flexWrap: 'wrap',
           justifyContent: 'center',
           gap: '6px 12px',
-          boxShadow: '0 12px 32px rgba(0, 0, 0, 0.5)',
-          fontFamily: 'system-ui, -apple-system, Segoe UI, Roboto, sans-serif',
+          boxShadow: '0 16px 38px rgba(17, 24, 39, 0.45)',
+          fontFamily: EDITORIAL_FONTS.display,
         }}
       >
         {activeChunk.words.map((w, idx) => {
@@ -75,7 +75,7 @@ export const SubtitleOverlay: React.FC<SubtitleOverlayProps> = ({ captions }) =>
               style={{
                 fontSize: 34,
                 fontWeight: isCurrent ? 800 : 600,
-                color: isCurrent ? '#F59E0B' : '#F8FAFC',
+                color: isCurrent ? '#F59E0B' : '#FFFFFF',
                 letterSpacing: 0.2,
               }}
             >

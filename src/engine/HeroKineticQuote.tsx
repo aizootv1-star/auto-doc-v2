@@ -7,19 +7,27 @@ import {
   useVideoConfig,
 } from 'remotion';
 import { Quote } from 'lucide-react';
-import type { BeatQuote } from '../types';
+import type { BeatQuote, ZoneMode } from '../types';
+import {
+  EDITORIAL_FONTS,
+  EDITORIAL_ZONES,
+  resolveBeatZone,
+} from '../theme/editorialTheme';
 
 interface HeroKineticQuoteProps {
   data: BeatQuote;
   heroTitle: string;
+  zone?: ZoneMode;
 }
 
 export const HeroKineticQuote: React.FC<HeroKineticQuoteProps> = ({
   data,
   heroTitle,
+  zone,
 }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
+  const palette = EDITORIAL_ZONES[resolveBeatZone(zone, 'quote')];
 
   const enter = spring({
     frame,
@@ -33,18 +41,20 @@ export const HeroKineticQuote: React.FC<HeroKineticQuoteProps> = ({
   return (
     <AbsoluteFill
       style={{
-        backgroundColor: '#09090B',
-        backgroundImage:
-          'radial-gradient(circle at 50% 50%, rgba(239, 68, 68, 0.14), transparent 65%)',
         justifyContent: 'center',
         alignItems: 'center',
         padding: '100px 150px 180px',
-        fontFamily: 'system-ui, -apple-system, sans-serif',
+        fontFamily: EDITORIAL_FONTS.body,
       }}
     >
       <div
         style={{
           maxWidth: 1440,
+          backgroundColor: palette.cardBg,
+          border: `2px solid ${palette.cardBorder}`,
+          borderRadius: 28,
+          padding: '56px 64px',
+          boxShadow: palette.cardShadow,
           transform: `translateY(${interpolate(enter, [0, 1], [35, 0])}px)`,
           opacity: enter,
         }}
@@ -57,14 +67,15 @@ export const HeroKineticQuote: React.FC<HeroKineticQuoteProps> = ({
             marginBottom: 28,
           }}
         >
-          <Quote size={34} color="#EF4444" />
+          <Quote size={34} color={palette.danger} />
           <span
             style={{
+              fontFamily: EDITORIAL_FONTS.mono,
               fontSize: 20,
               fontWeight: 700,
               letterSpacing: 3,
               textTransform: 'uppercase',
-              color: '#EF4444',
+              color: palette.danger,
             }}
           >
             {heroTitle}
@@ -73,10 +84,11 @@ export const HeroKineticQuote: React.FC<HeroKineticQuoteProps> = ({
 
         <div
           style={{
-            fontSize: 68,
+            fontFamily: EDITORIAL_FONTS.display,
+            fontSize: 64,
             fontWeight: 900,
             lineHeight: 1.22,
-            color: '#FAFAFA',
+            color: palette.ink,
             display: 'flex',
             flexWrap: 'wrap',
             gap: '10px 18px',
@@ -99,8 +111,8 @@ export const HeroKineticQuote: React.FC<HeroKineticQuoteProps> = ({
                   display: 'inline-block',
                   opacity: wordSpring,
                   transform: `translateY(${interpolate(wordSpring, [0, 1], [18, 0])}px)`,
-                  color: isHighlight ? '#F59E0B' : '#FAFAFA',
-                  borderBottom: isHighlight ? '5px solid #EF4444' : 'none',
+                  color: isHighlight ? palette.accent : palette.ink,
+                  borderBottom: isHighlight ? `5px solid ${palette.danger}` : 'none',
                   paddingBottom: isHighlight ? 4 : 0,
                 }}
               >
@@ -114,9 +126,10 @@ export const HeroKineticQuote: React.FC<HeroKineticQuoteProps> = ({
           <div
             style={{
               marginTop: 36,
-              fontSize: 28,
-              fontWeight: 600,
-              color: '#A1A1AA',
+              fontFamily: EDITORIAL_FONTS.mono,
+              fontSize: 24,
+              fontWeight: 700,
+              color: palette.mutedInk,
             }}
           >
             — {data.attribution}

@@ -22,6 +22,7 @@ from typing import Any, Dict, List, Tuple
 ROOT = Path(__file__).resolve().parent.parent
 BEATS_PATH = ROOT / "beats.json"
 PUBLIC_DIR = ROOT / "public"
+VAULT_AUDIO_DIR = PUBLIC_DIR / "vault_audio"
 MASTER_AUDIO_PATH = PUBLIC_DIR / "master_audio.mp3"
 TMP_AUDIO_DIR = ROOT / "tmp" / "audio_chunks"
 
@@ -170,55 +171,69 @@ def synthesize_proportional_words(text: str, duration_sec: float) -> List[Dict[s
     return words
 
 
-def generate_procedural_bgm_and_sfx(total_sec: float) -> Tuple[Path, Dict[str, Path]]:
-    """Synthesize dark documentary drone BGM and subtle SFX purely via FFmpeg."""
-    bgm_path = TMP_AUDIO_DIR / "bgm_drone.wav"
+def prepare_vault_bgm_and_sfx(total_sec: float) -> Tuple[Path, Dict[str, Path]]:
+    """Use lightweight real master_vault audio from public/vault_audio/ with FFmpeg fallback."""
+    bgm_path = TMP_AUDIO_DIR / "bgm_vault.wav"
     dur = max(total_sec + 1.0, 2.0)
+    vault_bgm = VAULT_AUDIO_DIR / "bgm.mp3"
 
-    # Subtle 55Hz + 110Hz warm dark ambient drone with gentle lowpass
-    run_cmd([
-        "ffmpeg", "-y",
-        "-f", "lavfi", "-i", f"sine=frequency=55:sample_rate=48000:duration={dur}",
-        "-f", "lavfi", "-i", f"sine=frequency=110:sample_rate=48000:duration={dur}",
-        "-f", "lavfi", "-i", f"anoisesrc=color=pink:sample_rate=48000:duration={dur}",
-        "-filter_complex",
-        "[0:a]volume=0.35[s1];[1:a]volume=0.18[s2];[2:a]lowpass=f=240,volume=0.08[n];"
-        "[s1][s2][n]amix=inputs=3:normalize=0,afade=t=in:st=0:d=0.6,afade=t=out:st="
-        f"{max(dur - 0.8, 0.2)}:d=0.8,volume=-20dB[out]",
-        "-map", "[out]", "-ac", "2", str(bgm_path),
-    ])
+    if vault_bgm.exists() and vault_bgm.stat().st_size > 1000:
+        run_cmd([
+            "ffmpeg", "-y", "-stream_loop", "-1", "-i", str(vault_bgm),
+            "-t", f"{dur:.3f}",
+            "-af",
+            f"afade=t=in:st=0:d=0.6,afade=t=out:st={max(dur - 0.8, 0.2):.3f}:d=0.8,volume=-20dB",
+            "-ar", "48000", "-ac", "2", str(bgm_path),
+        ])
+    else:
+        run_cmd([
+            "ffmpeg", "-y",
+            "-f", "lavfi", "-i", f"sine=frequency=55:sample_rate=48000:duration={dur}",
+            "-f", "lavfi", "-i", f"sine=frequency=110:sample_rate=48000:duration={dur}",
+            "-f", "lavfi", "-i", f"anoisesrc=color=pink:sample_rate=48000:duration={dur}",
+            "-filter_complex",
+            "[0:a]volume=0.35[s1];[1:a]volume=0.18[s2];[2:a]lowpass=f=240,volume=0.08[n];"
+            "[s1][s2][n]amix=inputs=3:normalize=0,afade=t=in:st=0:d=0.6,afade=t=out:st="
+            f"{max(dur - 0.8, 0.2)}:d=0.8,volume=-20dB[out]",
+            "-map", "[out]", "-ac", "2", str(bgm_path),
+        ])
 
     sfx_map: Dict[str, Path] = {}
-    specs = {
-        "whoosh": "anoisesrc=color=pink:sample_rate=48000:duration=0.45,bandpass=f=700:width_type=h:w=500,afade=t=in:st=0:d=0.12,afade=t=out:st=0.15:d=0.30,volume=-22dB",
-        "paper": "anoisesrc=color=white:sample_rate=48000:duration=0.25,highpass=f=1800,lowpass=f=5200,afade=t=in:st=0:d=0.04,afade=t=out:st=0.06:d=0.19,volume=-24dB",
-        "paper_rip": "anoisesrc=color=white:sample_rate=48000:duration=0.32,highpass=f=1400,lowpass=f=6000,afade=t=in:st=0:d=0.03,afade=t=out:st=0.08:d=0.24,volume=-22dB",
-        "marker_swipe": "anoisesrc=color=pink:sample_rate=48000:duration=0.28,bandpass=f=1200:width_type=h:w=600,afade=t=in:st=0:d=0.04,afade=t=out:st=0.08:d=0.20,volume=-23dB",
-        "pop": "sine=frequency=520:sample_rate=48000:duration=0.09,afade=t=out:st=0.01:d=0.08,volume=-21dB",
-        "tick": "sine=frequency=880:sample_rate=48000:duration=0.08,afade=t=out:st=0.01:d=0.07,volume=-22dB",
-        "sub_drop": "sine=frequency=65:sample_rate=48000:duration=0.55,afade=t=in:st=0:d=0.02,afade=t=out:st=0.12:d=0.43,volume=-19dB",
-        "riser": "sine=frequency=130:sample_rate=48000:duration=0.65,afade=t=in:st=0:d=0.35,afade=t=out:st=0.40:d=0.25,volume=-21dB",
+    vault_names = {
+        "whoosh": ("whoosh.mp3", "-14dB"),
+        "paper": ("paper.mp3", "-15dB"),
+        "paper_rip": ("paper_rip.mp3", "-14dB"),
+        "marker_swipe": ("marker_swipe.mp3", "-15dB"),
+        "pop": ("pop.mp3", "-16dB"),
+        "tick": ("tick.mp3", "-16dB"),
+        "riser": ("riser.mp3", "-15dB"),
+        "click": ("click.mp3", "-16dB"),
+        "sub_drop": ("sub_drop.mp3", "-15dB"),
     }
-    for name, flt in specs.items():
-        p = TMP_AUDIO_DIR / f"sfx_{name}.wav"
-        run_cmd([
-            "ffmpeg", "-y", "-f", "lavfi", "-i", flt,
-            "-ac", "2", "-ar", "48000", str(p),
-        ])
-        sfx_map[name] = p
+    for name, (fname, vol) in vault_names.items():
+        src = VAULT_AUDIO_DIR / fname
+        if src.exists() and src.stat().st_size > 500:
+            out_wav = TMP_AUDIO_DIR / f"vault_sfx_{name}.wav"
+            run_cmd([
+                "ffmpeg", "-y", "-i", str(src),
+                "-af", f"volume={vol}",
+                "-ar", "48000", "-ac", "2", str(out_wav),
+            ])
+            sfx_map[name] = out_wav
 
     return bgm_path, sfx_map
 
 
 async def main() -> None:
     load_dotenv(ROOT / ".env")
+    load_dotenv(Path.home() / "youtube master studio" / ".env")
     PUBLIC_DIR.mkdir(parents=True, exist_ok=True)
     TMP_AUDIO_DIR.mkdir(parents=True, exist_ok=True)
 
     doc = json.loads(BEATS_PATH.read_text(encoding="utf-8"))
     beats = doc["beats"]
     fps = int(doc.get("fps", 60))
-    transition_frames = int(doc.get("transitionFrames", 12))
+    transition_frames = int(doc.get("transitionFrames", 0))
 
     gemini_key = os.environ.get("GEMINI_API_KEY", "").strip()
     gemini_voice = os.environ.get("GEMINI_TTS_VOICE", "Achird").strip() or "Achird"
@@ -279,9 +294,9 @@ async def main() -> None:
     ])
 
     total_voice_sec = ffprobe_duration(voice_norm)
-    bgm_path, sfx_map = generate_procedural_bgm_and_sfx(total_voice_sec)
+    bgm_path, sfx_map = prepare_vault_bgm_and_sfx(total_voice_sec)
 
-    # Mix voice + auto-ducked BGM + beat-aligned SFX
+    # Mix voice + auto-ducked BGM + beat-aligned & micro-beat SFX
     ffmpeg_inputs = ["-i", str(voice_norm), "-i", str(bgm_path)]
     filter_parts = [
         "[1:a][0:a]sidechaincompress=threshold=0.02:ratio=6:attack=30:release=350[bgm_ducked]",
@@ -291,23 +306,34 @@ async def main() -> None:
     cursor = 0.0
     input_idx = 2
     for idx, beat in enumerate(beats):
-        sfx_name = beat.get("sfx", "none")
+        sfx_name = beat.get("sfx", "whoosh")
         if sfx_name in sfx_map and idx > 0:
             ffmpeg_inputs.extend(["-i", str(sfx_map[sfx_name])])
-            delay_ms = max(0, int(cursor * 1000))
+            delay_ms = max(0, int((cursor - 0.15) * 1000))
             lbl = f"[sfx{input_idx}]"
             filter_parts.append(f"[{input_idx}:a]adelay={delay_ms}|{delay_ms}{lbl}")
             mix_labels.append(lbl)
             input_idx += 1
 
-        # Sub-beat pop SFX at +1.8s for beats longer than 3.5s
-        if chunk_durations[idx] > 3.5 and "pop" in sfx_map:
-            ffmpeg_inputs.extend(["-i", str(sfx_map["pop"])])
-            sub_ms = int((cursor + 1.8) * 1000)
-            lbl = f"[sfx{input_idx}]"
-            filter_parts.append(f"[{input_idx}:a]adelay={sub_ms}|{sub_ms}{lbl}")
-            mix_labels.append(lbl)
-            input_idx += 1
+        # Sub-beat SFX at +1.4s (paper/pop) and +2.5s (marker_swipe/tick) for beats > 3.5s
+        if chunk_durations[idx] > 3.5:
+            sub1 = "paper" if beat.get("style") == "2.5d" and "paper" in sfx_map else "pop"
+            if sub1 in sfx_map:
+                ffmpeg_inputs.extend(["-i", str(sfx_map[sub1])])
+                sub1_ms = int((cursor + 1.4) * 1000)
+                lbl = f"[sfx{input_idx}]"
+                filter_parts.append(f"[{input_idx}:a]adelay={sub1_ms}|{sub1_ms}{lbl}")
+                mix_labels.append(lbl)
+                input_idx += 1
+
+            sub2 = "marker_swipe" if beat.get("style") == "2.5d" and "marker_swipe" in sfx_map else "tick"
+            if sub2 in sfx_map:
+                ffmpeg_inputs.extend(["-i", str(sfx_map[sub2])])
+                sub2_ms = int((cursor + 2.5) * 1000)
+                lbl = f"[sfx{input_idx}]"
+                filter_parts.append(f"[{input_idx}:a]adelay={sub2_ms}|{sub2_ms}{lbl}")
+                mix_labels.append(lbl)
+                input_idx += 1
 
         cursor += chunk_durations[idx]
 

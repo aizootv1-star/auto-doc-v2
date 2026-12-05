@@ -31,7 +31,7 @@ gh run watch "$RUN_ID" --exit-status
 
 echo "=== 4. Smart Android Download Path Check ==="
 DEST_DIR=""
-for candidate in "/sdcard/Download/YT_Final" "$HOME/storage/downloads/YT_Final" "$ROOT_DIR/output"; do
+for candidate in "/sdcard/Download/Yt final video" "$HOME/storage/downloads/Yt final video" "$ROOT_DIR/output"; do
   PARENT_DIR="$(dirname "$candidate")"
   if [ -d "$PARENT_DIR" ] && [ -w "$PARENT_DIR" ]; then
     mkdir -p "$candidate" 2>/dev/null || true

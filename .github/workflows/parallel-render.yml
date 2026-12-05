@@ -70,7 +70,7 @@ jobs:
           key: remotion-browser-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
 
       - name: Install dependencies
-        run: pnpm install --frozen-lockfile || pnpm install
+        run: pnpm install --frozen-lockfile --config.strict-dep-builds=false || pnpm install --config.strict-dep-builds=false
 
       - name: Ensure Remotion browser
         run: npx remotion browser ensure

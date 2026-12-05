@@ -192,7 +192,11 @@ def generate_procedural_bgm_and_sfx(total_sec: float) -> Tuple[Path, Dict[str, P
     specs = {
         "whoosh": "anoisesrc=color=pink:sample_rate=48000:duration=0.45,bandpass=f=700:width_type=h:w=500,afade=t=in:st=0:d=0.12,afade=t=out:st=0.15:d=0.30,volume=-22dB",
         "paper": "anoisesrc=color=white:sample_rate=48000:duration=0.25,highpass=f=1800,lowpass=f=5200,afade=t=in:st=0:d=0.04,afade=t=out:st=0.06:d=0.19,volume=-24dB",
+        "paper_rip": "anoisesrc=color=white:sample_rate=48000:duration=0.32,highpass=f=1400,lowpass=f=6000,afade=t=in:st=0:d=0.03,afade=t=out:st=0.08:d=0.24,volume=-22dB",
+        "marker_swipe": "anoisesrc=color=pink:sample_rate=48000:duration=0.28,bandpass=f=1200:width_type=h:w=600,afade=t=in:st=0:d=0.04,afade=t=out:st=0.08:d=0.20,volume=-23dB",
+        "pop": "sine=frequency=520:sample_rate=48000:duration=0.09,afade=t=out:st=0.01:d=0.08,volume=-21dB",
         "tick": "sine=frequency=880:sample_rate=48000:duration=0.08,afade=t=out:st=0.01:d=0.07,volume=-22dB",
+        "sub_drop": "sine=frequency=65:sample_rate=48000:duration=0.55,afade=t=in:st=0:d=0.02,afade=t=out:st=0.12:d=0.43,volume=-19dB",
         "riser": "sine=frequency=130:sample_rate=48000:duration=0.65,afade=t=in:st=0:d=0.35,afade=t=out:st=0.40:d=0.25,volume=-21dB",
     }
     for name, flt in specs.items():
@@ -295,6 +299,16 @@ async def main() -> None:
             filter_parts.append(f"[{input_idx}:a]adelay={delay_ms}|{delay_ms}{lbl}")
             mix_labels.append(lbl)
             input_idx += 1
+
+        # Sub-beat pop SFX at +1.8s for beats longer than 3.5s
+        if chunk_durations[idx] > 3.5 and "pop" in sfx_map:
+            ffmpeg_inputs.extend(["-i", str(sfx_map["pop"])])
+            sub_ms = int((cursor + 1.8) * 1000)
+            lbl = f"[sfx{input_idx}]"
+            filter_parts.append(f"[{input_idx}:a]adelay={sub_ms}|{sub_ms}{lbl}")
+            mix_labels.append(lbl)
+            input_idx += 1
+
         cursor += chunk_durations[idx]
 
     filter_parts.append(

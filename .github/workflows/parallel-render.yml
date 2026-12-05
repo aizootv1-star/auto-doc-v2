@@ -109,14 +109,16 @@ jobs:
       - name: Install FFmpeg
         run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
 
-      - name: Stitch chunks and mux master_audio.mp3
+      - name: Stitch chunks, upscale to 4K 60fps, and mux master_audio.mp3
         run: |
           mkdir -p out
           ls -1 chunks/chunk_*.mp4 | sort | awk '{print "file \x27" $0 "\x27"}' > concat.txt
           cat concat.txt
-          ffmpeg -y -f concat -safe 0 -i concat.txt -c copy out/video_only.mp4
-          ffmpeg -y -i out/video_only.mp4 -i public/master_audio.mp3 \
-            -c:v copy -c:a aac -b:a 192k -movflags +faststart -shortest out/final_video.mp4
+          ffmpeg -y -f concat -safe 0 -i concat.txt -c copy out/video_1080p.mp4
+          ffmpeg -y -i out/video_1080p.mp4 -i public/master_audio.mp3 \
+            -vf "scale=3840:2160:flags=lanczos,unsharp=3:3:0.35" \
+            -c:v libx264 -preset fast -crf 18 -pix_fmt yuv420p \
+            -c:a aac -b:a 192k -movflags +faststart -shortest out/final_video.mp4
           ls -lh out/final_video.mp4
 
       - name: Upload final_video.mp4 artifact

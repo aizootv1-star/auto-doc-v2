@@ -11,12 +11,17 @@ import {
 } from 'remotion';
 import { Circle } from '@remotion/shapes';
 import { Server } from 'lucide-react';
-import type { BeatNetworkData, ResolvedAssets } from '../types';
+import type { BeatNetworkData, ReactionMood, ResolvedAssets } from '../types';
+import {
+  ExpressiveReactionPop,
+  LiveNetworkPulses,
+} from '../presets/MotionPrimitives';
 
 interface HeroNetworkMapProps {
   data: BeatNetworkData;
   heroTitle: string;
   assets?: ResolvedAssets;
+  reactionMood?: ReactionMood;
 }
 
 const NODE_POSITIONS = [
@@ -32,31 +37,33 @@ export const HeroNetworkMap: React.FC<HeroNetworkMapProps> = ({
   data,
   heroTitle,
   assets,
+  reactionMood = 'tech',
 }) => {
   const frame = useCurrentFrame();
   const { fps, durationInFrames } = useVideoConfig();
 
-  // Shared cinematic-camera rig
+  // Sequential node zoom-focus camera rig
   const ease = Easing.inOut(Easing.cubic);
-  const KEY_T = [0, 35, 90, 150, Math.max(160, durationInFrames)];
-  const fx = interpolate(frame, KEY_T, [960, 880, 1020, 960, 960], {
+  const KEY_T = [0, 35, 95, 160, 230, Math.max(240, durationInFrames)];
+  const fx = interpolate(frame, KEY_T, [960, 620, 1280, 720, 960, 960], {
     easing: ease,
     extrapolateLeft: 'clamp',
     extrapolateRight: 'clamp',
   });
-  const fy = interpolate(frame, KEY_T, [540, 500, 560, 540, 540], {
+  const fy = interpolate(frame, KEY_T, [540, 410, 420, 660, 540, 540], {
     easing: ease,
     extrapolateLeft: 'clamp',
     extrapolateRight: 'clamp',
   });
-  const z = interpolate(frame, KEY_T, [1.08, 1.04, 1.02, 1.0, 1.0], {
+  const z = interpolate(frame, KEY_T, [1.14, 1.12, 1.12, 1.1, 1.0, 1.0], {
     easing: ease,
     extrapolateLeft: 'clamp',
     extrapolateRight: 'clamp',
   });
 
   const logos = assets?.logos ?? [];
-  const cableProgress = interpolate(frame, [10, 55], [0, 1], {
+  const cableProgress = interpolate(frame, [8, 52], [0, 1], {
+    easing: Easing.out(Easing.cubic),
     extrapolateLeft: 'clamp',
     extrapolateRight: 'clamp',
   });
@@ -65,6 +72,11 @@ export const HeroNetworkMap: React.FC<HeroNetworkMapProps> = ({
     frame,
     fps,
     config: { damping: 16, stiffness: 110 },
+  });
+
+  const networkLines = logos.slice(0, 4).map((_, idx) => {
+    const pos = NODE_POSITIONS[idx % NODE_POSITIONS.length];
+    return { x1: pos.x, y1: pos.y, x2: HUB.x, y2: HUB.y, color: pos.color };
   });
 
   return (
@@ -84,59 +96,7 @@ export const HeroNetworkMap: React.FC<HeroNetworkMapProps> = ({
           transformOrigin: `${fx}px ${fy}px`,
         }}
       >
-        {/* Connection Cables + Traveling Data Pulses */}
-        <svg
-          width={1920}
-          height={1080}
-          viewBox="0 0 1920 1080"
-          style={{ position: 'absolute', inset: 0 }}
-        >
-          {logos.slice(0, 4).map((logo, idx) => {
-            const pos = NODE_POSITIONS[idx % NODE_POSITIONS.length];
-            const dx = HUB.x - pos.x;
-            const dy = HUB.y - pos.y;
-            const len = Math.hypot(dx, dy);
-            const dashOffset = len * (1 - cableProgress);
-
-            const pulseT = ((frame * 0.022 + idx * 0.25) % 1);
-            const pulseX = pos.x + dx * pulseT;
-            const pulseY = pos.y + dy * pulseT;
-
-            return (
-              <g key={logo.slug}>
-                <line
-                  x1={pos.x}
-                  y1={pos.y}
-                  x2={HUB.x}
-                  y2={HUB.y}
-                  stroke={pos.color}
-                  strokeOpacity={0.22}
-                  strokeWidth={6}
-                />
-                <line
-                  x1={pos.x}
-                  y1={pos.y}
-                  x2={HUB.x}
-                  y2={HUB.y}
-                  stroke={pos.color}
-                  strokeWidth={3}
-                  strokeDasharray={len}
-                  strokeDashoffset={dashOffset}
-                />
-                {cableProgress > 0.6 ? (
-                  <circle
-                    cx={pulseX}
-                    cy={pulseY}
-                    r={8}
-                    fill="#FFFFFF"
-                    stroke={pos.color}
-                    strokeWidth={3}
-                  />
-                ) : null}
-              </g>
-            );
-          })}
-        </svg>
+        <LiveNetworkPulses lines={networkLines} progress={cableProgress} />
 
         {/* Central Data Center Cutout Hub */}
         <div
@@ -197,14 +157,15 @@ export const HeroNetworkMap: React.FC<HeroNetworkMapProps> = ({
           </div>
         </div>
 
-        {/* Company Logo Nodes */}
+        {/* Company Logo Nodes with staggered entrance & breathing */}
         {logos.slice(0, 4).map((logo, idx) => {
           const pos = NODE_POSITIONS[idx % NODE_POSITIONS.length];
           const nodeSpring = spring({
             frame: Math.max(0, frame - idx * 6),
             fps,
-            config: { damping: 16, stiffness: 120 },
+            config: { damping: 14, stiffness: 130 },
           });
+          const breathe = 1 + Math.sin(frame * 0.06 + idx) * 0.02;
           return (
             <div
               key={logo.slug}
@@ -223,7 +184,7 @@ export const HeroNetworkMap: React.FC<HeroNetworkMapProps> = ({
                 alignItems: 'center',
                 justifyContent: 'center',
                 padding: 16,
-                transform: `scale(${nodeSpring})`,
+                transform: `scale(${nodeSpring * breathe})`,
               }}
             >
               <Img
@@ -247,13 +208,7 @@ export const HeroNetworkMap: React.FC<HeroNetworkMapProps> = ({
         })}
 
         {/* Header Label */}
-        <div
-          style={{
-            position: 'absolute',
-            top: 56,
-            left: 90,
-          }}
-        >
+        <div style={{ position: 'absolute', top: 56, left: 90 }}>
           <div
             style={{
               fontSize: 18,
@@ -277,19 +232,12 @@ export const HeroNetworkMap: React.FC<HeroNetworkMapProps> = ({
           </div>
         </div>
 
-        {/* Situation Reaction Badge */}
-        {assets?.reaction ? (
-          <div
-            style={{
-              position: 'absolute',
-              top: 56,
-              right: 90,
-              transform: `scale(${hubSpring})`,
-            }}
-          >
-            <Img src={staticFile(assets.reaction)} style={{ width: 220 }} />
-          </div>
-        ) : null}
+        {/* Expressive Reaction Cutout */}
+        <ExpressiveReactionPop
+          mood={reactionMood}
+          delaySec={1.8}
+          style={{ position: 'absolute', top: 52, right: 90 }}
+        />
       </div>
     </AbsoluteFill>
   );

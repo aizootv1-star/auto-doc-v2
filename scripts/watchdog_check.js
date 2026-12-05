@@ -157,12 +157,32 @@ if (effectiveFrames !== doc.totalFrames) {
 }
 ok('Gate 5 (Frame Sync)', `Exact match: ${doc.totalFrames} frames (${fps}fps).`);
 
-// Gate 6: TypeScript Check
+// Gate 6: Anti-Slideshow Pacing Gate
+for (const beat of doc.beats) {
+  const sec = (beat.durationInFrames || 0) / fps;
+  if (sec > 3.5) {
+    const hasSubMotion =
+      Boolean(beat.reactionMood) ||
+      (Array.isArray(beat.entities) && beat.entities.length > 0) ||
+      Boolean(beat.imageQuery) ||
+      beat.style === '3d' ||
+      beat.style === '2d';
+    if (!hasSubMotion) {
+      fail(
+        'Gate 6 (Pacing)',
+        `Beat "${beat.id}" is ${sec.toFixed(1)}s (>3.5s) without reactionMood/entities/imageQuery or kinetic engine.`
+      );
+    }
+  }
+}
+ok('Gate 6 (Anti-Slideshow Pacing)', 'All beats > 3.5s have sub-beat motion & visual assets.');
+
+// Gate 7: TypeScript Check
 try {
   execSync('npx tsc --noEmit', { cwd: ROOT, stdio: 'inherit' });
-  ok('Gate 6 (TypeScript)', 'npx tsc --noEmit passed with 0 errors.');
+  ok('Gate 7 (TypeScript)', 'npx tsc --noEmit passed with 0 errors.');
 } catch {
-  fail('Gate 6 (TypeScript)', 'TypeScript compilation errors detected.');
+  fail('Gate 7 (TypeScript)', 'TypeScript compilation errors detected.');
 }
 
 console.log('\nALL WATCHDOG GATES PASSED. Ready for 10x Cloud Render!');

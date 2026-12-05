@@ -1,6 +1,7 @@
 import React, { useMemo } from 'react';
 import {
   AbsoluteFill,
+  Easing,
   Img,
   interpolate,
   spring,
@@ -10,18 +11,25 @@ import {
 } from 'remotion';
 import rough from 'roughjs';
 import { FileText } from 'lucide-react';
-import type { Beat25DVox, ResolvedAssets } from '../types';
+import type { Beat25DVox, ReactionMood, ResolvedAssets } from '../types';
+import {
+  CameraRig25D,
+  ExpressiveReactionPop,
+  MicroBeatSequencer,
+} from '../presets/MotionPrimitives';
 
 interface Hero25DVoxProps {
   data: Beat25DVox;
   heroTitle: string;
   assets?: ResolvedAssets;
+  reactionMood?: ReactionMood;
 }
 
 export const Hero25DVox: React.FC<Hero25DVoxProps> = ({
   data,
   heroTitle,
   assets,
+  reactionMood = 'secret',
 }) => {
   const frame = useCurrentFrame();
   const { fps, durationInFrames } = useVideoConfig();
@@ -29,18 +37,15 @@ export const Hero25DVox: React.FC<Hero25DVoxProps> = ({
   const enter = spring({
     frame,
     fps,
-    config: { damping: 18, stiffness: 100 },
+    config: { damping: 16, stiffness: 115 },
   });
 
-  // Continuous 2.5D parallax camera rig
-  const camRotateY = interpolate(frame, [0, durationInFrames], [-3.0, 3.0]);
-  const camRotateX = interpolate(frame, [0, durationInFrames], [1.8, -1.4]);
-  const camScale = interpolate(frame, [0, durationInFrames], [1.0, 1.06]);
   const blurPx = interpolate(frame, [0, 14], [8, 0], {
+    easing: Easing.out(Easing.cubic),
     extrapolateRight: 'clamp',
   });
 
-  // Deterministic roughjs marker behind text (fixed seed = 42, article-highlights rule)
+  // Deterministic roughjs marker behind text (fixed seed = 42)
   const markerPaths = useMemo(() => {
     const gen = rough.generator();
     const rect = gen.rectangle(6, 10, 560, 46, {
@@ -56,22 +61,16 @@ export const Hero25DVox: React.FC<Hero25DVoxProps> = ({
     return gen.toPaths(rect);
   }, []);
 
-  // Marker appears AFTER optical focus settles
-  const markerProgress = interpolate(frame, [18, 42], [0, 1], {
+  const markerProgress = interpolate(frame, [18, 44], [0, 1], {
+    easing: Easing.inOut(Easing.cubic),
     extrapolateLeft: 'clamp',
     extrapolateRight: 'clamp',
   });
 
-  const cutoutSpring = spring({
-    frame: Math.max(0, frame - 8),
-    fps,
-    config: { damping: 15, stiffness: 110 },
-  });
-
-  const reactionSpring = spring({
-    frame: Math.max(0, frame - 22),
-    fps,
-    config: { damping: 13, stiffness: 150 },
+  const kenBurnsScale = interpolate(frame, [0, durationInFrames], [1.0, 1.12], {
+    easing: Easing.inOut(Easing.cubic),
+    extrapolateLeft: 'clamp',
+    extrapolateRight: 'clamp',
   });
 
   return (
@@ -81,199 +80,184 @@ export const Hero25DVox: React.FC<Hero25DVoxProps> = ({
         backgroundImage:
           'radial-gradient(rgba(255,255,255,0.08) 1.5px, transparent 1.5px)',
         backgroundSize: '20px 20px',
-        justifyContent: 'center',
-        alignItems: 'center',
-        perspective: 1200,
-        overflow: 'hidden',
       }}
     >
-      <div
-        style={{
-          width: 1560,
-          display: 'flex',
-          alignItems: 'center',
-          gap: 44,
-          transform: `scale(${camScale * interpolate(enter, [0, 1], [0.94, 1])}) rotateX(${camRotateX}deg) rotateY(${camRotateY}deg)`,
-          filter: `blur(${blurPx}px)`,
-        }}
-      >
-        {/* Left: Editorial Paper Card */}
-        <div
+      <CameraRig25D zoomPunch={1.12} tiltDeg={2.4}>
+        <AbsoluteFill
           style={{
-            flex: 1.25,
-            padding: '60px 68px',
-            backgroundColor: '#F3EFE6',
-            color: '#18181B',
-            borderRadius: 6,
-            boxShadow: '0 36px 80px rgba(0, 0, 0, 0.72)',
-            fontFamily: 'Georgia, Cambria, "Times New Roman", serif',
-            position: 'relative',
+            justifyContent: 'center',
+            alignItems: 'center',
+            filter: `blur(${blurPx}px)`,
           }}
         >
           <div
             style={{
+              width: 1560,
               display: 'flex',
               alignItems: 'center',
-              gap: 10,
-              marginBottom: 22,
-              fontFamily: 'system-ui, sans-serif',
+              gap: 44,
+              transform: `scale(${interpolate(enter, [0, 1], [0.92, 1])})`,
+              opacity: enter,
             }}
           >
-            <FileText size={22} color="#B91C1C" />
-            <span
-              style={{
-                fontSize: 17,
-                fontWeight: 800,
-                letterSpacing: 2.5,
-                textTransform: 'uppercase',
-                color: '#B91C1C',
-              }}
-            >
-              {data.tag ?? heroTitle}
-            </span>
-          </div>
-
-          <div
-            style={{
-              fontSize: 54,
-              fontWeight: 900,
-              lineHeight: 1.15,
-              letterSpacing: -1.2,
-              color: '#09090B',
-            }}
-          >
-            {data.headline}
-          </div>
-
-          {data.highlightText ? (
+            {/* Sub-Beat 0s: Editorial Paper Card */}
             <div
               style={{
+                flex: 1.25,
+                padding: '60px 68px',
+                backgroundColor: '#F3EFE6',
+                color: '#18181B',
+                borderRadius: 6,
+                boxShadow: '0 36px 80px rgba(0, 0, 0, 0.72)',
+                fontFamily: 'Georgia, Cambria, "Times New Roman", serif',
                 position: 'relative',
-                display: 'inline-block',
-                marginTop: 28,
-                padding: '10px 20px',
               }}
             >
-              <svg
-                width={580}
-                height={66}
-                viewBox="0 0 580 66"
+              <div
                 style={{
-                  position: 'absolute',
-                  left: 0,
-                  top: 0,
-                  width: '100%',
-                  height: '100%',
-                  clipPath: `inset(0 ${(1 - markerProgress) * 100}% 0 0)`,
-                }}
-              >
-                {markerPaths.map((p, idx) => (
-                  <path
-                    key={idx}
-                    d={p.d}
-                    stroke={p.stroke}
-                    strokeWidth={p.strokeWidth}
-                    fill={p.fill}
-                  />
-                ))}
-              </svg>
-              <span
-                style={{
-                  position: 'relative',
-                  fontSize: 32,
-                  fontWeight: 800,
-                  color: '#18181B',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 10,
+                  marginBottom: 22,
                   fontFamily: 'system-ui, sans-serif',
                 }}
               >
-                {data.highlightText}
-              </span>
-            </div>
-          ) : null}
-
-          {data.subtext ? (
-            <div
-              style={{
-                marginTop: 24,
-                fontSize: 25,
-                lineHeight: 1.45,
-                color: '#3F3F46',
-                fontFamily: 'system-ui, sans-serif',
-                borderTop: '2px solid #D4D4D8',
-                paddingTop: 18,
-              }}
-            >
-              {data.subtext}
-            </div>
-          ) : null}
-        </div>
-
-        {/* Right: Vox White-Border Photo Cutout + Reaction Pop-up */}
-        {assets?.photo ? (
-          <div
-            style={{
-              flex: 0.9,
-              position: 'relative',
-              transform: `scale(${cutoutSpring}) rotate(${interpolate(
-                frame,
-                [0, durationInFrames],
-                [2.5, -1.5]
-              )}deg)`,
-            }}
-          >
-            <div
-              style={{
-                backgroundColor: '#FFFFFF',
-                padding: 14,
-                boxShadow: '0 28px 65px rgba(0, 0, 0, 0.78)',
-                clipPath:
-                  'polygon(0% 1%, 99% 0%, 100% 98%, 97% 100%, 2% 99%, 0% 97%)',
-              }}
-            >
-              <div style={{ position: 'relative', overflow: 'hidden' }}>
-                <Img
-                  src={staticFile(assets.photo)}
+                <FileText size={22} color="#B91C1C" />
+                <span
                   style={{
-                    width: '100%',
-                    height: 440,
-                    objectFit: 'cover',
-                    filter: 'contrast(1.12) saturate(0.85)',
+                    fontSize: 17,
+                    fontWeight: 800,
+                    letterSpacing: 2.5,
+                    textTransform: 'uppercase',
+                    color: '#B91C1C',
                   }}
-                />
-                {/* Halftone dot overlay */}
-                <div
-                  style={{
-                    position: 'absolute',
-                    inset: 0,
-                    backgroundImage:
-                      'radial-gradient(rgba(0,0,0,0.22) 1px, transparent 1px)',
-                    backgroundSize: '6px 6px',
-                  }}
-                />
+                >
+                  {data.tag ?? heroTitle}
+                </span>
               </div>
-            </div>
 
-            {assets.reaction ? (
               <div
                 style={{
-                  position: 'absolute',
-                  right: -18,
-                  bottom: -24,
-                  transform: `scale(${reactionSpring}) rotate(-4deg)`,
+                  fontSize: 54,
+                  fontWeight: 900,
+                  lineHeight: 1.15,
+                  letterSpacing: -1.2,
+                  color: '#09090B',
                 }}
               >
-                <Img
-                  src={staticFile(assets.reaction)}
+                {data.headline}
+              </div>
+
+              {data.highlightText ? (
+                <div
                   style={{
-                    width: 230,
-                    filter: 'drop-shadow(0 12px 24px rgba(0,0,0,0.6))',
+                    position: 'relative',
+                    display: 'inline-block',
+                    marginTop: 28,
+                    padding: '10px 20px',
                   }}
+                >
+                  <svg
+                    width={580}
+                    height={66}
+                    viewBox="0 0 580 66"
+                    style={{
+                      position: 'absolute',
+                      left: 0,
+                      top: 0,
+                      width: '100%',
+                      height: '100%',
+                      clipPath: `inset(0 ${(1 - markerProgress) * 100}% 0 0)`,
+                    }}
+                  >
+                    {markerPaths.map((p, idx) => (
+                      <path
+                        key={idx}
+                        d={p.d}
+                        stroke={p.stroke}
+                        strokeWidth={p.strokeWidth}
+                        fill={p.fill}
+                      />
+                    ))}
+                  </svg>
+                  <span
+                    style={{
+                      position: 'relative',
+                      fontSize: 32,
+                      fontWeight: 800,
+                      color: '#18181B',
+                      fontFamily: 'system-ui, sans-serif',
+                    }}
+                  >
+                    {data.highlightText}
+                  </span>
+                </div>
+              ) : null}
+
+              {data.subtext ? (
+                <div
+                  style={{
+                    marginTop: 24,
+                    fontSize: 25,
+                    lineHeight: 1.45,
+                    color: '#3F3F46',
+                    fontFamily: 'system-ui, sans-serif',
+                    borderTop: '2px solid #D4D4D8',
+                    paddingTop: 18,
+                  }}
+                >
+                  {data.subtext}
+                </div>
+              ) : null}
+            </div>
+
+            {/* Sub-Beat 1.5s: Vox White-Border Photo Cutout + Ken Burns + Expressive Reaction */}
+            {assets?.photo ? (
+              <div style={{ flex: 0.9, position: 'relative' }}>
+                <MicroBeatSequencer delaySec={1.2}>
+                  <div
+                    style={{
+                      backgroundColor: '#FFFFFF',
+                      padding: 14,
+                      boxShadow: '0 28px 65px rgba(0, 0, 0, 0.78)',
+                      clipPath:
+                        'polygon(0% 1%, 99% 0%, 100% 98%, 97% 100%, 2% 99%, 0% 97%)',
+                    }}
+                  >
+                    <div style={{ position: 'relative', overflow: 'hidden' }}>
+                      <Img
+                        src={staticFile(assets.photo)}
+                        style={{
+                          width: '100%',
+                          height: 440,
+                          objectFit: 'cover',
+                          transform: `scale(${kenBurnsScale})`,
+                          filter: 'contrast(1.12) saturate(0.85)',
+                        }}
+                      />
+                      <div
+                        style={{
+                          position: 'absolute',
+                          inset: 0,
+                          backgroundImage:
+                            'radial-gradient(rgba(0,0,0,0.22) 1px, transparent 1px)',
+                          backgroundSize: '6px 6px',
+                        }}
+                      />
+                    </div>
+                  </div>
+                </MicroBeatSequencer>
+
+                <ExpressiveReactionPop
+                  mood={reactionMood}
+                  delaySec={2.8}
+                  style={{ position: 'absolute', right: -20, bottom: -26 }}
                 />
               </div>
             ) : null}
           </div>
-        ) : null}
-      </div>
+        </AbsoluteFill>
+      </CameraRig25D>
     </AbsoluteFill>
   );
 };

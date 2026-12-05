@@ -10,18 +10,24 @@ import {
 } from 'remotion';
 import { Circle, Triangle } from '@remotion/shapes';
 import { TrendingUp } from 'lucide-react';
-import type { Beat2DData, ResolvedAssets } from '../types';
+import type { Beat2DData, ReactionMood, ResolvedAssets } from '../types';
+import {
+  CameraRig25D,
+  ExpressiveReactionPop,
+} from '../presets/MotionPrimitives';
 
 interface Hero2DDataProps {
   data: Beat2DData;
   heroTitle: string;
   assets?: ResolvedAssets;
+  reactionMood?: ReactionMood;
 }
 
 export const Hero2DData: React.FC<Hero2DDataProps> = ({
   data,
   heroTitle,
   assets,
+  reactionMood,
 }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
@@ -48,15 +54,16 @@ export const Hero2DData: React.FC<Hero2DDataProps> = ({
   const maxVal = Math.max(...items.map((i) => i.value), 1);
 
   return (
-    <AbsoluteFill
-      style={{
-        backgroundColor: '#0A0D14',
-        color: '#F8FAFC',
-        fontFamily: 'system-ui, -apple-system, Segoe UI, Roboto, sans-serif',
-        padding: '84px 120px 170px',
-        justifyContent: 'center',
-      }}
-    >
+    <AbsoluteFill style={{ backgroundColor: '#0A0D14' }}>
+      <CameraRig25D zoomPunch={1.06} tiltDeg={1.2} whipPan={false}>
+        <AbsoluteFill
+          style={{
+            color: '#F8FAFC',
+            fontFamily: 'system-ui, -apple-system, Segoe UI, Roboto, sans-serif',
+            padding: '84px 120px 170px',
+            justifyContent: 'center',
+          }}
+        >
       {/* Decorative @remotion/shapes geometric accents */}
       <div
         style={{
@@ -105,11 +112,8 @@ export const Hero2DData: React.FC<Hero2DDataProps> = ({
           </span>
         </div>
 
-        {assets?.reaction ? (
-          <Img
-            src={staticFile(assets.reaction)}
-            style={{ width: 200, transform: `scale(${enter})` }}
-          />
+        {reactionMood ? (
+          <ExpressiveReactionPop mood={reactionMood} delaySec={1.6} />
         ) : null}
       </div>
 
@@ -245,6 +249,8 @@ export const Hero2DData: React.FC<Hero2DDataProps> = ({
           ))}
         </div>
       ) : null}
+        </AbsoluteFill>
+      </CameraRig25D>
     </AbsoluteFill>
   );
 };

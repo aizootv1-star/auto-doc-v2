@@ -19,6 +19,7 @@ const renderBeatScene = (beat: Beat): React.ReactNode => {
         <Hero2DData
           heroTitle={beat.hero}
           assets={beat.resolvedAssets}
+          reactionMood={beat.reactionMood}
           data={
             beat.data2d ?? {
               variant: 'counter',
@@ -33,6 +34,7 @@ const renderBeatScene = (beat: Beat): React.ReactNode => {
         <Hero25DVox
           heroTitle={beat.hero}
           assets={beat.resolvedAssets}
+          reactionMood={beat.reactionMood}
           data={
             beat.data25d ?? {
               headline: beat.hero,
@@ -45,6 +47,7 @@ const renderBeatScene = (beat: Beat): React.ReactNode => {
         <HeroNetworkMap
           heroTitle={beat.hero}
           assets={beat.resolvedAssets}
+          reactionMood={beat.reactionMood}
           data={
             beat.dataNetwork ?? {
               title: beat.hero,

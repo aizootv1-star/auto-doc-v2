@@ -25,3 +25,6 @@ tmp/
 # OS
 .DS_Store
 Thumbs.db
+
+# Downloaded third-party skills (re-installable via npx skills add)
+.agents/skills/

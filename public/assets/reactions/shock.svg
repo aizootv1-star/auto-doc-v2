@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="260" height="96" viewBox="0 0 260 96">
+  <rect x="4" y="4" width="252" height="88" rx="16" fill="#DC2626" stroke="#FFFFFF" stroke-width="4"/>
+  <circle cx="48" cy="48" r="26" fill="#FEF08A"/>
+  <text x="48" y="59" text-anchor="middle" font-family="system-ui, sans-serif" font-size="34" font-weight="900" fill="#DC2626">!</text>
+  <text x="90" y="44" font-family="system-ui, sans-serif" font-size="14" font-weight="700" fill="#FEF08A" letter-spacing="1.5">EVIDENCE</text>
+  <text x="90" y="68" font-family="system-ui, sans-serif" font-size="20" font-weight="900" fill="#FFFFFF">MASSIVE SCALE</text>
+</svg>

@@ -14,6 +14,7 @@
       "narration": "Bharat ki digital economy pichle paanch saal mein teen guna tezi se aage badh chuki hai.",
       "sfx": "tick",
       "durationInFrames": 408,
+      "reactionMood": "boom",
       "data2d": {
         "variant": "bar-chart",
         "label": "Digital Market Surge",
@@ -36,6 +37,9 @@
             "color": "#F59E0B"
           }
         ]
+      },
+      "resolvedAssets": {
+        "reaction": "assets/reactions/boom.svg"
       }
     },
     {
@@ -45,37 +49,71 @@
       "narration": "Lekin asli game un hidden data centers mein chal raha hai jo har second karodon transactions handle karte hain.",
       "sfx": "paper",
       "durationInFrames": 516,
+      "imageQuery": "server room data center",
+      "reactionMood": "secret",
       "data25d": {
         "tag": "CONFIDENTIAL REPORT",
         "headline": "Silent Infrastructure Behind Every Instant Payment",
         "highlightText": "14 Billion Monthly Transactions",
         "subtext": "Real-time fiber backbones and zero-downtime cloud clusters power the entire ecosystem."
+      },
+      "resolvedAssets": {
+        "photo": "assets/photos/beat-02-25d.jpg",
+        "reaction": "assets/reactions/secret.svg"
       }
     },
     {
-      "id": "beat-03-3d",
-      "style": "3d",
+      "id": "beat-03-network",
+      "style": "network",
       "hero": "Global Cloud Network",
       "narration": "Duniya bhar ke servers aaj ek saath parallel mein kaam karke impossible speed deliver kar rahe hain.",
       "sfx": "riser",
       "durationInFrames": 464,
-      "data3d": {
-        "variant": "globe",
-        "title": "10x Parallel Matrix Architecture",
-        "accentColor": "#38BDF8"
+      "entities": [
+        "amazonaws",
+        "googlecloud",
+        "microsoft"
+      ],
+      "imageQuery": "data center fiber optic servers",
+      "reactionMood": "tech",
+      "dataNetwork": {
+        "title": "10x Parallel Cloud Backbone",
+        "hubLabel": "GLOBAL CLOUD CLUSTER"
+      },
+      "resolvedAssets": {
+        "logos": [
+          {
+            "slug": "amazonaws",
+            "path": "assets/logos/amazonaws.svg"
+          },
+          {
+            "slug": "googlecloud",
+            "path": "assets/logos/googlecloud.svg"
+          },
+          {
+            "slug": "microsoft",
+            "path": "assets/logos/microsoft.svg"
+          }
+        ],
+        "photo": "assets/photos/beat-03-network.jpg",
+        "reaction": "assets/reactions/tech.svg"
       }
     },
     {
-      "id": "beat-04-quote",
-      "style": "quote",
+      "id": "beat-04-3d",
+      "style": "3d",
       "hero": "The Core Principle",
       "narration": "Aur yahi hai naye zamane ki autonomous documentary factory.",
       "sfx": "whoosh",
       "durationInFrames": 328,
-      "dataQuote": {
-        "quote": "Speed aur Precision jab ek saath aate hain, tab banta hai Broadcast Standard.",
-        "highlightWord": "Broadcast",
-        "attribution": "Auto-Doc V2 Engine"
+      "reactionMood": "shock",
+      "data3d": {
+        "variant": "globe",
+        "title": "Auto-Doc V2 Broadcast Engine",
+        "accentColor": "#38BDF8"
+      },
+      "resolvedAssets": {
+        "reaction": "assets/reactions/shock.svg"
       }
     }
   ],

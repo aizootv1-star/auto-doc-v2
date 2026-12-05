@@ -70,7 +70,7 @@ try {
 }
 
 const doc = JSON.parse(fs.readFileSync(beatsPath, 'utf8'));
-const validStyles = new Set(['2d', '2.5d', '3d', 'quote']);
+const validStyles = new Set(['2d', '2.5d', '3d', 'network', 'quote']);
 if (!Array.isArray(doc.beats) || doc.beats.length === 0) {
   fail('Gate 2 (Beats)', 'beats.json has no beats.');
 }
@@ -81,6 +81,19 @@ for (const beat of doc.beats) {
   }
   if (!beat.hero || !beat.hero.trim()) {
     fail('Gate 2 (Beats)', `Beat "${beat.id}" is missing a "hero" definition.`);
+  }
+  if (beat.resolvedAssets) {
+    const paths = [
+      ...(beat.resolvedAssets.logos || []).map((l) => l.path),
+      ...(beat.resolvedAssets.photo ? [beat.resolvedAssets.photo] : []),
+      ...(beat.resolvedAssets.reaction ? [beat.resolvedAssets.reaction] : []),
+    ];
+    for (const rel of paths) {
+      const fullAsset = path.join(ROOT, 'public', rel);
+      if (!fs.existsSync(fullAsset)) {
+        fail('Gate 2 (Assets)', `Missing asset for beat "${beat.id}": public/${rel}`);
+      }
+    }
   }
 }
 ok('Gate 2 (Audio & Beats)', `Audio ${audioDuration.toFixed(2)}s, ${doc.beats.length} valid beats.`);

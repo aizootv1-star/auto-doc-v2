@@ -7,7 +7,9 @@ import type { Beat, BeatsDocument } from './types';
 import { Hero2DData } from './engine/Hero2DData';
 import { Hero25DVox } from './engine/Hero25DVox';
 import { Hero3DScene } from './engine/Hero3DScene';
+import { HeroNetworkMap } from './engine/HeroNetworkMap';
 import { HeroKineticQuote } from './engine/HeroKineticQuote';
+import { GlobalAtmosphere } from './engine/GlobalAtmosphere';
 import { SubtitleOverlay } from './engine/SubtitleOverlay';
 
 const renderBeatScene = (beat: Beat): React.ReactNode => {
@@ -16,6 +18,7 @@ const renderBeatScene = (beat: Beat): React.ReactNode => {
       return (
         <Hero2DData
           heroTitle={beat.hero}
+          assets={beat.resolvedAssets}
           data={
             beat.data2d ?? {
               variant: 'counter',
@@ -29,9 +32,22 @@ const renderBeatScene = (beat: Beat): React.ReactNode => {
       return (
         <Hero25DVox
           heroTitle={beat.hero}
+          assets={beat.resolvedAssets}
           data={
             beat.data25d ?? {
               headline: beat.hero,
+            }
+          }
+        />
+      );
+    case 'network':
+      return (
+        <HeroNetworkMap
+          heroTitle={beat.hero}
+          assets={beat.resolvedAssets}
+          data={
+            beat.dataNetwork ?? {
+              title: beat.hero,
             }
           }
         />
@@ -40,6 +56,7 @@ const renderBeatScene = (beat: Beat): React.ReactNode => {
       return (
         <Hero3DScene
           heroTitle={beat.hero}
+          assets={beat.resolvedAssets}
           data={
             beat.data3d ?? {
               variant: 'globe',
@@ -85,16 +102,8 @@ export const Main: React.FC<{ doc: BeatsDocument }> = ({ doc }) => {
         ))}
       </TransitionSeries>
 
+      <GlobalAtmosphere />
       <SubtitleOverlay captions={doc.captions} />
-
-      {/* Subtle cinematic vignette */}
-      <AbsoluteFill
-        style={{
-          pointerEvents: 'none',
-          background:
-            'radial-gradient(circle at 50% 50%, transparent 62%, rgba(0, 0, 0, 0.55) 100%)',
-        }}
-      />
     </AbsoluteFill>
   );
 };

@@ -1,4 +1,17 @@
-export type BeatStyle = '2d' | '2.5d' | '3d' | 'quote';
+export type BeatStyle = '2d' | '2.5d' | '3d' | 'network' | 'quote';
+
+export type ReactionMood = 'shock' | 'secret' | 'boom' | 'tech' | 'warning';
+
+export interface ResolvedLogo {
+  slug: string;
+  path: string;
+}
+
+export interface ResolvedAssets {
+  logos?: ResolvedLogo[];
+  photo?: string;
+  reaction?: string;
+}
 
 export interface Beat2DItem {
   label: string;
@@ -33,6 +46,12 @@ export interface Beat3DScene {
   bars?: Beat3DBar[];
 }
 
+export interface BeatNetworkData {
+  title: string;
+  subtitle?: string;
+  hubLabel?: string;
+}
+
 export interface BeatQuote {
   quote: string;
   attribution?: string;
@@ -46,9 +65,14 @@ export interface Beat {
   narration: string;
   sfx?: 'none' | 'whoosh' | 'paper' | 'tick' | 'riser';
   durationInFrames: number;
+  entities?: string[];
+  imageQuery?: string;
+  reactionMood?: ReactionMood;
+  resolvedAssets?: ResolvedAssets;
   data2d?: Beat2DData;
   data25d?: Beat25DVox;
   data3d?: Beat3DScene;
+  dataNetwork?: BeatNetworkData;
   dataQuote?: BeatQuote;
 }
 

@@ -1,21 +1,28 @@
 import React, { useMemo } from 'react';
 import {
   AbsoluteFill,
+  Img,
   interpolate,
   spring,
+  staticFile,
   useCurrentFrame,
   useVideoConfig,
 } from 'remotion';
 import rough from 'roughjs';
 import { FileText } from 'lucide-react';
-import type { Beat25DVox } from '../types';
+import type { Beat25DVox, ResolvedAssets } from '../types';
 
 interface Hero25DVoxProps {
   data: Beat25DVox;
   heroTitle: string;
+  assets?: ResolvedAssets;
 }
 
-export const Hero25DVox: React.FC<Hero25DVoxProps> = ({ data, heroTitle }) => {
+export const Hero25DVox: React.FC<Hero25DVoxProps> = ({
+  data,
+  heroTitle,
+  assets,
+}) => {
   const frame = useCurrentFrame();
   const { fps, durationInFrames } = useVideoConfig();
 
@@ -26,32 +33,45 @@ export const Hero25DVox: React.FC<Hero25DVoxProps> = ({ data, heroTitle }) => {
   });
 
   // Continuous 2.5D parallax camera rig
-  const camRotateY = interpolate(frame, [0, durationInFrames], [-3.5, 3.5]);
-  const camRotateX = interpolate(frame, [0, durationInFrames], [2.2, -1.5]);
-  const camScale = interpolate(frame, [0, durationInFrames], [1.0, 1.07]);
-  const blurPx = interpolate(frame, [0, 16], [10, 0], {
+  const camRotateY = interpolate(frame, [0, durationInFrames], [-3.0, 3.0]);
+  const camRotateX = interpolate(frame, [0, durationInFrames], [1.8, -1.4]);
+  const camScale = interpolate(frame, [0, durationInFrames], [1.0, 1.06]);
+  const blurPx = interpolate(frame, [0, 14], [8, 0], {
     extrapolateRight: 'clamp',
   });
 
-  // Deterministic roughjs marker highlight (fixed seed = 42, zero jitter)
+  // Deterministic roughjs marker behind text (fixed seed = 42, article-highlights rule)
   const markerPaths = useMemo(() => {
     const gen = rough.generator();
-    const rect = gen.rectangle(8, 12, 520, 44, {
+    const rect = gen.rectangle(6, 10, 560, 46, {
       seed: 42,
-      roughness: 1.8,
-      fill: 'rgba(239, 68, 68, 0.28)',
+      roughness: 1.7,
+      fill: 'rgba(250, 204, 21, 0.45)',
       fillStyle: 'hachure',
-      hachureAngle: -12,
-      hachureGap: 6,
-      stroke: '#EF4444',
-      strokeWidth: 2.5,
+      hachureAngle: -10,
+      hachureGap: 5,
+      stroke: '#CA8A04',
+      strokeWidth: 2,
     });
     return gen.toPaths(rect);
   }, []);
 
-  const markerProgress = interpolate(frame, [14, 38], [0, 1], {
+  // Marker appears AFTER optical focus settles
+  const markerProgress = interpolate(frame, [18, 42], [0, 1], {
     extrapolateLeft: 'clamp',
     extrapolateRight: 'clamp',
+  });
+
+  const cutoutSpring = spring({
+    frame: Math.max(0, frame - 8),
+    fps,
+    config: { damping: 15, stiffness: 110 },
+  });
+
+  const reactionSpring = spring({
+    frame: Math.max(0, frame - 22),
+    fps,
+    config: { damping: 13, stiffness: 150 },
   });
 
   return (
@@ -59,127 +79,198 @@ export const Hero25DVox: React.FC<Hero25DVoxProps> = ({ data, heroTitle }) => {
       style={{
         backgroundColor: '#121316',
         backgroundImage:
-          'radial-gradient(rgba(255,255,255,0.07) 1.5px, transparent 1.5px)',
-        backgroundSize: '22px 22px',
+          'radial-gradient(rgba(255,255,255,0.08) 1.5px, transparent 1.5px)',
+        backgroundSize: '20px 20px',
         justifyContent: 'center',
         alignItems: 'center',
         perspective: 1200,
         overflow: 'hidden',
       }}
     >
-      {/* 2.5D Parallax Paper Card */}
       <div
         style={{
-          width: 1320,
-          padding: '72px 84px',
-          backgroundColor: '#F3EFE6',
-          color: '#18181B',
-          borderRadius: 6,
-          boxShadow:
-            '0 40px 90px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(255,255,255,0.08)',
-          transform: `scale(${camScale * interpolate(enter, [0, 1], [0.92, 1])}) rotateX(${camRotateX}deg) rotateY(${camRotateY}deg)`,
+          width: 1560,
+          display: 'flex',
+          alignItems: 'center',
+          gap: 44,
+          transform: `scale(${camScale * interpolate(enter, [0, 1], [0.94, 1])}) rotateX(${camRotateX}deg) rotateY(${camRotateY}deg)`,
           filter: `blur(${blurPx}px)`,
-          fontFamily: 'Georgia, Cambria, "Times New Roman", serif',
-          position: 'relative',
         }}
       >
-        {/* Editorial Tag */}
+        {/* Left: Editorial Paper Card */}
         <div
           style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: 10,
-            marginBottom: 26,
-            fontFamily: 'system-ui, sans-serif',
+            flex: 1.25,
+            padding: '60px 68px',
+            backgroundColor: '#F3EFE6',
+            color: '#18181B',
+            borderRadius: 6,
+            boxShadow: '0 36px 80px rgba(0, 0, 0, 0.72)',
+            fontFamily: 'Georgia, Cambria, "Times New Roman", serif',
+            position: 'relative',
           }}
         >
-          <FileText size={22} color="#B91C1C" />
-          <span
-            style={{
-              fontSize: 18,
-              fontWeight: 800,
-              letterSpacing: 2.5,
-              textTransform: 'uppercase',
-              color: '#B91C1C',
-            }}
-          >
-            {data.tag ?? heroTitle}
-          </span>
-        </div>
-
-        {/* Newspaper Headline */}
-        <div
-          style={{
-            fontSize: 64,
-            fontWeight: 900,
-            lineHeight: 1.14,
-            letterSpacing: -1.5,
-            color: '#09090B',
-          }}
-        >
-          {data.headline}
-        </div>
-
-        {/* Highlighted Evidence Strip with roughjs marker */}
-        {data.highlightText ? (
           <div
             style={{
-              position: 'relative',
-              display: 'inline-block',
-              marginTop: 34,
-              padding: '12px 22px',
+              display: 'flex',
+              alignItems: 'center',
+              gap: 10,
+              marginBottom: 22,
+              fontFamily: 'system-ui, sans-serif',
             }}
           >
-            <svg
-              width={540}
-              height={68}
-              viewBox="0 0 540 68"
-              style={{
-                position: 'absolute',
-                left: 0,
-                top: 0,
-                width: '100%',
-                height: '100%',
-                clipPath: `inset(0 ${(1 - markerProgress) * 100}% 0 0)`,
-              }}
-            >
-              {markerPaths.map((p, idx) => (
-                <path
-                  key={idx}
-                  d={p.d}
-                  stroke={p.stroke}
-                  strokeWidth={p.strokeWidth}
-                  fill={p.fill}
-                />
-              ))}
-            </svg>
+            <FileText size={22} color="#B91C1C" />
             <span
               style={{
-                position: 'relative',
-                fontSize: 34,
+                fontSize: 17,
                 fontWeight: 800,
-                color: '#7F1D1D',
-                fontFamily: 'system-ui, sans-serif',
+                letterSpacing: 2.5,
+                textTransform: 'uppercase',
+                color: '#B91C1C',
               }}
             >
-              {data.highlightText}
+              {data.tag ?? heroTitle}
             </span>
           </div>
-        ) : null}
 
-        {data.subtext ? (
           <div
             style={{
-              marginTop: 28,
-              fontSize: 28,
-              lineHeight: 1.45,
-              color: '#3F3F46',
-              fontFamily: 'system-ui, sans-serif',
-              borderTop: '2px solid #D4D4D8',
-              paddingTop: 22,
+              fontSize: 54,
+              fontWeight: 900,
+              lineHeight: 1.15,
+              letterSpacing: -1.2,
+              color: '#09090B',
             }}
           >
-            {data.subtext}
+            {data.headline}
+          </div>
+
+          {data.highlightText ? (
+            <div
+              style={{
+                position: 'relative',
+                display: 'inline-block',
+                marginTop: 28,
+                padding: '10px 20px',
+              }}
+            >
+              <svg
+                width={580}
+                height={66}
+                viewBox="0 0 580 66"
+                style={{
+                  position: 'absolute',
+                  left: 0,
+                  top: 0,
+                  width: '100%',
+                  height: '100%',
+                  clipPath: `inset(0 ${(1 - markerProgress) * 100}% 0 0)`,
+                }}
+              >
+                {markerPaths.map((p, idx) => (
+                  <path
+                    key={idx}
+                    d={p.d}
+                    stroke={p.stroke}
+                    strokeWidth={p.strokeWidth}
+                    fill={p.fill}
+                  />
+                ))}
+              </svg>
+              <span
+                style={{
+                  position: 'relative',
+                  fontSize: 32,
+                  fontWeight: 800,
+                  color: '#18181B',
+                  fontFamily: 'system-ui, sans-serif',
+                }}
+              >
+                {data.highlightText}
+              </span>
+            </div>
+          ) : null}
+
+          {data.subtext ? (
+            <div
+              style={{
+                marginTop: 24,
+                fontSize: 25,
+                lineHeight: 1.45,
+                color: '#3F3F46',
+                fontFamily: 'system-ui, sans-serif',
+                borderTop: '2px solid #D4D4D8',
+                paddingTop: 18,
+              }}
+            >
+              {data.subtext}
+            </div>
+          ) : null}
+        </div>
+
+        {/* Right: Vox White-Border Photo Cutout + Reaction Pop-up */}
+        {assets?.photo ? (
+          <div
+            style={{
+              flex: 0.9,
+              position: 'relative',
+              transform: `scale(${cutoutSpring}) rotate(${interpolate(
+                frame,
+                [0, durationInFrames],
+                [2.5, -1.5]
+              )}deg)`,
+            }}
+          >
+            <div
+              style={{
+                backgroundColor: '#FFFFFF',
+                padding: 14,
+                boxShadow: '0 28px 65px rgba(0, 0, 0, 0.78)',
+                clipPath:
+                  'polygon(0% 1%, 99% 0%, 100% 98%, 97% 100%, 2% 99%, 0% 97%)',
+              }}
+            >
+              <div style={{ position: 'relative', overflow: 'hidden' }}>
+                <Img
+                  src={staticFile(assets.photo)}
+                  style={{
+                    width: '100%',
+                    height: 440,
+                    objectFit: 'cover',
+                    filter: 'contrast(1.12) saturate(0.85)',
+                  }}
+                />
+                {/* Halftone dot overlay */}
+                <div
+                  style={{
+                    position: 'absolute',
+                    inset: 0,
+                    backgroundImage:
+                      'radial-gradient(rgba(0,0,0,0.22) 1px, transparent 1px)',
+                    backgroundSize: '6px 6px',
+                  }}
+                />
+              </div>
+            </div>
+
+            {assets.reaction ? (
+              <div
+                style={{
+                  position: 'absolute',
+                  right: -18,
+                  bottom: -24,
+                  transform: `scale(${reactionSpring}) rotate(-4deg)`,
+                }}
+              >
+                <Img
+                  src={staticFile(assets.reaction)}
+                  style={{
+                    width: 230,
+                    filter: 'drop-shadow(0 12px 24px rgba(0,0,0,0.6))',
+                  }}
+                />
+              </div>
+            ) : null}
           </div>
         ) : null}
       </div>

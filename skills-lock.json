@@ -1,0 +1,33 @@
+{
+  "skills": {
+    "article-highlights": {
+      "commit": "b860c7921f2220b9e2a84e815ba0ae7b10858f08",
+      "computedHash": "8e634065e2e6e14a9df4f0d22aa8d1aef699689b79c396371ebcaefd73f2b07b",
+      "skillPath": "skills/article-highlights/SKILL.md",
+      "source": "Liamrjohnston/remotion-motion-graphics-skill",
+      "sourceType": "github"
+    },
+    "cinematic-camera": {
+      "commit": "b860c7921f2220b9e2a84e815ba0ae7b10858f08",
+      "computedHash": "ba5ce59874c845e380a89cc750693f0ea3d8cefa915614d93b6ef0e63816b74d",
+      "skillPath": "skills/cinematic-camera/SKILL.md",
+      "source": "Liamrjohnston/remotion-motion-graphics-skill",
+      "sourceType": "github"
+    },
+    "motion-graphics": {
+      "commit": "b860c7921f2220b9e2a84e815ba0ae7b10858f08",
+      "computedHash": "660b57b8abcccdd2e48c020984e12cd240d1b01bde545412776d4ef64b4a3c10",
+      "skillPath": "skills/motion-graphics/SKILL.md",
+      "source": "Liamrjohnston/remotion-motion-graphics-skill",
+      "sourceType": "github"
+    },
+    "terminal-inserts": {
+      "commit": "b860c7921f2220b9e2a84e815ba0ae7b10858f08",
+      "computedHash": "ebc861b73ffb8f4d34d77da6859876583c208819ec8a5490c6cb610c85528032",
+      "skillPath": "skills/terminal-inserts/SKILL.md",
+      "source": "Liamrjohnston/remotion-motion-graphics-skill",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}

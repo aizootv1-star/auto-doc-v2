@@ -61,6 +61,8 @@ else
   DIRECT_URL="https://github.com/$(gh repo view --json nameWithOwner --jq .nameWithOwner)/actions/runs/$RUN_ID"
 fi
 
+rm -rf "$ROOT_DIR/out"
+
 echo ""
 echo "=== RENDER DELIVERED ==="
 echo "Saved MP4: $OUT_FILE"

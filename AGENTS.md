@@ -1,25 +1,14 @@
-# Autonomous Documentary Video Factory (V2) — Director Rules
+# Autonomous 5-Agent Documentary Studio (`auto-doc-v2`)
 
-Jab bhi user sirf ek topic bole, **ZERO sawal pucho** aur poora A-to-Z pipeline khud execute karo:
+Jab bhi user sirf ek topic bole, **ZERO sawal pucho** aur automatically **Agent 1 -> 2 -> 3 -> 4 -> 5** pipeline execute karo:
 
-1. **Deep Research & 2-Pass Writer-Critic Script**:
-   - Finance / history / tech case-study level deep research karo.
-   - **Pass 1 (Draft)**: Curiosity hook (0–15s), story arc, exact numbers, aur `beats.json` draft banao.
-   - **Pass 2 (Critic & Polish)**: Khud audit karo — natural spoken Hinglish (ZERO `*`, `#`, `[pause]`, `[scene]` tags), har beat mein strictly **One Hero Element**, aur `2d`, `2.5d`, `3d`, `quote` ka balanced visual rhythm.
-   - Saath mein `output/youtube_pack.md` (3 high-CTR titles, thumbnail prompt, SEO description + timestamps) generate karo.
-
-2. **Visual & 3D Engine Rules (`src/engine/`)**:
-   - `2d` -> `Hero2DData.tsx` (charts, counters, comparisons)
-   - `2.5d` -> `Hero25DVox.tsx` (3D parallax paper rig, `roughjs` fixed-seed highlights, halftone)
-   - `3d` -> `Hero3DScene.tsx` (`@remotion/three` `<ThreeCanvas>`)
-   - `quote` -> `HeroKineticQuote.tsx` (dark-mode tactile kinetic quote)
-   - **STRICT RULE**: NEVER use `useFrame()` from `@react-three/fiber` or `Math.random()`. Drive ALL animations strictly via `useCurrentFrame()`, `interpolate()`, `spring()`, and `random(seed)`.
-
-3. **Audio & Sound Design (`scripts/audio_pipeline.py`)**:
-   - `python3 scripts/audio_pipeline.py` chalao.
-   - `.env` mein `GEMINI_API_KEY` ho toh Gemini TTS (`Achird`) use karega, warna automatic `edge-tts` (`hi-IN-MadhurNeural`, `+3%`) fallback.
-   - Output: `public/master_audio.mp3` (-14 LUFS voice + auto-ducked BGM + beat SFX) aur exact synced `beats.json` (`totalFrames`, `captions`, `TransitionSeries`-compensated `durationInFrames`).
-
-4. **Watchdog & Cloud Delivery**:
-   - `node scripts/watchdog_check.js` pass karo (Secret leak scan + Audio + Clean text + Determinism + Exact frame sync + `tsc --noEmit`).
-   - `bash scripts/ship_and_fetch.sh` chala kar 10-machine parallel GitHub Cloud render complete karo aur final 1080p 60fps MP4 phone mein save karo.
+1. **Agent 01 — Writer & Researcher** ([`.agents/agents/01_writer.md`](./.agents/agents/01_writer.md)):
+   - Deep research + 2-Pass Writer-Critic script -> `beats.json` ("One Hero Per Beat", `entities`, `imageQuery`, `reactionMood`, tag-free Hinglish) + `output/youtube_pack.md`.
+2. **Agent 02 — Asset, Logo & Reaction Hunter** ([`.agents/agents/02_asset_hunter.md`](./.agents/agents/02_asset_hunter.md)):
+   - `python3 scripts/asset_fetcher.py` -> Real company logos (`public/assets/logos/`), documentary photos (`public/assets/photos/`), aur expressive reaction SVGs (`public/assets/reactions/`).
+3. **Agent 03 — Studio Sound Engineer** ([`.agents/agents/03_sound_engineer.md`](./.agents/agents/03_sound_engineer.md)):
+   - `python3 scripts/audio_pipeline.py` -> Gemini TTS (`Achird` primary) / `edge-tts` fallback + `-14 LUFS` + `-20dB` auto-ducked BGM + beat SFX -> `public/master_audio.mp3` + synced `beats.json`.
+4. **Agent 04 — Broadcast Motion Director** ([`.agents/agents/04_motion_director.md`](./.agents/agents/04_motion_director.md)):
+   - Installed skills (`.agents/skills/`) ke patterns use karke `Hero2DData`, `Hero25DVox`, `HeroNetworkMap`, `Hero3DScene` (`useCurrentFrame()` only, ZERO `useFrame()` / `Math.random()`), `HeroKineticQuote`, aur `SubtitleOverlay` render karo.
+5. **Agent 05 — Critic, Watchdog & Cloud Delivery** ([`.agents/agents/05_critic_watchdog.md`](./.agents/agents/05_critic_watchdog.md)):
+   - `node scripts/watchdog_check.js` -> `bash scripts/ship_and_fetch.sh` -> 10-worker cloud render + auto-cleanup -> final 1080p 60fps MP4 phone mein save.

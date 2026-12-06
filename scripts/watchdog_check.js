@@ -99,6 +99,12 @@ for (const beat of doc.beats) {
       if (!fs.existsSync(fullAsset)) {
         fail('Gate 2 (Assets)', `Missing asset for beat "${beat.id}": public/${rel}`);
       }
+      if (rel.toLowerCase().endsWith('.svg')) {
+        const svgTxt = fs.readFileSync(fullAsset, 'utf8');
+        if (/&(?!amp;|lt;|gt;|quot;|apos;|#\d+;|#x[0-9a-fA-F]+;)/.test(svgTxt)) {
+          fail('Gate 2 (Assets)', `Malformed XML (unescaped &) in SVG: public/${rel}`);
+        }
+      }
     }
   }
 }

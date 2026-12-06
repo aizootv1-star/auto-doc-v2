@@ -6,6 +6,7 @@ expressive situation reaction SVGs locally into public/assets/ for staticFile().
 """
 
 import base64
+import html as html_lib
 import io
 import json
 import os
@@ -50,7 +51,7 @@ BRAND_META: Dict[str, Dict[str, str]] = {
     "trent": {"label": "TRENT", "color": "1D4ED8", "sub": "Trent Ltd"},
     "zudio": {"label": "ZUDIO", "color": "111827", "sub": "Tata Zudio"},
     "zara": {"label": "ZARA", "color": "111827", "sub": "Inditex Zara"},
-    "hm": {"label": "H&M", "color": "E50010", "sub": "H&M India"},
+    "hm": {"label": "H&M", "color": "E50010", "sub": "H&M India", "simpleicon": "handm"},
 }
 
 REACTION_SPECS: Dict[str, Dict[str, str]] = {
@@ -137,13 +138,22 @@ CUSTOM_BRAND_SVGS: Dict[str, str] = {
 
 def make_fallback_logo_svg(slug: str) -> str:
     meta = BRAND_META.get(slug.lower(), {})
-    label = meta.get("label", slug.upper()[:4])
+    label = html_lib.escape(meta.get("label", slug.upper()[:4]))
     color = meta.get("color", "0284C7")
     return f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
   <rect x="6" y="6" width="52" height="52" rx="14" fill="#{color}"/>
   <text x="32" y="40" text-anchor="middle" font-family="system-ui, sans-serif" font-size="20" font-weight="900" fill="#FFFFFF">{label}</text>
 </svg>
 """
+
+
+def _is_valid_svg(raw_text: str) -> bool:
+    import xml.etree.ElementTree as ET
+    try:
+        ET.fromstring(raw_text)
+        return "<svg" in raw_text.lower()
+    except Exception:
+        return False
 
 
 def fetch_logo(slug: str) -> str:
@@ -156,16 +166,19 @@ def fetch_logo(slug: str) -> str:
 
     if out_svg.exists() and out_svg.stat().st_size > 100:
         existing = out_svg.read_text(encoding="utf-8", errors="ignore")
-        if 'viewBox="0 0 240 120"' not in existing:
+        if 'viewBox="0 0 240 120"' not in existing and _is_valid_svg(existing):
             return f"assets/logos/{safe_slug}.svg"
 
     meta = BRAND_META.get(safe_slug, {})
     color = meta.get("color", "0F172A")
-    cdn_url = f"https://cdn.simpleicons.org/{safe_slug}/{color}"
+    si_slug = meta.get("simpleicon", safe_slug)
+    cdn_url = f"https://cdn.simpleicons.org/{si_slug}/{color}"
     raw = http_get_bytes(cdn_url, timeout=15)
-    if raw and b"<svg" in raw[:400].lower():
-        out_svg.write_bytes(raw)
-        return f"assets/logos/{safe_slug}.svg"
+    if raw:
+        raw_txt = raw.decode("utf-8", errors="ignore")
+        if _is_valid_svg(raw_txt):
+            out_svg.write_text(raw_txt, encoding="utf-8")
+            return f"assets/logos/{safe_slug}.svg"
 
     out_svg.write_text(make_fallback_logo_svg(safe_slug), encoding="utf-8")
     return f"assets/logos/{safe_slug}.svg"

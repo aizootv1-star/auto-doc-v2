@@ -127,9 +127,9 @@ export function resolveBeatZone(zone?: ZoneMode, style?: BeatStyle): ZoneMode {
 }
 
 export const EDITORIAL_FONTS = {
-  display: "'Space Grotesk', 'Inter', system-ui, -apple-system, sans-serif",
-  body: "'Inter', system-ui, -apple-system, sans-serif",
-  mono: "'JetBrains Mono', ui-monospace, SFMono-Regular, monospace",
+  display: "'Space Grotesk', 'Inter', 'Noto Sans Devanagari', 'Noto Sans', system-ui, -apple-system, sans-serif",
+  body: "'Inter', 'Noto Sans Devanagari', 'Noto Sans', system-ui, -apple-system, sans-serif",
+  mono: "'JetBrains Mono', 'Noto Sans Devanagari', ui-monospace, SFMono-Regular, monospace",
 };
 
 export const FONT_FACE_CSS = `

@@ -80,8 +80,8 @@ jobs:
       - name: Ensure Remotion browser
         run: npx remotion browser ensure
 
-      - name: Install FFmpeg on shard
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - name: Install FFmpeg & Devanagari fonts on shard
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-noto-core fontconfig && fc-cache -f
 
       - name: Render 1080p shard & upscale to 4K 60fps concat-locked shard
         run: |

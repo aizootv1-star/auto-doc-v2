@@ -86,24 +86,24 @@ export const HeroDossierCard: React.FC<{
           <div
             style={{
               position: 'absolute',
-              right: 34,
-              top: 26,
+              right: 32,
+              top: 18,
               border: `4px solid ${palette.danger}`,
               color: palette.danger,
               fontFamily: EDITORIAL_FONTS.mono,
-              fontSize: 22,
+              fontSize: 20,
               fontWeight: 900,
-              padding: '6px 16px',
+              padding: '5px 14px',
               borderRadius: 8,
-              letterSpacing: '0.12em',
-              transform: `rotate(-8deg) scale(${stampScale})`,
+              letterSpacing: '0.1em',
+              transform: `rotate(-6deg) scale(${stampScale})`,
               opacity: stampScale,
             }}
           >
             {data?.stamp ?? 'CONFIDENTIAL'}
           </div>
 
-          <div style={{ paddingLeft: 18, display: 'flex', flexDirection: 'column', gap: 18 }}>
+          <div style={{ paddingLeft: 18, paddingTop: 48, display: 'flex', flexDirection: 'column', gap: 18 }}>
             {facts.slice(0, 5).map((f, i) => {
               const rowEnter = spring({
                 frame: Math.max(0, frame - (8 + i * 7)),

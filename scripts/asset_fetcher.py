@@ -5,6 +5,7 @@ Downloads real company logos, Wikimedia Commons documentary photos, and generate
 expressive situation reaction SVGs locally into public/assets/ for staticFile().
 """
 
+import base64
 import io
 import json
 import os
@@ -45,6 +46,11 @@ BRAND_META: Dict[str, Dict[str, str]] = {
     "upi": {"label": "UPI", "color": "097939", "sub": "Unified Payments"},
     "phonepe": {"label": "PhonePe", "color": "5F259F", "sub": "PhonePe"},
     "stripe": {"label": "Stripe", "color": "635BFF", "sub": "Stripe"},
+    "tata": {"label": "TATA", "color": "1D4ED8", "sub": "Tata Trent"},
+    "trent": {"label": "TRENT", "color": "1D4ED8", "sub": "Trent Ltd"},
+    "zudio": {"label": "ZUDIO", "color": "111827", "sub": "Tata Zudio"},
+    "zara": {"label": "ZARA", "color": "111827", "sub": "Inditex Zara"},
+    "hm": {"label": "H&M", "color": "E50010", "sub": "H&M India"},
 }
 
 REACTION_SPECS: Dict[str, Dict[str, str]] = {
@@ -279,10 +285,16 @@ def fetch_wikimedia_photo(beat_id: str, query: str) -> str:
         except Exception:
             pass
 
-    # Fallback 2: Openverse free CC photo API
-    ov_url = f"https://api.openverse.org/v1/images/?q={urllib.parse.quote(query)}&page_size=8"
-    ov_raw = http_get_bytes(ov_url, timeout=15)
-    if ov_raw:
+    # Fallback 2: Openverse free CC photo API (full query, then 2-word core fallback)
+    short_q = " ".join(w for w in query.split() if len(w) > 2)[:40]
+    two_words = " ".join(query.split()[:2])
+    for ov_q in dict.fromkeys([query, short_q, two_words]):
+        if not ov_q.strip():
+            continue
+        ov_url = f"https://api.openverse.org/v1/images/?q={urllib.parse.quote(ov_q)}&page_size=10"
+        ov_raw = http_get_bytes(ov_url, timeout=15)
+        if not ov_raw:
+            continue
         try:
             ov_data = json.loads(ov_raw.decode("utf-8"))
             for item in ov_data.get("results", []):
@@ -294,6 +306,8 @@ def fetch_wikimedia_photo(beat_id: str, query: str) -> str:
                     continue
                 img_bytes = http_get_bytes(img_url, timeout=20)
                 if img_bytes and len(img_bytes) > 8000 and _pil_quality_ok(img_bytes):
+                    if ov_q != query and not _gemini_vision_ok(img_bytes, query):
+                        continue
                     out_file = PHOTOS_DIR / f"{safe_id}.webp"
                     _save_webp_1920(img_bytes, out_file)
                     return f"assets/photos/{safe_id}.webp"
@@ -303,6 +317,52 @@ def fetch_wikimedia_photo(beat_id: str, query: str) -> str:
     fallback_svg = PHOTOS_DIR / f"{safe_id}.svg"
     fallback_svg.write_text(make_fallback_photo_svg(query), encoding="utf-8")
     return f"assets/photos/{safe_id}.svg"
+
+
+def _load_gemini_key() -> str:
+    env_p = ROOT / ".env"
+    if env_p.exists():
+        for line in env_p.read_text(encoding="utf-8").splitlines():
+            if line.startswith("GEMINI_API_KEY=") or line.startswith("GEMINI_API_KEYS="):
+                val = line.split("=", 1)[1].strip().strip('"').strip("'").split(",")[0].strip()
+                if val:
+                    return val
+    return os.environ.get("GEMINI_API_KEY", "").strip()
+
+
+def _gemini_vision_ok(img_bytes: bytes, query: str) -> bool:
+    """Quota-smart Vision Gate: only called on ambiguous fallback images; fails open on quota error."""
+    api_key = _load_gemini_key()
+    if not api_key:
+        return True
+    try:
+        with Image.open(io.BytesIO(img_bytes)) as im:
+            thumb = im.convert("RGB")
+            thumb.thumbnail((512, 512))
+            buf = io.BytesIO()
+            thumb.save(buf, format="JPEG", quality=75)
+            b64 = base64.b64encode(buf.getvalue()).decode("ascii")
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key={api_key}"
+        payload = {
+            "contents": [{
+                "parts": [
+                    {"text": f"Does this image match '{query}' cleanly WITHOUT watermarks, blurry text, or random close-up portraits? Reply ONLY YES or NO."},
+                    {"inline_data": {"mime_type": "image/jpeg", "data": b64}},
+                ]
+            }]
+        }
+        req = urllib.request.Request(
+            url,
+            data=json.dumps(payload).encode("utf-8"),
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        with urllib.request.urlopen(req, timeout=12) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+        ans = data["candidates"][0]["content"]["parts"][0]["text"].strip().upper()
+        return "NO" not in ans
+    except Exception:
+        return True
 
 
 def _pil_quality_ok(img_bytes: bytes) -> bool:
@@ -445,6 +505,11 @@ def main() -> None:
     PHOTOS_DIR.mkdir(parents=True, exist_ok=True)
     VIDEOS_DIR.mkdir(parents=True, exist_ok=True)
     REACTIONS_DIR.mkdir(parents=True, exist_ok=True)
+
+    # Clean stale episode photos/videos to prevent Git bloat across episodes
+    for old_f in list(PHOTOS_DIR.glob("*")) + list(VIDEOS_DIR.glob("*")):
+        if old_f.is_file():
+            old_f.unlink(missing_ok=True)
 
     doc: Dict[str, Any] = json.loads(BEATS_PATH.read_text(encoding="utf-8"))
     fps = int(doc.get("fps", 60))

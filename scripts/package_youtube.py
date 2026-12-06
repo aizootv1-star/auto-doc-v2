@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """
-YouTube Thumbnail Studio (PIL) + Upload Kit Generator.
+Dynamic YouTube Thumbnail Studio (PIL) + Upload Kit Generator.
 Generates THUMB_A.png, THUMB_B.png, THUMB_C.png (1280x720 16:9) + YOUTUBE_UPLOAD_KIT.md
-into output/ and /sdcard/Download/Yt final video/.
+dynamically from beats.json into output/ and /sdcard/Download/Yt final video/.
 """
 
 import json
+import re
 from pathlib import Path
 from typing import List
 
@@ -46,12 +47,12 @@ def make_thumbnail(
     draw = ImageDraw.Draw(img)
 
     # Subtle editorial grid
+    grid_col = (42, 46, 54) if bg_color[0] < 80 else (216, 211, 197)
     for x in range(0, w, 40):
-        draw.line([(x, 0), (x, h)], fill=(255, 255, 255, 18) if bg_color[0] < 80 else (216, 211, 197), width=1)
+        draw.line([(x, 0), (x, h)], fill=grid_col, width=1)
     for y in range(0, h, 40):
-        draw.line([(0, y), (w, y)], fill=(255, 255, 255, 18) if bg_color[0] < 80 else (216, 211, 197), width=1)
+        draw.line([(0, y), (w, y)], fill=grid_col, width=1)
 
-    # Photo cutout on right half if available
     if photo_path and photo_path.exists() and photo_path.suffix.lower() in {".jpg", ".jpeg", ".png", ".webp"}:
         try:
             with Image.open(photo_path) as ph:
@@ -61,21 +62,19 @@ def make_thumbnail(
         except Exception:
             pass
 
-    # Tag pill
     f_tag = load_font(30)
-    f_head = load_font(72)
-    f_stat = load_font(86)
+    f_head = load_font(68)
+    f_stat = load_font(76)
 
     draw.rounded_rectangle([60, 70, 440, 128], radius=12, fill=accent_color)
     draw.text((84, 82), sub_tag[:22], fill=(255, 255, 255), font=f_tag)
 
-    # Headline
     ink = (248, 250, 252) if bg_color[0] < 80 else (17, 24, 39)
-    words = headline.split()
+    words = headline.upper().split()
     lines: List[str] = []
     cur = ""
     for wd in words:
-        if len(cur + " " + wd) <= 16:
+        if len(cur + " " + wd) <= 15:
             cur = (cur + " " + wd).strip()
         else:
             lines.append(cur)
@@ -83,14 +82,13 @@ def make_thumbnail(
     if cur:
         lines.append(cur)
 
-    y_cursor = 175
+    y_cursor = 172
     for ln in lines[:4]:
         draw.text((60, y_cursor), ln, fill=ink, font=f_head)
-        y_cursor += 86
+        y_cursor += 82
 
-    # Big stat badge
-    draw.rounded_rectangle([60, 535, 620, 650], radius=16, fill=(220, 38, 38))
-    draw.text((88, 548), stat_text[:16], fill=(255, 255, 255), font=f_stat)
+    draw.rounded_rectangle([60, 538, 630, 650], radius=16, fill=(220, 38, 38))
+    draw.text((88, 554), stat_text[:18], fill=(255, 255, 255), font=f_stat)
 
     img.save(out_path, format="PNG")
 
@@ -101,16 +99,27 @@ def format_ts(sec: float) -> str:
     return f"{m:02d}:{s:02d}"
 
 
+def extract_stat_badge(beats: List[dict]) -> str:
+    for b in beats:
+        disp = b.get("displayText") or ""
+        if disp:
+            return disp[:18]
+    for b in beats:
+        m = re.search(r"([₹$]\s?[\d,.]+\s?(?:Cr|B|M|%)|\d+\+?\s?(?:STORES|Cr))", b.get("hero", ""), re.I)
+        if m:
+            return m.group(1).upper()
+    return "CASE STUDY"
+
+
 def main() -> None:
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     SDCARD_DIR.mkdir(parents=True, exist_ok=True)
 
     doc = json.loads(BEATS_PATH.read_text(encoding="utf-8"))
-    title = doc.get("title", "Indian Business Rise & Fall")
+    title = doc.get("title", "Indian Business Case Study")
     beats = doc.get("beats", [])
     fps = int(doc.get("fps", 60))
 
-    # Find first real raster photo
     first_photo: Path | None = None
     for b in beats:
         p = b.get("resolvedAssets", {}).get("photo")
@@ -120,17 +129,21 @@ def main() -> None:
                 first_photo = cand
                 break
 
+    hook_hero = (beats[0].get("hero") if beats else None) or title
+    short_title = title.split(":")[0][:36]
+    stat_badge = extract_stat_badge(beats)
+    second_stat = (beats[2].get("displayText") if len(beats) > 2 else None) or "FULL BREAKDOWN"
+
     specs = [
-        ("THUMB_A.png", (246, 244, 238), (217, 119, 6), "HOW $22B VANISHED", "INVESTIGATION", "$22B -> $0"),
-        ("THUMB_B.png", (20, 22, 25), (220, 38, 38), "INDIA'S BIGGEST EDTECH CRASH", "CASE STUDY", "-95% DROP"),
-        ("THUMB_C.png", (11, 37, 69), (2, 132, 199), "INSIDE THE DEBT TRAP", "DEEP DIVE", "$1.2B LOAN"),
+        ("THUMB_A.png", (246, 244, 238), (217, 119, 6), hook_hero, "INVESTIGATION", stat_badge),
+        ("THUMB_B.png", (20, 22, 25), (220, 38, 38), short_title, "BUSINESS WAR", second_stat),
+        ("THUMB_C.png", (11, 37, 69), (2, 132, 199), f"INSIDE {short_title[:24]}", "DEEP DIVE", stat_badge),
     ]
     for fname, bg, acc, head, tag, stat in specs:
         p1 = OUT_DIR / fname
         make_thumbnail(p1, bg, acc, head, tag, stat, first_photo)
         (SDCARD_DIR / fname).write_bytes(p1.read_bytes())
 
-    # Chapters
     chapters: List[str] = []
     cursor_sec = 0.0
     for b in beats:
@@ -140,22 +153,22 @@ def main() -> None:
     kit = f"""# YouTube Upload Kit — {title}
 
 ## 3 High-CTR Title Options
-1. How India's $22 Billion EdTech Giant Collapsed Overnight (Full Investigation)
-2. The Rise & Fall of Byju's: Inside the $1.2 Billion Debt Trap
-3. From $22B Decacorn to Insolvency — What Really Happened?
+1. {title} (Full Financial Breakdown)
+2. How {short_title} Changed India's Market Forever
+3. {hook_hero}: The Hidden Unit Economics & Strategy
 
 ## SEO Description
-Is investigative business documentary mein humne real filings, financial charts, aur audit timelines ke saath dekha ki kaise ek $22 Billion startup debt aur governance crisis ke chalte collapse hua.
+Is investigative business documentary mein humne verified financial filings, store counts, aur unit economics ke saath decode kiya: **{title}**.
 
 ### Chapters
 {chr(10).join(chapters)}
 
 ## Pinned Comment
-Aapke hisaab se is collapse ka sabse bada turning point kaunsa tha — aggressive M&A ya $1.2B Term Loan? Comments mein batayein!
+Is case study ka sabse smart business move aapko kaunsa laga? Comments mein zaroor batayein!
 """
     (OUT_DIR / "YOUTUBE_UPLOAD_KIT.md").write_text(kit, encoding="utf-8")
     (SDCARD_DIR / "YOUTUBE_UPLOAD_KIT.md").write_text(kit, encoding="utf-8")
-    print("[package_youtube] Generated THUMB_A/B/C.png + YOUTUBE_UPLOAD_KIT.md in output/ and /sdcard/Download/Yt final video/")
+    print("[package_youtube] Generated dynamic THUMB_A/B/C.png + YOUTUBE_UPLOAD_KIT.md")
 
 
 if __name__ == "__main__":

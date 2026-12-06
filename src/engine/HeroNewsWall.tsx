@@ -4,6 +4,10 @@ import { EDITORIAL_FONTS, EDITORIAL_ZONES, resolveBeatZone } from '../theme/edit
 import type { ZoneMode } from '../types';
 import { SceneShell } from './SceneShell';
 
+/**
+ * Upgraded from Liamrjohnston/article-highlights + claude-video-skills/x-posts-news-reel:
+ * Brief optical blur-to-focus entrance + sequential physical marker highlight wipe behind headline text.
+ */
 export const HeroNewsWall: React.FC<{
   heroTitle: string;
   zone?: ZoneMode;
@@ -22,6 +26,9 @@ export const HeroNewsWall: React.FC<{
     { outlet: 'REUTERS', date: '2024', title: 'Insolvency proceedings & US bankruptcy filings escalate' },
   ];
 
+  // Optical blur-to-focus on first 14 frames (from article-highlights)
+  const blurPx = interpolate(frame, [0, 14], [5, 0], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
+
   return (
     <SceneShell
       style="newswall"
@@ -30,9 +37,23 @@ export const HeroNewsWall: React.FC<{
       badgeText="PRESS ARCHIVE"
       sourceCitation={sourceCitation}
     >
-      <div style={{ width: '100%', maxWidth: 1440, display: 'flex', flexDirection: 'column', gap: 22 }}>
+      <div
+        style={{
+          width: '100%',
+          maxWidth: 1440,
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 22,
+          filter: blurPx > 0.1 ? `blur(${blurPx.toFixed(2)}px)` : 'none',
+        }}
+      >
         {headlines.slice(0, 3).map((item, i) => {
           const enter = spring({ frame: Math.max(0, frame - i * 8), fps, config: { damping: 15, stiffness: 120 } });
+          // Sequential marker highlight wipe after focus settles
+          const markerW = interpolate(frame, [20 + i * 12, 38 + i * 12], [0, 100], {
+            extrapolateLeft: 'clamp',
+            extrapolateRight: 'clamp',
+          });
           return (
             <div
               key={i}
@@ -43,18 +64,41 @@ export const HeroNewsWall: React.FC<{
                 borderRadius: 16,
                 padding: '24px 34px',
                 boxShadow: palette.cardShadow,
-                transform: `translateY(${interpolate(enter, [0, 1], [32, 0])}px)`,
+                transform: `translateY(${interpolate(enter, [0, 1], [32, 0])}px) scale(${interpolate(enter, [0, 1], [0.96, 1])})`,
                 opacity: enter,
               }}
             >
-              <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 8 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 10 }}>
                 <span style={{ fontFamily: EDITORIAL_FONTS.mono, fontSize: 16, fontWeight: 800, color: palette.danger }}>
                   {item.outlet}
                 </span>
                 <span style={{ fontFamily: EDITORIAL_FONTS.mono, fontSize: 16, color: palette.mutedInk }}>{item.date}</span>
               </div>
-              <div style={{ fontFamily: EDITORIAL_FONTS.display, fontSize: 32, fontWeight: 800, color: palette.ink }}>
-                {item.title}
+              <div style={{ position: 'relative', display: 'inline-block' }}>
+                <div
+                  style={{
+                    position: 'absolute',
+                    left: -4,
+                    bottom: 2,
+                    height: 22,
+                    width: `${markerW}%`,
+                    backgroundColor: 'rgba(250, 204, 21, 0.45)',
+                    borderRadius: 4,
+                    zIndex: 0,
+                  }}
+                />
+                <div
+                  style={{
+                    position: 'relative',
+                    zIndex: 1,
+                    fontFamily: EDITORIAL_FONTS.display,
+                    fontSize: 32,
+                    fontWeight: 800,
+                    color: palette.ink,
+                  }}
+                >
+                  {item.title}
+                </div>
               </div>
             </div>
           );

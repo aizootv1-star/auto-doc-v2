@@ -32,7 +32,7 @@ try {
     if (/\.(mp3|mp4|wav|png|jpg|jpeg|webp)$/i.test(rel)) continue;
     const content = fs.readFileSync(full, 'utf8');
     if (
-      /(AIza[0-9A-Za-z_-]{35}|ghp_[0-9A-Za-z]{36}|gho_[0-9A-Za-z]{36}|github_pat_[0-9A-Za-z_]{20,}|-----BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY-----)/.test(
+      /(AIza[0-9A-Za-z_-]{35}|AQ\.[0-9A-Za-z_-]{40,}|ghp_[0-9A-Za-z]{36}|gho_[0-9A-Za-z]{36}|github_pat_[0-9A-Za-z_]{20,}|-----BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY-----)/.test(
         content
       )
     ) {
@@ -74,7 +74,7 @@ const validStyles = new Set([
   '2d', '2.5d', '3d', 'network', 'quote',
   'dossier', 'candlestick', 'spreadsheet', 'evidence',
   'geomap', 'terminal', 'isometric', 'rivalry',
-  'archival', 'newswall', 'chapter', 'timeline', 'unitecon',
+  'archival', 'newswall', 'chapter', 'timeline', 'unitecon', 'saas',
 ]);
 if (!Array.isArray(doc.beats) || doc.beats.length === 0) {
   fail('Gate 2 (Beats)', 'beats.json has no beats.');
@@ -91,6 +91,7 @@ for (const beat of doc.beats) {
     const paths = [
       ...(beat.resolvedAssets.logos || []).map((l) => l.path),
       ...(beat.resolvedAssets.photo ? [beat.resolvedAssets.photo] : []),
+      ...(beat.resolvedAssets.video ? [beat.resolvedAssets.video] : []),
       ...(beat.resolvedAssets.reaction ? [beat.resolvedAssets.reaction] : []),
     ];
     for (const rel of paths) {
@@ -169,7 +170,7 @@ for (const beat of doc.beats) {
     const kineticStyles = new Set([
       '2d', '3d', 'candlestick', 'spreadsheet', 'evidence',
       'geomap', 'terminal', 'isometric', 'rivalry', 'newswall',
-      'timeline', 'unitecon', 'chapter', 'dossier', 'archival', 'quote',
+      'timeline', 'unitecon', 'chapter', 'dossier', 'archival', 'quote', 'saas',
     ]);
     const hasSubMotion =
       Boolean(beat.reactionMood) ||

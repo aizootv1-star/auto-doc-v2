@@ -3,13 +3,26 @@ import { AbsoluteFill, interpolate, spring, useCurrentFrame, useVideoConfig } fr
 import { EDITORIAL_FONTS, EDITORIAL_ZONES, resolveBeatZone } from '../theme/editorialTheme';
 import type { BeatStyle, ZoneMode } from '../types';
 
-/** Quantizes 60fps frame to tactile 12fps stop-motion steps (Vox paper feel). */
+/** Quantizes 60fps frame to tactile 12fps stop-motion steps (lemo-opuscar on-twos rule). */
 export function useTactileFrame(stepFps = 12): number {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const step = Math.max(1, Math.round(fps / stepFps));
   return Math.floor(frame / step) * step;
 }
+
+/** Deterministic SVG paper & rough-edge displacement defs (from deenukhan/animation-styles). */
+export const PaperRoughDefs: React.FC<{ id?: string }> = ({ id = 'vox-rough' }) => (
+  <svg width={0} height={0} style={{ position: 'absolute', pointerEvents: 'none' }}>
+    <defs>
+      <filter id={id} x="-5%" y="-5%" width="110%" height="110%">
+        <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves={2} seed={7} result="n" />
+        <feDisplacementMap in="SourceGraphic" in2="n" scale={2.8} xChannelSelector="R" yChannelSelector="G" result="d" />
+        <feDropShadow in="d" dx={4} dy={8} stdDeviation={4} floodColor="#111827" floodOpacity={0.14} />
+      </filter>
+    </defs>
+  </svg>
+);
 
 interface SceneShellProps {
   style: BeatStyle;
@@ -29,7 +42,7 @@ export const SceneShell: React.FC<SceneShellProps> = ({
   children,
 }) => {
   const frame = useCurrentFrame();
-  const { fps } = useVideoConfig();
+  const { fps, durationInFrames } = useVideoConfig();
   const palette = EDITORIAL_ZONES[resolveBeatZone(zone, style)];
 
   const headerEnter = spring({
@@ -38,7 +51,11 @@ export const SceneShell: React.FC<SceneShellProps> = ({
     config: { damping: 18, stiffness: 120 },
   });
 
-  const citationOpacity = interpolate(frame, [18, 32], [0, 1], {
+  const citationOpacity = interpolate(frame, [16, 30], [0, 1], {
+    extrapolateLeft: 'clamp',
+    extrapolateRight: 'clamp',
+  });
+  const progressPct = interpolate(frame, [0, Math.max(1, durationInFrames)], [0, 100], {
     extrapolateLeft: 'clamp',
     extrapolateRight: 'clamp',
   });
@@ -54,13 +71,15 @@ export const SceneShell: React.FC<SceneShellProps> = ({
         color: palette.ink,
       }}
     >
-      {/* Top Editorial Header */}
+      <PaperRoughDefs />
+
+      {/* Top Editorial Header (multi-property staggered entrance) */}
       <div
         style={{
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
-          transform: `translateY(${interpolate(headerEnter, [0, 1], [-18, 0])}px)`,
+          transform: `translateY(${interpolate(headerEnter, [0, 1], [-18, 0])}px) scale(${interpolate(headerEnter, [0, 1], [0.97, 1])})`,
           opacity: headerEnter,
         }}
       >
@@ -110,25 +129,36 @@ export const SceneShell: React.FC<SceneShellProps> = ({
         {children}
       </div>
 
-      {/* Source Citation Footer */}
+      {/* Source Citation Footer with Progress Underline (from explainer-data-cards) */}
       {sourceCitation && (
         <div
           style={{
             position: 'absolute',
             right: 76,
-            bottom: 132,
+            bottom: 128,
             opacity: citationOpacity,
             fontFamily: EDITORIAL_FONTS.mono,
             fontSize: 14,
             fontWeight: 600,
-            padding: '5px 12px',
+            padding: '6px 14px 8px',
             borderRadius: 6,
-            backgroundColor: palette.isDark ? 'rgba(0,0,0,0.55)' : 'rgba(255,255,255,0.85)',
+            backgroundColor: palette.isDark ? 'rgba(0,0,0,0.62)' : 'rgba(255,255,255,0.9)',
             border: `1px solid ${palette.cardBorder}`,
             color: palette.mutedInk,
+            overflow: 'hidden',
           }}
         >
-          SOURCE: {sourceCitation}
+          <div>SOURCE / {sourceCitation}</div>
+          <div
+            style={{
+              position: 'absolute',
+              left: 0,
+              bottom: 0,
+              height: 3,
+              width: `${progressPct}%`,
+              backgroundColor: palette.accent,
+            }}
+          />
         </div>
       )}
     </AbsoluteFill>

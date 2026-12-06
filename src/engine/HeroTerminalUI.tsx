@@ -4,6 +4,10 @@ import { EDITORIAL_FONTS } from '../theme/editorialTheme';
 import type { ZoneMode } from '../types';
 import { SceneShell } from './SceneShell';
 
+/**
+ * Upgraded from Liamrjohnston/terminal-inserts + haidrrrry/claude-remotion-skill:
+ * Character-by-character typed command line with blinking caret + staggered multi-property log output.
+ */
 export const HeroTerminalUI: React.FC<{
   heroTitle: string;
   zone?: ZoneMode;
@@ -24,6 +28,9 @@ export const HeroTerminalUI: React.FC<{
     '[STAT] Valuation revised: $22B -> <$1B',
   ];
 
+  const cmd = lines[0] ?? '$ inspect';
+  const typedCount = Math.floor(interpolate(frame, [6, 30], [0, cmd.length], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' }));
+
   return (
     <SceneShell
       style="terminal"
@@ -41,7 +48,7 @@ export const HeroTerminalUI: React.FC<{
           borderRadius: 18,
           overflow: 'hidden',
           boxShadow: '0 28px 60px rgba(0,0,0,0.55)',
-          transform: `scale(${interpolate(enter, [0, 1], [0.94, 1])})`,
+          transform: `translateY(${interpolate(enter, [0, 1], [24, 0])}px) scale(${interpolate(enter, [0, 1], [0.94, 1])})`,
           opacity: enter,
         }}
       >
@@ -62,21 +69,32 @@ export const HeroTerminalUI: React.FC<{
             {data?.windowTitle ?? 'forensic-ledger — bash'}
           </span>
         </div>
-        <div style={{ padding: '32px 38px', display: 'flex', flexDirection: 'column', gap: 18 }}>
-          {lines.map((line, i) => {
-            const lineOp = interpolate(frame, [8 + i * 10, 16 + i * 10], [0, 1], {
-              extrapolateLeft: 'clamp',
-              extrapolateRight: 'clamp',
-            });
+        <div style={{ padding: '32px 38px', display: 'flex', flexDirection: 'column', gap: 20 }}>
+          {/* Typed Command Line */}
+          <div style={{ fontFamily: EDITORIAL_FONTS.mono, fontSize: 27, color: '#38BDF8', fontWeight: 700 }}>
+            {cmd.slice(0, typedCount)}
+            {frame % 18 < 9 ? '█' : ' '}
+          </div>
+
+          {/* Staggered Output Lines */}
+          {lines.slice(1).map((line, i) => {
+            const lineSpring = spring({ frame: Math.max(0, frame - (30 + i * 9)), fps, config: { damping: 16, stiffness: 130 } });
             const color = line.includes('[ERR]')
               ? '#F87171'
               : line.includes('[WARN]')
                 ? '#FBBF24'
-                : line.startsWith('$')
-                  ? '#38BDF8'
-                  : '#34D399';
+                : '#34D399';
             return (
-              <div key={i} style={{ fontFamily: EDITORIAL_FONTS.mono, fontSize: 26, color, opacity: lineOp }}>
+              <div
+                key={i}
+                style={{
+                  fontFamily: EDITORIAL_FONTS.mono,
+                  fontSize: 25,
+                  color,
+                  opacity: lineSpring,
+                  transform: `translateY(${interpolate(lineSpring, [0, 1], [16, 0])}px)`,
+                }}
+              >
                 {line}
               </div>
             );

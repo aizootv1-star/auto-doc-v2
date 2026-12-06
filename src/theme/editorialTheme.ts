@@ -103,6 +103,7 @@ export function resolveBeatZone(zone?: ZoneMode, style?: BeatStyle): ZoneMode {
     case 'spreadsheet':
     case 'unitecon':
     case 'isometric':
+    case 'saas':
       return 'blueprint';
     case 'network':
     case '3d':

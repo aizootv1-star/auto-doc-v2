@@ -261,6 +261,7 @@ async def main() -> None:
         while sticky_key_idx < len(key_pool):
             used_gemini = generate_gemini_tts_chunk(clean_text, chunk_mp3, key_pool[sticky_key_idx], gemini_voice)
             if used_gemini:
+                print(f"[TTS] Beat {idx+1}/{len(beats)} ({beat['id']}) -> Gemini {gemini_voice} (key #{sticky_key_idx+1})")
                 break
             sticky_key_idx += 1
             if sticky_key_idx < len(key_pool):
@@ -268,6 +269,7 @@ async def main() -> None:
                 time.sleep(0.5)
 
         if not used_gemini:
+            print(f"[TTS] Beat {idx+1}/{len(beats)} ({beat['id']}) -> edge-tts fallback")
             words = await generate_edge_tts_chunk(clean_text, chunk_mp3, edge_voice, edge_rate)
 
         dur = ffprobe_duration(chunk_mp3)
@@ -297,21 +299,32 @@ async def main() -> None:
         "-ar", "48000", "-ac", "2", str(voice_raw),
     ])
 
-    # Normalize voiceover to -14 LUFS
+    # Normalize voiceover with dynaudnorm + -14 LUFS loudnorm
     voice_norm = TMP_AUDIO_DIR / "voice_norm.wav"
     run_cmd([
         "ffmpeg", "-y", "-i", str(voice_raw),
-        "-af", "loudnorm=I=-14:TP=-1.5:LRA=11",
+        "-af", "dynaudnorm=f=150:g=15,loudnorm=I=-14:TP=-1.5:LRA=11",
         "-ar", "48000", "-ac", "2", str(voice_norm),
     ])
 
     total_voice_sec = ffprobe_duration(voice_norm)
     bgm_path, sfx_map = prepare_vault_bgm_and_sfx(total_voice_sec)
 
-    # Mix voice + auto-ducked BGM + beat-aligned & micro-beat SFX
+    # Apply 1.2s Dramatic Silence Drops in BGM right before major turns (chapter/candlestick/evidence)
+    silence_filters: List[str] = []
+    t_cur = 0.0
+    for idx, beat in enumerate(beats):
+        if idx > 0 and beat.get("style") in {"chapter", "candlestick", "evidence"}:
+            s_start = max(0.0, t_cur - 1.2)
+            s_end = t_cur + 0.15
+            silence_filters.append(f"volume=enable='between(t,{s_start:.2f},{s_end:.2f})':volume=0.08")
+        t_cur += chunk_durations[idx]
+    bgm_chain = ",".join(silence_filters) + "," if silence_filters else ""
+
+    # Mix voice + auto-ducked BGM (with dramatic silence drops) + beat-aligned & micro-beat SFX
     ffmpeg_inputs = ["-i", str(voice_norm), "-i", str(bgm_path)]
     filter_parts = [
-        "[1:a][0:a]sidechaincompress=threshold=0.02:ratio=6:attack=30:release=350[bgm_ducked]",
+        f"[1:a]{bgm_chain}anull[bgm_shaped];[bgm_shaped][0:a]sidechaincompress=threshold=0.02:ratio=6:attack=30:release=350[bgm_ducked]",
     ]
     mix_labels = ["[0:a]", "[bgm_ducked]"]
 

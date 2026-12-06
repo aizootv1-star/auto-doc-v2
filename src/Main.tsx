@@ -19,6 +19,7 @@ import { HeroNewsWall } from './engine/HeroNewsWall';
 import { HeroChapterCard } from './engine/HeroChapterCard';
 import { HeroTimelineScroll } from './engine/HeroTimelineScroll';
 import { HeroUnitEconomics } from './engine/HeroUnitEconomics';
+import { HeroSaasFlythrough } from './engine/HeroSaasFlythrough';
 import { InfiniteWorldCanvas } from './engine/InfiniteWorldCanvas';
 import { GlobalAtmosphere } from './engine/GlobalAtmosphere';
 import { SubtitleOverlay } from './engine/SubtitleOverlay';
@@ -182,6 +183,15 @@ const renderBeatScene = (beat: Beat): React.ReactNode => {
     case 'unitecon':
       return (
         <HeroUnitEconomics
+          heroTitle={beat.hero}
+          zone={beat.zone}
+          sourceCitation={beat.sourceCitation}
+          data={beat.sceneData}
+        />
+      );
+    case 'saas':
+      return (
+        <HeroSaasFlythrough
           heroTitle={beat.hero}
           zone={beat.zone}
           sourceCitation={beat.sourceCitation}

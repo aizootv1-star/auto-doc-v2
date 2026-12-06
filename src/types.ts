@@ -16,7 +16,8 @@ export type BeatStyle =
   | 'newswall'
   | 'chapter'
   | 'timeline'
-  | 'unitecon';
+  | 'unitecon'
+  | 'saas';
 
 export type ZoneMode = 'paper' | 'blueprint' | 'atlas' | 'noir';
 

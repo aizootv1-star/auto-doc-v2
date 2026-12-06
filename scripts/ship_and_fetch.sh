@@ -61,12 +61,12 @@ else
   DIRECT_URL="https://github.com/$(gh repo view --json nameWithOwner --jq .nameWithOwner)/actions/runs/$RUN_ID"
 fi
 
-echo "=== 5. Auto Self-Review Gate (Extracting 6 Frames) ==="
+echo "=== 5. Auto Self-Review Gate (Extracting 8 Frames) ==="
 REVIEW_DIR="$DEST_DIR/review_frames_${TIMESTAMP}"
 mkdir -p "$REVIEW_DIR"
 DURATION=$(ffprobe -v error -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 "$OUT_FILE" || echo "30")
-STEP=$(awk "BEGIN { printf \"%.3f\", ($DURATION > 1 ? $DURATION / 6 : 1) }")
-ffmpeg -y -i "$OUT_FILE" -vf "fps=1/$STEP,scale=1280:-1" -vframes 6 "$REVIEW_DIR/frame_%02d.jpg" >/dev/null 2>&1 || true
+STEP=$(awk "BEGIN { printf \"%.3f\", ($DURATION > 1 ? $DURATION / 8 : 1) }")
+ffmpeg -y -i "$OUT_FILE" -vf "fps=1/$STEP,scale=1280:-1" -vframes 8 "$REVIEW_DIR/frame_%02d.jpg" >/dev/null 2>&1 || true
 ls -la "$REVIEW_DIR"
 
 rm -rf "$ROOT_DIR/out"

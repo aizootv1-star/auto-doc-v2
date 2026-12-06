@@ -70,7 +70,12 @@ try {
 }
 
 const doc = JSON.parse(fs.readFileSync(beatsPath, 'utf8'));
-const validStyles = new Set(['2d', '2.5d', '3d', 'network', 'quote']);
+const validStyles = new Set([
+  '2d', '2.5d', '3d', 'network', 'quote',
+  'dossier', 'candlestick', 'spreadsheet', 'evidence',
+  'geomap', 'terminal', 'isometric', 'rivalry',
+  'archival', 'newswall', 'chapter', 'timeline', 'unitecon',
+]);
 if (!Array.isArray(doc.beats) || doc.beats.length === 0) {
   fail('Gate 2 (Beats)', 'beats.json has no beats.');
 }
@@ -161,12 +166,16 @@ ok('Gate 5 (Frame Sync)', `Exact match: ${doc.totalFrames} frames (${fps}fps).`)
 for (const beat of doc.beats) {
   const sec = (beat.durationInFrames || 0) / fps;
   if (sec > 3.5) {
+    const kineticStyles = new Set([
+      '2d', '3d', 'candlestick', 'spreadsheet', 'evidence',
+      'geomap', 'terminal', 'isometric', 'rivalry', 'newswall',
+      'timeline', 'unitecon', 'chapter', 'dossier', 'archival', 'quote',
+    ]);
     const hasSubMotion =
       Boolean(beat.reactionMood) ||
       (Array.isArray(beat.entities) && beat.entities.length > 0) ||
       Boolean(beat.imageQuery) ||
-      beat.style === '3d' ||
-      beat.style === '2d';
+      kineticStyles.has(beat.style);
     if (!hasSubMotion) {
       fail(
         'Gate 6 (Pacing)',

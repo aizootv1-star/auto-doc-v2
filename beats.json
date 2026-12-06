@@ -1,322 +1,935 @@
 {
-  "title": "10s Cloud & Fintech Test Story",
+  "title": "How Byju's Lost $22 Billion: India's Biggest EdTech Crash",
   "fps": 60,
   "width": 1920,
   "height": 1080,
   "transitionFrames": 0,
-  "audioDurationSec": 16.872,
-  "totalFrames": 1013,
+  "audioDurationSec": 51.9567,
+  "totalFrames": 3118,
   "beats": [
     {
-      "id": "beat_01_hook_counter",
-      "style": "2d",
-      "zone": "blueprint",
-      "worldPos": {
-        "x": 0,
-        "y": 0,
-        "zoom": 1,
-        "tiltX": 1.0,
-        "tiltY": -1.2
-      },
-      "hero": "Instant Cloud Hook",
-      "narration": "Ek click mein paisa jaata hai, par peeche chalta hai karodon ka cloud!",
-      "sfx": "none",
-      "durationInFrames": 310,
+      "id": "beat_01_hook",
+      "style": "2.5d",
+      "zone": "paper",
+      "hero": "22 BILLION DOLLAR WIPEOUT",
+      "narration": "भारत का सबसे बड़ा एडटेक स्टार्टअप, जो कभी बाईस बिलियन डॉलर का था, कुछ ही महीनों में लगभग निन्यानवे प्रतिशत वैल्यूएशन खो बैठा।",
+      "displayText": "$22B -> -99% WIPEOUT",
+      "sourceCitation": "CNBC / Tech Funding News (2024)",
+      "sfx": "whoosh",
+      "durationInFrames": 502,
       "entities": [
-        "upi",
-        "razorpay"
+        "google",
+        "apple"
       ],
-      "reactionMood": "boom",
-      "data2d": {
-        "variant": "counter",
-        "label": "Cloud API Calls Per Second",
-        "value": 5400,
-        "unit": "+"
+      "imageQuery": "Bengaluru India modern glass office building",
+      "reactionMood": "shock",
+      "data25d": {
+        "headline": "22 BILLION DOLLAR WIPEOUT",
+        "highlightText": "99% CRASH",
+        "subtext": "From India's highest-valued startup to insolvency proceedings",
+        "tag": "COLD OPEN"
       },
       "resolvedAssets": {
         "logos": [
           {
-            "slug": "upi",
-            "path": "assets/logos/upi.svg"
+            "slug": "google",
+            "path": "assets/logos/google.svg"
           },
+          {
+            "slug": "apple",
+            "path": "assets/logos/apple.svg"
+          }
+        ],
+        "photo": "assets/photos/beat_01_hook.svg",
+        "reaction": "assets/reactions/shock.svg"
+      }
+    },
+    {
+      "id": "beat_02_chapter",
+      "style": "chapter",
+      "zone": "paper",
+      "hero": "THE HYPER-GROWTH TRAP",
+      "narration": "आखिर बायजूस के इस ऐतिहासिक पतन के पीछे असली वित्तीय कारण क्या थे?",
+      "sourceCitation": "Storyboard18 Investigation",
+      "sfx": "paper",
+      "durationInFrames": 310,
+      "sceneData": {
+        "actNumber": "ACT I — THE FALL",
+        "subtitle": "Aggressive Acquisitions, Delayed Audits & $1.2B Debt"
+      }
+    },
+    {
+      "id": "beat_03_crash",
+      "style": "candlestick",
+      "zone": "noir",
+      "hero": "VALUATION COLLAPSE",
+      "narration": "दो हजार बाईस के पीक बाईस बिलियन डॉलर से गिरकर, दो हजार चौबीस में कंपनी की वैल्यू दो सौ पच्चीस मिलियन डॉलर के आसपास आ गई।",
+      "sourceCitation": "Tech Funding News (Feb 2024)",
+      "sfx": "riser",
+      "durationInFrames": 521,
+      "sceneData": {
+        "ticker": "BYJU'S VALUATION",
+        "dropPercent": "-99% WIPEOUT"
+      }
+    },
+    {
+      "id": "beat_04_audit",
+      "style": "spreadsheet",
+      "zone": "blueprint",
+      "hero": "THE AUDIT RED FLAGS",
+      "narration": "वित्त वर्ष बाईस में आठ हजार दो सौ पैंतालीस करोड़ रुपये का भारी घाटा दर्ज हुआ और ऑडिटर डेलॉइट ने बीच में ही इस्तीफा दे दिया।",
+      "sourceCitation": "MCA Filings / Economic Times",
+      "sfx": "tick",
+      "durationInFrames": 464,
+      "sceneData": {
+        "columns": [
+          "FISCAL YEAR",
+          "REVENUE",
+          "NET LOSS",
+          "AUDIT STATUS"
+        ],
+        "rows": [
+          [
+            "FY 2021",
+            "₹2,428 Cr",
+            "-₹4,564 Cr",
+            "DELAYED"
+          ],
+          [
+            "FY 2022",
+            "₹5,298 Cr",
+            "-₹8,245 Cr",
+            "AUDITOR EXIT"
+          ],
+          [
+            "FY 2023+",
+            "UNFILED",
+            "INSOLVENCY",
+            "RED FLAG"
+          ]
+        ],
+        "flaggedCol": 3,
+        "flaggedNote": "Deloitte resigned mid-term citing delayed financial statements"
+      }
+    },
+    {
+      "id": "beat_05_network",
+      "style": "network",
+      "zone": "atlas",
+      "hero": "THE $1.2B DEBT WEB",
+      "narration": "अधिग्रहण की दौड़ में लिया गया एक पॉइंट दो बिलियन डॉलर का टर्म लोन, विदेशी सब्सिडियरी और अमेरिकी लेंडर्स के मुकदमों में उलझ गया।",
+      "sourceCitation": "US Bankruptcy & Singapore Court Filings",
+      "sfx": "whoosh",
+      "durationInFrames": 490,
+      "entities": [
+        "razorpay",
+        "stripe",
+        "visa"
+      ],
+      "reactionMood": "warning",
+      "dataNetwork": {
+        "title": "THE $1.2B DEBT WEB",
+        "subtitle": "Term Loan B, US Entities & Lender Covenants",
+        "hubLabel": "BYJU'S ALPHA"
+      },
+      "resolvedAssets": {
+        "logos": [
           {
             "slug": "razorpay",
             "path": "assets/logos/razorpay.svg"
+          },
+          {
+            "slug": "stripe",
+            "path": "assets/logos/stripe.svg"
+          },
+          {
+            "slug": "visa",
+            "path": "assets/logos/visa.svg"
           }
         ],
-        "reaction": "assets/reactions/boom.svg"
+        "reaction": "assets/reactions/warning.svg"
       }
     },
     {
-      "id": "beat_02_network_pulse",
-      "style": "network",
-      "zone": "atlas",
-      "worldPos": {
-        "x": 2400,
-        "y": -280,
-        "zoom": 1,
-        "tiltX": -0.9,
-        "tiltY": 1.1
+      "id": "beat_06_archival",
+      "style": "archival",
+      "zone": "noir",
+      "hero": "COURTROOM & INSOLVENCY",
+      "narration": "सिंगापुर से लेकर भारत की अदालतों तक कानूनी लड़ाइयों ने एक पूरे एडटेक साम्राज्य को हिला कर रख दिया।",
+      "sourceCitation": "Times of India / Reuters",
+      "sfx": "paper",
+      "durationInFrames": 404,
+      "imageQuery": "corporate building glass facade dusk",
+      "videoQuery": "stock exchange business trading floor",
+      "sceneData": {
+        "yearTag": "2024 — 2026",
+        "caption": "Insolvency & Contempt Proceedings Across Jurisdictions"
       },
-      "hero": "Multi-Cloud Verification",
-      "narration": "AWS, Google Cloud, Azure aur NVIDIA milliseconds mein verify karte hain.",
+      "resolvedAssets": {
+        "photo": "assets/photos/beat_06_archival.svg"
+      }
+    },
+    {
+      "id": "beat_07_quote",
+      "style": "quote",
+      "zone": "paper",
+      "hero": "THE GOVERNANCE LESSON",
+      "narration": "सबक साफ है: बिना यूनिट इकोनॉमिक्स और मजबूत गवर्नेंस के, तेज स्केल सिर्फ एक अस्थायी बुलबुला होता है।",
+      "sourceCitation": "Editorial Investigation",
       "sfx": "whoosh",
-      "durationInFrames": 423,
-      "entities": [
-        "amazonaws",
-        "googlecloud",
-        "microsoft",
-        "nvidia"
-      ],
-      "imageQuery": "data center server rack corridor",
-      "reactionMood": "tech",
-      "dataNetwork": {
-        "title": "Live Multi-Cloud Mesh",
-        "subtitle": "Sub-Second Verification",
-        "hubLabel": "INDIA FINTECH CORE"
-      },
-      "resolvedAssets": {
-        "logos": [
-          {
-            "slug": "amazonaws",
-            "path": "assets/logos/amazonaws.svg"
-          },
-          {
-            "slug": "googlecloud",
-            "path": "assets/logos/googlecloud.svg"
-          },
-          {
-            "slug": "microsoft",
-            "path": "assets/logos/microsoft.svg"
-          },
-          {
-            "slug": "nvidia",
-            "path": "assets/logos/nvidia.svg"
-          }
-        ],
-        "photo": "assets/photos/beat_02_network_pulse.svg",
-        "reaction": "assets/reactions/tech.svg"
-      }
-    },
-    {
-      "id": "beat_03_3d_payoff",
-      "style": "3d",
-      "zone": "atlas",
-      "worldPos": {
-        "x": 4800,
-        "y": 220,
-        "zoom": 1,
-        "tiltX": 0.9,
-        "tiltY": -1.0
-      },
-      "hero": "4X Compute Payoff",
-      "narration": "Aur yahi tech India ko chaar guna tez bana rahi hai!",
-      "sfx": "riser",
-      "durationInFrames": 280,
-      "reactionMood": "shock",
-      "data3d": {
-        "variant": "towers",
-        "title": "India Cloud & AI Speed (1.2x -> 4.0x)",
-        "accentColor": "#38BDF8",
-        "bars": [
-          {
-            "label": "2023",
-            "height": 1.2
-          },
-          {
-            "label": "2024",
-            "height": 2.0
-          },
-          {
-            "label": "2025",
-            "height": 3.1
-          },
-          {
-            "label": "2027",
-            "height": 4.0
-          }
-        ]
-      },
-      "resolvedAssets": {
-        "reaction": "assets/reactions/shock.svg"
+      "durationInFrames": 427,
+      "dataQuote": {
+        "quote": "Growth without governance and unit economics is just borrowed time.",
+        "attribution": "INDIAN BUSINESS CASE STUDY",
+        "highlightWord": "governance"
       }
     }
   ],
   "captions": [
     {
-      "text": "Ek",
+      "text": "भारत",
       "startSec": 0.0,
-      "endSec": 0.178
+      "endSec": 0.325
     },
     {
-      "text": "click",
-      "startSec": 0.178,
-      "endSec": 0.623
+      "text": "का",
+      "startSec": 0.325,
+      "endSec": 0.488
     },
     {
-      "text": "mein",
-      "startSec": 0.623,
-      "endSec": 0.979
+      "text": "सबसे",
+      "startSec": 0.488,
+      "endSec": 0.813
     },
     {
-      "text": "paisa",
-      "startSec": 0.979,
-      "endSec": 1.423
+      "text": "बड़ा",
+      "startSec": 0.813,
+      "endSec": 1.138
     },
     {
-      "text": "jaata",
-      "startSec": 1.423,
-      "endSec": 1.868
+      "text": "एडटेक",
+      "startSec": 1.138,
+      "endSec": 1.544
     },
     {
-      "text": "hai,",
-      "startSec": 1.868,
-      "endSec": 2.224
+      "text": "स्टार्टअप,",
+      "startSec": 1.544,
+      "endSec": 2.357
     },
     {
-      "text": "par",
-      "startSec": 2.224,
-      "endSec": 2.491
+      "text": "जो",
+      "startSec": 2.357,
+      "endSec": 2.519
     },
     {
-      "text": "peeche",
-      "startSec": 2.491,
-      "endSec": 3.025
+      "text": "कभी",
+      "startSec": 2.519,
+      "endSec": 2.763
     },
     {
-      "text": "chalta",
-      "startSec": 3.025,
-      "endSec": 3.559
+      "text": "बाईस",
+      "startSec": 2.763,
+      "endSec": 3.088
     },
     {
-      "text": "hai",
-      "startSec": 3.559,
-      "endSec": 3.826
+      "text": "बिलियन",
+      "startSec": 3.088,
+      "endSec": 3.576
     },
     {
-      "text": "karodon",
-      "startSec": 3.826,
-      "endSec": 4.448
+      "text": "डॉलर",
+      "startSec": 3.576,
+      "endSec": 3.901
     },
     {
-      "text": "ka",
-      "startSec": 4.448,
-      "endSec": 4.626
+      "text": "का",
+      "startSec": 3.901,
+      "endSec": 4.064
     },
     {
-      "text": "cloud!",
-      "startSec": 4.626,
-      "endSec": 5.16
+      "text": "था,",
+      "startSec": 4.064,
+      "endSec": 4.307
     },
     {
-      "text": "AWS,",
-      "startSec": 5.16,
-      "endSec": 5.615
+      "text": "कुछ",
+      "startSec": 4.307,
+      "endSec": 4.551
     },
     {
-      "text": "Google",
-      "startSec": 5.615,
-      "endSec": 6.298
+      "text": "ही",
+      "startSec": 4.551,
+      "endSec": 4.714
     },
     {
-      "text": "Cloud,",
-      "startSec": 6.298,
-      "endSec": 6.981
+      "text": "महीनों",
+      "startSec": 4.714,
+      "endSec": 5.201
     },
     {
-      "text": "Azure",
-      "startSec": 6.981,
-      "endSec": 7.55
+      "text": "में",
+      "startSec": 5.201,
+      "endSec": 5.445
     },
     {
-      "text": "aur",
-      "startSec": 7.55,
-      "endSec": 7.891
+      "text": "लगभग",
+      "startSec": 5.445,
+      "endSec": 5.77
     },
     {
-      "text": "NVIDIA",
-      "startSec": 7.891,
-      "endSec": 8.574
+      "text": "निन्यानवे",
+      "startSec": 5.77,
+      "endSec": 6.502
     },
     {
-      "text": "milliseconds",
-      "startSec": 8.574,
-      "endSec": 9.94
+      "text": "प्रतिशत",
+      "startSec": 6.502,
+      "endSec": 7.071
     },
     {
-      "text": "mein",
-      "startSec": 9.94,
-      "endSec": 10.395
+      "text": "वैल्यूएशन",
+      "startSec": 7.071,
+      "endSec": 7.802
     },
     {
-      "text": "verify",
-      "startSec": 10.395,
-      "endSec": 11.078
+      "text": "खो",
+      "startSec": 7.802,
+      "endSec": 7.965
     },
     {
-      "text": "karte",
-      "startSec": 11.078,
-      "endSec": 11.647
+      "text": "बैठा।",
+      "startSec": 7.965,
+      "endSec": 8.371
     },
     {
-      "text": "hain.",
-      "startSec": 11.647,
-      "endSec": 12.216
+      "text": "आखिर",
+      "startSec": 8.371,
+      "endSec": 8.761
     },
     {
-      "text": "Aur",
-      "startSec": 12.216,
-      "endSec": 12.549
+      "text": "बायजूस",
+      "startSec": 8.761,
+      "endSec": 9.347
     },
     {
-      "text": "yahi",
-      "startSec": 12.549,
-      "endSec": 12.992
+      "text": "के",
+      "startSec": 9.347,
+      "endSec": 9.542
     },
     {
-      "text": "tech",
-      "startSec": 12.992,
-      "endSec": 13.435
+      "text": "इस",
+      "startSec": 9.542,
+      "endSec": 9.737
     },
     {
-      "text": "India",
-      "startSec": 13.435,
-      "endSec": 13.99
+      "text": "ऐतिहासिक",
+      "startSec": 9.737,
+      "endSec": 10.517
     },
     {
-      "text": "ko",
-      "startSec": 13.99,
-      "endSec": 14.211
+      "text": "पतन",
+      "startSec": 10.517,
+      "endSec": 10.81
     },
     {
-      "text": "chaar",
-      "startSec": 14.211,
-      "endSec": 14.766
+      "text": "के",
+      "startSec": 10.81,
+      "endSec": 11.005
     },
     {
-      "text": "guna",
-      "startSec": 14.766,
-      "endSec": 15.209
+      "text": "पीछे",
+      "startSec": 11.005,
+      "endSec": 11.396
     },
     {
-      "text": "tez",
-      "startSec": 15.209,
-      "endSec": 15.542
+      "text": "असली",
+      "startSec": 11.396,
+      "endSec": 11.786
     },
     {
-      "text": "bana",
-      "startSec": 15.542,
-      "endSec": 15.985
+      "text": "वित्तीय",
+      "startSec": 11.786,
+      "endSec": 12.469
     },
     {
-      "text": "rahi",
-      "startSec": 15.985,
-      "endSec": 16.429
+      "text": "कारण",
+      "startSec": 12.469,
+      "endSec": 12.859
     },
     {
-      "text": "hai!",
-      "startSec": 16.429,
-      "endSec": 16.872
+      "text": "क्या",
+      "startSec": 12.859,
+      "endSec": 13.249
+    },
+    {
+      "text": "थे?",
+      "startSec": 13.249,
+      "endSec": 13.542
+    },
+    {
+      "text": "दो",
+      "startSec": 13.542,
+      "endSec": 13.725
+    },
+    {
+      "text": "हजार",
+      "startSec": 13.725,
+      "endSec": 14.091
+    },
+    {
+      "text": "बाईस",
+      "startSec": 14.091,
+      "endSec": 14.457
+    },
+    {
+      "text": "के",
+      "startSec": 14.457,
+      "endSec": 14.64
+    },
+    {
+      "text": "पीक",
+      "startSec": 14.64,
+      "endSec": 14.914
+    },
+    {
+      "text": "बाईस",
+      "startSec": 14.914,
+      "endSec": 15.28
+    },
+    {
+      "text": "बिलियन",
+      "startSec": 15.28,
+      "endSec": 15.829
+    },
+    {
+      "text": "डॉलर",
+      "startSec": 15.829,
+      "endSec": 16.195
+    },
+    {
+      "text": "से",
+      "startSec": 16.195,
+      "endSec": 16.378
+    },
+    {
+      "text": "गिरकर,",
+      "startSec": 16.378,
+      "endSec": 16.927
+    },
+    {
+      "text": "दो",
+      "startSec": 16.927,
+      "endSec": 17.11
+    },
+    {
+      "text": "हजार",
+      "startSec": 17.11,
+      "endSec": 17.476
+    },
+    {
+      "text": "चौबीस",
+      "startSec": 17.476,
+      "endSec": 17.933
+    },
+    {
+      "text": "में",
+      "startSec": 17.933,
+      "endSec": 18.208
+    },
+    {
+      "text": "कंपनी",
+      "startSec": 18.208,
+      "endSec": 18.665
+    },
+    {
+      "text": "की",
+      "startSec": 18.665,
+      "endSec": 18.848
+    },
+    {
+      "text": "वैल्यू",
+      "startSec": 18.848,
+      "endSec": 19.397
+    },
+    {
+      "text": "दो",
+      "startSec": 19.397,
+      "endSec": 19.58
+    },
+    {
+      "text": "सौ",
+      "startSec": 19.58,
+      "endSec": 19.763
+    },
+    {
+      "text": "पच्चीस",
+      "startSec": 19.763,
+      "endSec": 20.312
+    },
+    {
+      "text": "मिलियन",
+      "startSec": 20.312,
+      "endSec": 20.861
+    },
+    {
+      "text": "डॉलर",
+      "startSec": 20.861,
+      "endSec": 21.227
+    },
+    {
+      "text": "के",
+      "startSec": 21.227,
+      "endSec": 21.41
+    },
+    {
+      "text": "आसपास",
+      "startSec": 21.41,
+      "endSec": 21.867
+    },
+    {
+      "text": "आ",
+      "startSec": 21.867,
+      "endSec": 21.959
+    },
+    {
+      "text": "गई।",
+      "startSec": 21.959,
+      "endSec": 22.233
+    },
+    {
+      "text": "वित्त",
+      "startSec": 22.233,
+      "endSec": 22.627
+    },
+    {
+      "text": "वर्ष",
+      "startSec": 22.627,
+      "endSec": 22.943
+    },
+    {
+      "text": "बाईस",
+      "startSec": 22.943,
+      "endSec": 23.259
+    },
+    {
+      "text": "में",
+      "startSec": 23.259,
+      "endSec": 23.495
+    },
+    {
+      "text": "आठ",
+      "startSec": 23.495,
+      "endSec": 23.653
+    },
+    {
+      "text": "हजार",
+      "startSec": 23.653,
+      "endSec": 23.969
+    },
+    {
+      "text": "दो",
+      "startSec": 23.969,
+      "endSec": 24.126
+    },
+    {
+      "text": "सौ",
+      "startSec": 24.126,
+      "endSec": 24.284
+    },
+    {
+      "text": "पैंतालीस",
+      "startSec": 24.284,
+      "endSec": 24.915
+    },
+    {
+      "text": "करोड़",
+      "startSec": 24.915,
+      "endSec": 25.31
+    },
+    {
+      "text": "रुपये",
+      "startSec": 25.31,
+      "endSec": 25.704
+    },
+    {
+      "text": "का",
+      "startSec": 25.704,
+      "endSec": 25.862
+    },
+    {
+      "text": "भारी",
+      "startSec": 25.862,
+      "endSec": 26.177
+    },
+    {
+      "text": "घाटा",
+      "startSec": 26.177,
+      "endSec": 26.493
+    },
+    {
+      "text": "दर्ज",
+      "startSec": 26.493,
+      "endSec": 26.808
+    },
+    {
+      "text": "हुआ",
+      "startSec": 26.808,
+      "endSec": 27.045
+    },
+    {
+      "text": "और",
+      "startSec": 27.045,
+      "endSec": 27.203
+    },
+    {
+      "text": "ऑडिटर",
+      "startSec": 27.203,
+      "endSec": 27.597
+    },
+    {
+      "text": "डेलॉइट",
+      "startSec": 27.597,
+      "endSec": 28.071
+    },
+    {
+      "text": "ने",
+      "startSec": 28.071,
+      "endSec": 28.228
+    },
+    {
+      "text": "बीच",
+      "startSec": 28.228,
+      "endSec": 28.465
+    },
+    {
+      "text": "में",
+      "startSec": 28.465,
+      "endSec": 28.702
+    },
+    {
+      "text": "ही",
+      "startSec": 28.702,
+      "endSec": 28.86
+    },
+    {
+      "text": "इस्तीफा",
+      "startSec": 28.86,
+      "endSec": 29.412
+    },
+    {
+      "text": "दे",
+      "startSec": 29.412,
+      "endSec": 29.57
+    },
+    {
+      "text": "दिया।",
+      "startSec": 29.57,
+      "endSec": 29.964
+    },
+    {
+      "text": "अधिग्रहण",
+      "startSec": 29.964,
+      "endSec": 30.593
+    },
+    {
+      "text": "की",
+      "startSec": 30.593,
+      "endSec": 30.75
+    },
+    {
+      "text": "दौड़",
+      "startSec": 30.75,
+      "endSec": 31.064
+    },
+    {
+      "text": "में",
+      "startSec": 31.064,
+      "endSec": 31.3
+    },
+    {
+      "text": "लिया",
+      "startSec": 31.3,
+      "endSec": 31.614
+    },
+    {
+      "text": "गया",
+      "startSec": 31.614,
+      "endSec": 31.85
+    },
+    {
+      "text": "एक",
+      "startSec": 31.85,
+      "endSec": 32.007
+    },
+    {
+      "text": "पॉइंट",
+      "startSec": 32.007,
+      "endSec": 32.4
+    },
+    {
+      "text": "दो",
+      "startSec": 32.4,
+      "endSec": 32.557
+    },
+    {
+      "text": "बिलियन",
+      "startSec": 32.557,
+      "endSec": 33.028
+    },
+    {
+      "text": "डॉलर",
+      "startSec": 33.028,
+      "endSec": 33.342
+    },
+    {
+      "text": "का",
+      "startSec": 33.342,
+      "endSec": 33.5
+    },
+    {
+      "text": "टर्म",
+      "startSec": 33.5,
+      "endSec": 33.814
+    },
+    {
+      "text": "लोन,",
+      "startSec": 33.814,
+      "endSec": 34.128
+    },
+    {
+      "text": "विदेशी",
+      "startSec": 34.128,
+      "endSec": 34.599
+    },
+    {
+      "text": "सब्सिडियरी",
+      "startSec": 34.599,
+      "endSec": 35.385
+    },
+    {
+      "text": "और",
+      "startSec": 35.385,
+      "endSec": 35.542
+    },
+    {
+      "text": "अमेरिकी",
+      "startSec": 35.542,
+      "endSec": 36.092
+    },
+    {
+      "text": "लेंडर्स",
+      "startSec": 36.092,
+      "endSec": 36.642
+    },
+    {
+      "text": "के",
+      "startSec": 36.642,
+      "endSec": 36.799
+    },
+    {
+      "text": "मुकदमों",
+      "startSec": 36.799,
+      "endSec": 37.349
+    },
+    {
+      "text": "में",
+      "startSec": 37.349,
+      "endSec": 37.585
+    },
+    {
+      "text": "उलझ",
+      "startSec": 37.585,
+      "endSec": 37.821
+    },
+    {
+      "text": "गया।",
+      "startSec": 37.821,
+      "endSec": 38.135
+    },
+    {
+      "text": "सिंगापुर",
+      "startSec": 38.135,
+      "endSec": 38.808
+    },
+    {
+      "text": "से",
+      "startSec": 38.808,
+      "endSec": 38.976
+    },
+    {
+      "text": "लेकर",
+      "startSec": 38.976,
+      "endSec": 39.313
+    },
+    {
+      "text": "भारत",
+      "startSec": 39.313,
+      "endSec": 39.649
+    },
+    {
+      "text": "की",
+      "startSec": 39.649,
+      "endSec": 39.818
+    },
+    {
+      "text": "अदालतों",
+      "startSec": 39.818,
+      "endSec": 40.407
+    },
+    {
+      "text": "तक",
+      "startSec": 40.407,
+      "endSec": 40.575
+    },
+    {
+      "text": "कानूनी",
+      "startSec": 40.575,
+      "endSec": 41.08
+    },
+    {
+      "text": "लड़ाइयों",
+      "startSec": 41.08,
+      "endSec": 41.753
+    },
+    {
+      "text": "ने",
+      "startSec": 41.753,
+      "endSec": 41.921
+    },
+    {
+      "text": "एक",
+      "startSec": 41.921,
+      "endSec": 42.089
+    },
+    {
+      "text": "पूरे",
+      "startSec": 42.089,
+      "endSec": 42.426
+    },
+    {
+      "text": "एडटेक",
+      "startSec": 42.426,
+      "endSec": 42.847
+    },
+    {
+      "text": "साम्राज्य",
+      "startSec": 42.847,
+      "endSec": 43.604
+    },
+    {
+      "text": "को",
+      "startSec": 43.604,
+      "endSec": 43.772
+    },
+    {
+      "text": "हिला",
+      "startSec": 43.772,
+      "endSec": 44.109
+    },
+    {
+      "text": "कर",
+      "startSec": 44.109,
+      "endSec": 44.277
+    },
+    {
+      "text": "रख",
+      "startSec": 44.277,
+      "endSec": 44.445
+    },
+    {
+      "text": "दिया।",
+      "startSec": 44.445,
+      "endSec": 44.866
+    },
+    {
+      "text": "सबक",
+      "startSec": 44.866,
+      "endSec": 45.125
+    },
+    {
+      "text": "साफ",
+      "startSec": 45.125,
+      "endSec": 45.385
+    },
+    {
+      "text": "है:",
+      "startSec": 45.385,
+      "endSec": 45.644
+    },
+    {
+      "text": "बिना",
+      "startSec": 45.644,
+      "endSec": 45.99
+    },
+    {
+      "text": "यूनिट",
+      "startSec": 45.99,
+      "endSec": 46.423
+    },
+    {
+      "text": "इकोनॉमिक्स",
+      "startSec": 46.423,
+      "endSec": 47.287
+    },
+    {
+      "text": "और",
+      "startSec": 47.287,
+      "endSec": 47.46
+    },
+    {
+      "text": "मजबूत",
+      "startSec": 47.46,
+      "endSec": 47.893
+    },
+    {
+      "text": "गवर्नेंस",
+      "startSec": 47.893,
+      "endSec": 48.584
+    },
+    {
+      "text": "के,",
+      "startSec": 48.584,
+      "endSec": 48.844
+    },
+    {
+      "text": "तेज",
+      "startSec": 48.844,
+      "endSec": 49.103
+    },
+    {
+      "text": "स्केल",
+      "startSec": 49.103,
+      "endSec": 49.536
+    },
+    {
+      "text": "सिर्फ",
+      "startSec": 49.536,
+      "endSec": 49.968
+    },
+    {
+      "text": "एक",
+      "startSec": 49.968,
+      "endSec": 50.141
+    },
+    {
+      "text": "अस्थायी",
+      "startSec": 50.141,
+      "endSec": 50.746
+    },
+    {
+      "text": "बुलबुला",
+      "startSec": 50.746,
+      "endSec": 51.352
+    },
+    {
+      "text": "होता",
+      "startSec": 51.352,
+      "endSec": 51.698
+    },
+    {
+      "text": "है।",
+      "startSec": 51.698,
+      "endSec": 51.957
     }
   ]
 }

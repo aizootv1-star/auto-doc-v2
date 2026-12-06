@@ -74,6 +74,24 @@ export const EDITORIAL_ZONES: Record<ZoneMode, ZonePalette> = {
     cardShadow: '0 26px 56px rgba(3, 12, 28, 0.55)',
     isDark: true,
   },
+  noir: {
+    mode: 'noir',
+    bg: '#141619',
+    bgGradient:
+      'radial-gradient(circle at 50% 35%, rgba(220, 38, 38, 0.14), transparent 60%), radial-gradient(circle at 15% 85%, rgba(245, 158, 11, 0.08), transparent 50%)',
+    dotColor: 'rgba(148, 163, 184, 0.16)',
+    gridLineColor: 'rgba(148, 163, 184, 0.08)',
+    ink: '#F8FAFC',
+    mutedInk: '#94A3B8',
+    accent: '#EF4444',
+    accentSecondary: '#F59E0B',
+    danger: '#EF4444',
+    emerald: '#10B981',
+    cardBg: 'rgba(24, 27, 32, 0.94)',
+    cardBorder: 'rgba(239, 68, 68, 0.30)',
+    cardShadow: '0 28px 60px rgba(0, 0, 0, 0.65)',
+    isDark: true,
+  },
 };
 
 export function resolveBeatZone(zone?: ZoneMode, style?: BeatStyle): ZoneMode {
@@ -82,12 +100,26 @@ export function resolveBeatZone(zone?: ZoneMode, style?: BeatStyle): ZoneMode {
   }
   switch (style) {
     case '2d':
+    case 'spreadsheet':
+    case 'unitecon':
+    case 'isometric':
       return 'blueprint';
     case 'network':
     case '3d':
+    case 'geomap':
+    case 'terminal':
       return 'atlas';
+    case 'evidence':
+    case 'candlestick':
+    case 'archival':
+      return 'noir';
     case '2.5d':
     case 'quote':
+    case 'dossier':
+    case 'rivalry':
+    case 'newswall':
+    case 'chapter':
+    case 'timeline':
     default:
       return 'paper';
   }

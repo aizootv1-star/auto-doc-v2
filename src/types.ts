@@ -1,6 +1,24 @@
-export type BeatStyle = '2d' | '2.5d' | '3d' | 'network' | 'quote';
+export type BeatStyle =
+  | '2d'
+  | '2.5d'
+  | '3d'
+  | 'network'
+  | 'quote'
+  | 'dossier'
+  | 'candlestick'
+  | 'spreadsheet'
+  | 'evidence'
+  | 'geomap'
+  | 'terminal'
+  | 'isometric'
+  | 'rivalry'
+  | 'archival'
+  | 'newswall'
+  | 'chapter'
+  | 'timeline'
+  | 'unitecon';
 
-export type ZoneMode = 'paper' | 'blueprint' | 'atlas';
+export type ZoneMode = 'paper' | 'blueprint' | 'atlas' | 'noir';
 
 export interface WorldPos {
   x: number;
@@ -20,6 +38,7 @@ export interface ResolvedLogo {
 export interface ResolvedAssets {
   logos?: ResolvedLogo[];
   photo?: string;
+  video?: string;
   reaction?: string;
 }
 
@@ -75,10 +94,13 @@ export interface Beat {
   worldPos?: WorldPos;
   hero: string;
   narration: string;
+  displayText?: string;
+  sourceCitation?: string;
   sfx?: 'none' | 'whoosh' | 'paper' | 'tick' | 'riser';
   durationInFrames: number;
   entities?: string[];
   imageQuery?: string;
+  videoQuery?: string;
   reactionMood?: ReactionMood;
   resolvedAssets?: ResolvedAssets;
   data2d?: Beat2DData;
@@ -86,6 +108,7 @@ export interface Beat {
   data3d?: Beat3DScene;
   dataNetwork?: BeatNetworkData;
   dataQuote?: BeatQuote;
+  sceneData?: Record<string, any>;
 }
 
 export interface WordTimestamp {

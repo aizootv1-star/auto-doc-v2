@@ -1,6 +1,7 @@
-# CLAUDE.md — Autonomous 5-Agent Documentary Studio (`auto-doc-v2`)
-
-Follow [AGENTS.md](./AGENTS.md) and `.agents/agents/01_writer.md` through `05_critic_watchdog.md` strictly:
-- Zero questions when the user gives a topic: Agent 01 (`beats.json`) -> Agent 02 (`asset_fetcher.py`) -> Agent 03 (`audio_pipeline.py`) -> Agent 04 (Remotion visual engines) -> Agent 05 (`watchdog_check.js` + `ship_and_fetch.sh`).
-- NEVER use `useFrame()` or `Math.random()` inside `src/`.
-- NEVER commit `.env` or API keys (`pre-commit` hook + Watchdog Gate 1 enforce this).
+# CLAUDE.md — `auto-doc-v2` Studio Rules
+- Working Dir: `/data/user/0/ai.antigem/files/home/auto-doc-v2`
+- Format: Strictly 16:9 4K 60fps (ZERO 9:16 shorts).
+- Media: ZERO AI-generated images. Real photos, logos, charts, Paper Vox cutouts, and `<OffthreadVideo>` B-roll only.
+- Remotion: Strictly `useCurrentFrame()` + `spring()` / `interpolate()`. Zero `useFrame()` / GSAP.
+- Windowing: `InfiniteWorldCanvas` mounts `[prevBeat, currentBeat, nextBeat]`.
+- Security: `.env` (`chmod 600`), `.agents/` gitignored, `.git/hooks/pre-commit` + `watchdog_check.js` active.

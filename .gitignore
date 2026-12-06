@@ -26,5 +26,5 @@ tmp/
 .DS_Store
 Thumbs.db
 
-# Downloaded third-party skills (re-installable via npx skills add)
-.agents/skills/
+# Downloaded third-party skills & internal agent guides (never publish to public repo)
+.agents/

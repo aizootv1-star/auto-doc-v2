@@ -1,4 +1,4 @@
-name: 10x Parallel Matrix Cloud Render
+name: Auto-Scaling 4K 60fps Cloud Render
 
 on:
   push:
@@ -29,7 +29,13 @@ jobs:
             const fs = require("fs");
             const doc = JSON.parse(fs.readFileSync("beats.json", "utf8"));
             const total = Number(doc.totalFrames || 900);
-            const shards = Math.min(10, Math.max(1, Math.floor(total / 60)));
+            let shards = 4;
+            if (total > 36000) shards = 20;
+            else if (total > 18000) shards = 15;
+            else if (total > 5400) shards = 10;
+            else if (total >= 2400) shards = 5;
+            else shards = 4;
+            shards = Math.min(shards, Math.max(1, total));
             const base = Math.floor(total / shards);
             const rem = total % shards;
             const matrix = [];
@@ -40,7 +46,7 @@ jobs:
               matrix.push({ index: String(i).padStart(2, "0"), range: `${start}-${end}` });
               start = end + 1;
             }
-            console.log("Matrix:", JSON.stringify(matrix));
+            console.log(`Total frames: ${total} -> Auto-scaled to ${shards} Cloud PCs`);
             fs.appendFileSync(process.env.GITHUB_OUTPUT, `matrix=${JSON.stringify(matrix)}\n`);
           '
 
@@ -49,14 +55,12 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
-      max-parallel: 10
+      max-parallel: 20
       matrix:
         shard: ${{ fromJson(needs.setup.outputs.matrix) }}
     steps:
       - uses: actions/checkout@v4
-
       - uses: pnpm/action-setup@v4
-
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -76,16 +80,30 @@ jobs:
       - name: Ensure Remotion browser
         run: npx remotion browser ensure
 
-      - name: Render shard ${{ matrix.shard.index }} (${{ matrix.shard.range }})
+      - name: Install FFmpeg on shard
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+
+      - name: Render 1080p shard & upscale to 4K 60fps concat-locked shard
         run: |
           mkdir -p out
-          npx remotion render src/index.ts Main "out/chunk_${{ matrix.shard.index }}.mp4" \
+          npx remotion render src/index.ts Main "out/raw_${{ matrix.shard.index }}.mp4" \
             --frames="${{ matrix.shard.range }}" \
             --gl=swangle \
             --muted \
-            --concurrency=100% \
+            --concurrency=3 \
+            --offthreadvideo-cache-size-in-bytes=2147483648 \
             --crf=16 \
             --pixel-format=yuv420p
+
+          ffmpeg -y -i "out/raw_${{ matrix.shard.index }}.mp4" \
+            -vf "scale=3840:2160:flags=bicubic,unsharp=3:3:0.3" \
+            -r 60 -fps_mode cfr \
+            -c:v libx264 -preset veryfast -profile:v high -level:v 5.2 \
+            -crf 20 -maxrate 12M -bufsize 24M \
+            -g 60 -keyint_min 60 -sc_threshold 0 \
+            -video_track_timescale 90000 -pix_fmt yuv420p \
+            -an "out/chunk_${{ matrix.shard.index }}.mp4"
+          rm -f "out/raw_${{ matrix.shard.index }}.mp4"
 
       - uses: actions/upload-artifact@v4
         with:
@@ -97,9 +115,14 @@ jobs:
     needs: render-shards
     runs-on: ubuntu-latest
     steps:
+      - name: Free ~32GB SSD on Stitcher Runner
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android || true
+          df -h
+
       - uses: actions/checkout@v4
 
-      - name: Download all rendered shards
+      - name: Download all 4K shards
         uses: actions/download-artifact@v4
         with:
           pattern: chunk-*
@@ -109,36 +132,24 @@ jobs:
       - name: Install FFmpeg
         run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
 
-      - name: Stitch chunks, upscale to 4K 60fps, and mux master_audio.mp3
+      - name: Lossless Concat 4K 60fps Shards + Mux Audio
         run: |
           mkdir -p out
           ls -1 chunks/chunk_*.mp4 | sort | awk '{print "file \x27" $0 "\x27"}' > concat.txt
-          cat concat.txt
-          ffmpeg -y -f concat -safe 0 -i concat.txt -c copy out/video_1080p.mp4
-          ffmpeg -y -i out/video_1080p.mp4 -i public/master_audio.mp3 \
-            -threads 0 \
-            -vf "scale=3840:2160:flags=lanczos,unsharp=3:3:0.35" \
-            -c:v libx264 -preset fast -crf 18 -pix_fmt yuv420p \
-            -c:a aac -b:a 192k -movflags +faststart -shortest out/final_video.mp4
+          ffmpeg -y -f concat -safe 0 -i concat.txt -c:v copy out/video_4k.mp4
+          ffmpeg -y -i out/video_4k.mp4 -i public/master_audio.mp3 \
+            -c:v copy -c:a aac -b:a 192k -movflags +faststart -shortest out/final_video.mp4
           ls -lh out/final_video.mp4
-
-      - name: Upload final_video.mp4 artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: final-video
-          path: out/final_video.mp4
-          retention-days: 14
 
       - name: Publish GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           TAG="render-${{ github.run_number }}"
-          TITLE=$(node -e 'console.log(JSON.parse(require("fs").readFileSync("beats.json","utf8")).title || "Auto Doc Render")')
+          TITLE=$(node -e 'console.log(JSON.parse(require("fs").readFileSync("beats.json","utf8")).title || "Auto Doc 4K Render")')
           gh release create "$TAG" out/final_video.mp4 \
             --title "$TITLE ($TAG)" \
-            --notes "1080p 60fps Cloud Matrix Render | Run #${{ github.run_number }}"
-          echo "RELEASE_TAG=$TAG" >> "$GITHUB_ENV"
+            --notes "4K 60fps Cloud Matrix Render | Run #${{ github.run_number }}"
           gh release view "$TAG" --json url --jq .url
 
   cleanup:
@@ -152,22 +163,19 @@ jobs:
         run: |
           ARTIFACTS=$(gh api "repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/artifacts" --jq '.artifacts[] | select(.name | startswith("chunk-")) | .id')
           for id in $ARTIFACTS; do
-            echo "Deleting chunk artifact $id..."
             gh api -X DELETE "repos/${{ github.repository }}/actions/artifacts/$id" || true
           done
 
-      - name: Prune old releases and workflow runs (keep latest 3)
+      - name: Prune old releases and workflow runs (keep latest 2)
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          OLD_TAGS=$(gh release list --repo "${{ github.repository }}" --limit 50 --json tagName --jq '.[3:] | .[].tagName')
+          OLD_TAGS=$(gh release list --repo "${{ github.repository }}" --limit 50 --json tagName --jq '.[2:] | .[].tagName')
           for tag in $OLD_TAGS; do
-            echo "Deleting old release $tag..."
             gh release delete "$tag" --repo "${{ github.repository }}" --yes --cleanup-tag || true
           done
 
-          OLD_RUNS=$(gh api "repos/${{ github.repository }}/actions/runs?per_page=30" --jq '.workflow_runs[3:] | .[].id')
+          OLD_RUNS=$(gh api "repos/${{ github.repository }}/actions/runs?per_page=30" --jq '.workflow_runs[2:] | .[].id')
           for rid in $OLD_RUNS; do
-            echo "Deleting old workflow run $rid..."
             gh api -X DELETE "repos/${{ github.repository }}/actions/runs/$rid" || true
           done

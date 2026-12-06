@@ -1,142 +1,131 @@
 #!/usr/bin/env python3
 """
-100% Free 4-Source Web Research Engine for auto-doc-v2.
-Queries Wikipedia API, DuckDuckGo Instant Answer, Google News RSS, and Reddit public JSON
-to generate output/research_brief.json for Agent 01 (Writer).
+4-Source Pure-Python Live Web Research Engine (Termux-safe, zero C/Rust deps).
+Sources: Wikipedia API, Google News RSS, DuckDuckGo Instant Answer, Yahoo Finance Chart JSON.
+Outputs: output/research_brief.json
 """
 
+import argparse
 import json
 import sys
 import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, List
 
 ROOT = Path(__file__).resolve().parent.parent
-OUT_PATH = ROOT / "output" / "research_brief.json"
-USER_AGENT = "AutoDocV2-Researcher/1.0 (https://github.com/aizootv1-star/auto-doc-v2)"
+OUTPUT_PATH = ROOT / "output" / "research_brief.json"
+HEADERS = {"User-Agent": "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/124.0 Mobile Safari/537.36"}
 
 
-def http_get_text(url: str, timeout: int = 15) -> str:
-    req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
+def fetch_json(url: str, timeout: int = 12) -> Any:
+    req = urllib.request.Request(url, headers=HEADERS)
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
+        return json.loads(resp.read().decode("utf-8", errors="ignore"))
+
+
+def fetch_text(url: str, timeout: int = 12) -> str:
+    req = urllib.request.Request(url, headers=HEADERS)
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
+        return resp.read().decode("utf-8", errors="ignore")
+
+
+def search_wikipedia(topic: str) -> Dict[str, Any]:
     try:
-        with urllib.request.urlopen(req, timeout=timeout) as resp:
-            if resp.status == 200:
-                return resp.read().decode("utf-8", errors="replace")
-    except Exception:
-        pass
-    return ""
-
-
-def fetch_wikipedia(topic: str) -> Dict[str, Any]:
-    q = urllib.parse.quote(topic)
-    search_raw = http_get_text(
-        f"https://en.wikipedia.org/w/api.php?action=opensearch&search={q}&limit=3&format=json"
-    )
-    titles: List[str] = []
-    if search_raw:
-        try:
-            titles = json.loads(search_raw)[1]
-        except Exception:
-            pass
-    summaries = []
-    for t in titles[:2]:
-        s_raw = http_get_text(
-            f"https://en.wikipedia.org/api/rest_v1/page/summary/{urllib.parse.quote(t)}"
-        )
-        if s_raw:
-            try:
-                d = json.loads(s_raw)
-                summaries.append({
-                    "title": d.get("title", t),
-                    "extract": d.get("extract", ""),
-                    "url": d.get("content_urls", {}).get("desktop", {}).get("page", ""),
-                })
-            except Exception:
-                pass
-    return {"summaries": summaries}
-
-
-def fetch_duckduckgo(topic: str) -> Dict[str, Any]:
-    q = urllib.parse.quote(topic)
-    raw = http_get_text(f"https://api.duckduckgo.com/?q={q}&format=json&no_html=1")
-    if not raw:
-        return {}
-    try:
-        d = json.loads(raw)
-        related = [
-            r.get("Text", "")
-            for r in d.get("RelatedTopics", [])[:5]
-            if isinstance(r, dict) and r.get("Text")
-        ]
+        q = urllib.parse.quote(topic)
+        search_url = f"https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch={q}&format=json&srlimit=3"
+        data = fetch_json(search_url)
+        hits = data.get("query", {}).get("search", [])
+        if not hits:
+            return {}
+        title = hits[0]["title"]
+        summary_url = f"https://en.wikipedia.org/api/rest_v1/page/summary/{urllib.parse.quote(title)}"
+        summary = fetch_json(summary_url)
         return {
-            "abstract": d.get("AbstractText", ""),
-            "source": d.get("AbstractURL", ""),
-            "related": related,
+            "title": summary.get("title", title),
+            "description": summary.get("description", ""),
+            "extract": summary.get("extract", ""),
+            "url": summary.get("content_urls", {}).get("desktop", {}).get("page", ""),
         }
-    except Exception:
-        return {}
+    except Exception as e:
+        return {"error": str(e)}
 
 
-def fetch_google_news_rss(topic: str) -> List[Dict[str, str]]:
-    q = urllib.parse.quote(topic)
-    raw = http_get_text(f"https://news.google.com/rss/search?q={q}&hl=en-IN&gl=IN&ceid=IN:en")
+def search_google_news(topic: str) -> List[Dict[str, str]]:
     items: List[Dict[str, str]] = []
-    if not raw:
-        return items
     try:
-        root = ET.fromstring(raw)
-        for item in root.findall("./channel/item")[:6]:
-            title = item.findtext("title") or ""
-            pub = item.findtext("pubDate") or ""
-            link = item.findtext("link") or ""
-            if title:
-                items.append({"title": title, "pubDate": pub, "link": link})
+        q = urllib.parse.quote(topic)
+        rss_url = f"https://news.google.com/rss/search?q={q}&hl=en-IN&gl=IN&ceid=IN:en"
+        xml_txt = fetch_text(rss_url)
+        root = ET.fromstring(xml_txt)
+        for item in root.findall(".//item")[:8]:
+            items.append({
+                "title": (item.findtext("title") or "").strip(),
+                "pubDate": (item.findtext("pubDate") or "").strip(),
+                "link": (item.findtext("link") or "").strip(),
+            })
     except Exception:
         pass
     return items
 
 
-def fetch_reddit_questions(topic: str) -> List[Dict[str, Any]]:
-    q = urllib.parse.quote(topic)
-    raw = http_get_text(
-        f"https://www.reddit.com/search.json?q={q}&sort=top&t=year&limit=6"
-    )
-    posts: List[Dict[str, Any]] = []
-    if not raw:
-        return posts
+def search_ddg_instant(topic: str) -> Dict[str, Any]:
     try:
-        data = json.loads(raw)
-        for child in data.get("data", {}).get("children", []):
-            p = child.get("data", {})
-            if p.get("title"):
-                posts.append({
-                    "subreddit": p.get("subreddit", ""),
-                    "title": p.get("title", ""),
-                    "score": p.get("score", 0),
-                })
+        q = urllib.parse.quote(topic)
+        url = f"https://api.duckduckgo.com/?q={q}&format=json&no_html=1&skip_disambig=1"
+        data = fetch_json(url)
+        return {
+            "heading": data.get("Heading", ""),
+            "abstract": data.get("AbstractText", ""),
+            "source": data.get("AbstractSource", ""),
+            "related": [t.get("Text", "") for t in data.get("RelatedTopics", [])[:5] if isinstance(t, dict) and t.get("Text")],
+        }
     except Exception:
-        pass
-    return posts
+        return {}
+
+
+def fetch_yahoo_finance(ticker: str) -> Dict[str, Any]:
+    if not ticker:
+        return {}
+    try:
+        t = urllib.parse.quote(ticker)
+        url = f"https://query1.finance.yahoo.com/v8/finance/chart/{t}?range=5y&interval=3mo"
+        data = fetch_json(url)
+        result = data.get("chart", {}).get("result", [{}])[0]
+        meta = result.get("meta", {})
+        closes = result.get("indicators", {}).get("quote", [{}])[0].get("close", [])
+        clean_closes = [round(c, 2) for c in closes if isinstance(c, (int, float))]
+        return {
+            "symbol": meta.get("symbol", ticker),
+            "currency": meta.get("currency", ""),
+            "regularMarketPrice": meta.get("regularMarketPrice"),
+            "fiftyTwoWeekHigh": meta.get("fiftyTwoWeekHigh"),
+            "fiftyTwoWeekLow": meta.get("fiftyTwoWeekLow"),
+            "historySample": clean_closes[-12:],
+        }
+    except Exception as e:
+        return {"symbol": ticker, "error": str(e)}
 
 
 def main() -> None:
-    topic = " ".join(sys.argv[1:]).strip()
-    if not topic:
-        print("Usage: python3 scripts/web_research.py <topic>", file=sys.stderr)
-        sys.exit(1)
+    parser = argparse.ArgumentParser()
+    parser.add_argument("topic", nargs="?", default="Byju's Rise and Fall Indian EdTech")
+    parser.add_argument("--ticker", default="")
+    args = parser.parse_args()
 
-    OUT_PATH.parent.mkdir(parents=True, exist_ok=True)
+    OUTPUT_PATH.parent.mkdir(parents=True, exist_ok=True)
     brief = {
-        "topic": topic,
-        "wikipedia": fetch_wikipedia(topic),
-        "duckduckgo": fetch_duckduckgo(topic),
-        "googleNews": fetch_google_news_rss(topic),
-        "redditCuriosity": fetch_reddit_questions(topic),
+        "topic": args.topic,
+        "fetchedAt": datetime.now(timezone.utc).isoformat(),
+        "wikipedia": search_wikipedia(args.topic),
+        "duckduckgo": search_ddg_instant(args.topic),
+        "news": search_google_news(args.topic),
+        "finance": fetch_yahoo_finance(args.ticker) if args.ticker else {},
     }
-    OUT_PATH.write_text(json.dumps(brief, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-    print(f"[RESEARCH OK] Saved {OUT_PATH} (news={len(brief['googleNews'])}, reddit={len(brief['redditCuriosity'])})")
+    OUTPUT_PATH.write_text(json.dumps(brief, indent=2, ensure_ascii=False), encoding="utf-8")
+    print(f"[web_research] Saved research brief to {OUTPUT_PATH} ({len(brief.get('news', []))} news items)")
 
 
 if __name__ == "__main__":

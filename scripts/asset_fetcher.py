@@ -5,18 +5,24 @@ Downloads real company logos, Wikimedia Commons documentary photos, and generate
 expressive situation reaction SVGs locally into public/assets/ for staticFile().
 """
 
+import io
 import json
+import os
 import re
+import subprocess
 import urllib.parse
 import urllib.request
 from pathlib import Path
 from typing import Any, Dict, List, Optional
+
+from PIL import Image
 
 ROOT = Path(__file__).resolve().parent.parent
 BEATS_PATH = ROOT / "beats.json"
 ASSETS_DIR = ROOT / "public" / "assets"
 LOGOS_DIR = ASSETS_DIR / "logos"
 PHOTOS_DIR = ASSETS_DIR / "photos"
+VIDEOS_DIR = ASSETS_DIR / "videos"
 REACTIONS_DIR = ASSETS_DIR / "reactions"
 
 USER_AGENT = "AutoDocV2/1.0 (https://github.com/aizootv1-star/auto-doc-v2; contact@autodoc.local)"
@@ -266,17 +272,108 @@ def fetch_wikimedia_photo(beat_id: str, query: str) -> str:
             candidates.sort(key=lambda item: item[0], reverse=True)
             for _, mime, img_url in candidates:
                 img_bytes = http_get_bytes(img_url, timeout=25)
-                if img_bytes and len(img_bytes) > 8000:
-                    ext = "png" if mime == "image/png" else "jpg"
-                    out_file = PHOTOS_DIR / f"{safe_id}.{ext}"
-                    out_file.write_bytes(img_bytes)
-                    return f"assets/photos/{safe_id}.{ext}"
+                if img_bytes and len(img_bytes) > 8000 and _pil_quality_ok(img_bytes):
+                    out_file = PHOTOS_DIR / f"{safe_id}.webp"
+                    _save_webp_1920(img_bytes, out_file)
+                    return f"assets/photos/{safe_id}.webp"
+        except Exception:
+            pass
+
+    # Fallback 2: Openverse free CC photo API
+    ov_url = f"https://api.openverse.org/v1/images/?q={urllib.parse.quote(query)}&page_size=8"
+    ov_raw = http_get_bytes(ov_url, timeout=15)
+    if ov_raw:
+        try:
+            ov_data = json.loads(ov_raw.decode("utf-8"))
+            for item in ov_data.get("results", []):
+                title = (item.get("title") or "").lower()
+                if any(bad in title for bad in ("portrait", "painting", "sketch", "watermark", "logo")):
+                    continue
+                img_url = item.get("url")
+                if not img_url:
+                    continue
+                img_bytes = http_get_bytes(img_url, timeout=20)
+                if img_bytes and len(img_bytes) > 8000 and _pil_quality_ok(img_bytes):
+                    out_file = PHOTOS_DIR / f"{safe_id}.webp"
+                    _save_webp_1920(img_bytes, out_file)
+                    return f"assets/photos/{safe_id}.webp"
         except Exception:
             pass
 
     fallback_svg = PHOTOS_DIR / f"{safe_id}.svg"
     fallback_svg.write_text(make_fallback_photo_svg(query), encoding="utf-8")
     return f"assets/photos/{safe_id}.svg"
+
+
+def _pil_quality_ok(img_bytes: bytes) -> bool:
+    """Local PIL Smart Quality Gate: >= 800px wide, clean landscape/editorial aspect ratio."""
+    try:
+        with Image.open(io.BytesIO(img_bytes)) as im:
+            w, h = im.size
+            if w < 800 or h < 420:
+                return False
+            ratio = w / max(1, h)
+            return 0.75 <= ratio <= 2.6
+    except Exception:
+        return False
+
+
+def _save_webp_1920(img_bytes: bytes, out_path: Path) -> None:
+    with Image.open(io.BytesIO(img_bytes)) as im:
+        im = im.convert("RGB")
+        if im.width > 1920:
+            new_h = int(im.height * (1920 / im.width))
+            im = im.resize((1920, new_h), Image.Resampling.LANCZOS)
+        im.save(out_path, format="WEBP", quality=86, method=4)
+
+
+def fetch_archive_broll(beat_id: str, query: str, duration_sec: float = 5.0) -> Optional[str]:
+    """Fetch real CC/public-domain video B-roll from Archive.org and normalize to 1080p 30fps -g 15."""
+    safe_id = re.sub(r"[^a-z0-9_-]", "_", beat_id.lower())
+    out_mp4 = VIDEOS_DIR / f"{safe_id}.mp4"
+    q = urllib.parse.quote(f"({query}) AND mediatype:movies")
+    search_url = f"https://archive.org/advancedsearch.php?q={q}&fl[]=identifier&rows=5&output=json"
+    raw = http_get_bytes(search_url, timeout=15)
+    if not raw:
+        return None
+    try:
+        docs = json.loads(raw.decode("utf-8")).get("response", {}).get("docs", [])
+        for d in docs:
+            ident = d.get("identifier")
+            if not ident:
+                continue
+            meta_raw = http_get_bytes(f"https://archive.org/metadata/{ident}", timeout=15)
+            if not meta_raw:
+                continue
+            files = json.loads(meta_raw.decode("utf-8")).get("files", [])
+            mp4_file = next(
+                (f["name"] for f in files if f.get("name", "").lower().endswith(".mp4") and int(f.get("size", 0) or 0) < 40_000_000),
+                None,
+            )
+            if not mp4_file:
+                continue
+            dl_url = f"https://archive.org/download/{ident}/{urllib.parse.quote(mp4_file)}"
+            tmp_raw = VIDEOS_DIR / f"{safe_id}_raw.mp4"
+            vid_bytes = http_get_bytes(dl_url, timeout=35)
+            if not vid_bytes or len(vid_bytes) < 50_000:
+                continue
+            tmp_raw.write_bytes(vid_bytes)
+            subprocess.run(
+                [
+                    "ffmpeg", "-y", "-i", str(tmp_raw),
+                    "-t", f"{max(2.0, min(duration_sec, 8.0)):.2f}",
+                    "-vf", "scale=1920:1080:force_original_aspect_ratio=increase,crop=1920:1080",
+                    "-r", "30", "-an", "-c:v", "libx264", "-preset", "veryfast",
+                    "-crf", "23", "-g", "15", "-pix_fmt", "yuv420p", str(out_mp4),
+                ],
+                capture_output=True,
+                check=True,
+            )
+            tmp_raw.unlink(missing_ok=True)
+            return f"assets/videos/{safe_id}.mp4"
+    except Exception:
+        pass
+    return None
 
 
 def ensure_reaction_svg(mood: str) -> str:
@@ -346,9 +443,11 @@ def ensure_reaction_svg(mood: str) -> str:
 def main() -> None:
     LOGOS_DIR.mkdir(parents=True, exist_ok=True)
     PHOTOS_DIR.mkdir(parents=True, exist_ok=True)
+    VIDEOS_DIR.mkdir(parents=True, exist_ok=True)
     REACTIONS_DIR.mkdir(parents=True, exist_ok=True)
 
     doc: Dict[str, Any] = json.loads(BEATS_PATH.read_text(encoding="utf-8"))
+    fps = int(doc.get("fps", 60))
     for beat in doc.get("beats", []):
         resolved: Dict[str, Any] = {}
         entities: List[str] = beat.get("entities", [])
@@ -359,6 +458,12 @@ def main() -> None:
         image_query = beat.get("imageQuery")
         if image_query:
             resolved["photo"] = fetch_wikimedia_photo(beat["id"], image_query)
+        video_query = beat.get("videoQuery")
+        if video_query:
+            dur_sec = max(3.0, float(beat.get("durationInFrames", 240)) / fps)
+            vid_rel = fetch_archive_broll(beat["id"], video_query, dur_sec)
+            if vid_rel:
+                resolved["video"] = vid_rel
         reaction_mood = beat.get("reactionMood")
         if reaction_mood:
             resolved["reaction"] = ensure_reaction_svg(reaction_mood)

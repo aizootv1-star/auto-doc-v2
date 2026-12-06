@@ -6,6 +6,19 @@ import { Hero25DVox } from './engine/Hero25DVox';
 import { Hero3DScene } from './engine/Hero3DScene';
 import { HeroNetworkMap } from './engine/HeroNetworkMap';
 import { HeroKineticQuote } from './engine/HeroKineticQuote';
+import { HeroDossierCard } from './engine/HeroDossierCard';
+import { HeroCandlestickWipe } from './engine/HeroCandlestickWipe';
+import { HeroForensicSheet } from './engine/HeroForensicSheet';
+import { HeroEvidenceBoard } from './engine/HeroEvidenceBoard';
+import { HeroGeoMap } from './engine/HeroGeoMap';
+import { HeroTerminalUI } from './engine/HeroTerminalUI';
+import { HeroIsometricCutaway } from './engine/HeroIsometricCutaway';
+import { HeroSplitRivalry } from './engine/HeroSplitRivalry';
+import { HeroArchivalVideo } from './engine/HeroArchivalVideo';
+import { HeroNewsWall } from './engine/HeroNewsWall';
+import { HeroChapterCard } from './engine/HeroChapterCard';
+import { HeroTimelineScroll } from './engine/HeroTimelineScroll';
+import { HeroUnitEconomics } from './engine/HeroUnitEconomics';
 import { InfiniteWorldCanvas } from './engine/InfiniteWorldCanvas';
 import { GlobalAtmosphere } from './engine/GlobalAtmosphere';
 import { SubtitleOverlay } from './engine/SubtitleOverlay';
@@ -20,13 +33,7 @@ const renderBeatScene = (beat: Beat): React.ReactNode => {
           zone={beat.zone}
           assets={beat.resolvedAssets}
           reactionMood={beat.reactionMood}
-          data={
-            beat.data2d ?? {
-              variant: 'counter',
-              label: beat.hero,
-              value: 100,
-            }
-          }
+          data={beat.data2d ?? { variant: 'counter', label: beat.hero, value: 100 }}
         />
       );
     case '2.5d':
@@ -36,11 +43,7 @@ const renderBeatScene = (beat: Beat): React.ReactNode => {
           zone={beat.zone}
           assets={beat.resolvedAssets}
           reactionMood={beat.reactionMood}
-          data={
-            beat.data25d ?? {
-              headline: beat.hero,
-            }
-          }
+          data={beat.data25d ?? { headline: beat.hero }}
         />
       );
     case 'network':
@@ -50,11 +53,7 @@ const renderBeatScene = (beat: Beat): React.ReactNode => {
           zone={beat.zone}
           assets={beat.resolvedAssets}
           reactionMood={beat.reactionMood}
-          data={
-            beat.dataNetwork ?? {
-              title: beat.hero,
-            }
-          }
+          data={beat.dataNetwork ?? { title: beat.hero }}
         />
       );
     case '3d':
@@ -64,12 +63,7 @@ const renderBeatScene = (beat: Beat): React.ReactNode => {
           zone={beat.zone}
           assets={beat.resolvedAssets}
           reactionMood={beat.reactionMood}
-          data={
-            beat.data3d ?? {
-              variant: 'globe',
-              title: beat.hero,
-            }
-          }
+          data={beat.data3d ?? { variant: 'globe', title: beat.hero }}
         />
       );
     case 'quote':
@@ -77,11 +71,121 @@ const renderBeatScene = (beat: Beat): React.ReactNode => {
         <HeroKineticQuote
           heroTitle={beat.hero}
           zone={beat.zone}
-          data={
-            beat.dataQuote ?? {
-              quote: beat.narration,
-            }
-          }
+          data={beat.dataQuote ?? { quote: beat.narration }}
+        />
+      );
+    case 'dossier':
+      return (
+        <HeroDossierCard
+          heroTitle={beat.hero}
+          zone={beat.zone}
+          assets={beat.resolvedAssets}
+          sourceCitation={beat.sourceCitation}
+          data={beat.sceneData}
+        />
+      );
+    case 'candlestick':
+      return (
+        <HeroCandlestickWipe
+          heroTitle={beat.hero}
+          zone={beat.zone}
+          sourceCitation={beat.sourceCitation}
+          data={beat.sceneData}
+        />
+      );
+    case 'spreadsheet':
+      return (
+        <HeroForensicSheet
+          heroTitle={beat.hero}
+          zone={beat.zone}
+          sourceCitation={beat.sourceCitation}
+          data={beat.sceneData}
+        />
+      );
+    case 'evidence':
+      return (
+        <HeroEvidenceBoard
+          heroTitle={beat.hero}
+          zone={beat.zone}
+          assets={beat.resolvedAssets}
+          sourceCitation={beat.sourceCitation}
+          data={beat.sceneData}
+        />
+      );
+    case 'geomap':
+      return (
+        <HeroGeoMap
+          heroTitle={beat.hero}
+          zone={beat.zone}
+          sourceCitation={beat.sourceCitation}
+          data={beat.sceneData}
+        />
+      );
+    case 'terminal':
+      return (
+        <HeroTerminalUI
+          heroTitle={beat.hero}
+          zone={beat.zone}
+          sourceCitation={beat.sourceCitation}
+          data={beat.sceneData}
+        />
+      );
+    case 'isometric':
+      return (
+        <HeroIsometricCutaway
+          heroTitle={beat.hero}
+          zone={beat.zone}
+          sourceCitation={beat.sourceCitation}
+          data={beat.sceneData}
+        />
+      );
+    case 'rivalry':
+      return (
+        <HeroSplitRivalry
+          heroTitle={beat.hero}
+          zone={beat.zone}
+          assets={beat.resolvedAssets}
+          sourceCitation={beat.sourceCitation}
+          data={beat.sceneData}
+        />
+      );
+    case 'archival':
+      return (
+        <HeroArchivalVideo
+          heroTitle={beat.hero}
+          zone={beat.zone}
+          assets={beat.resolvedAssets}
+          sourceCitation={beat.sourceCitation}
+          data={beat.sceneData}
+        />
+      );
+    case 'newswall':
+      return (
+        <HeroNewsWall
+          heroTitle={beat.hero}
+          zone={beat.zone}
+          sourceCitation={beat.sourceCitation}
+          data={beat.sceneData}
+        />
+      );
+    case 'chapter':
+      return <HeroChapterCard heroTitle={beat.hero} zone={beat.zone} data={beat.sceneData} />;
+    case 'timeline':
+      return (
+        <HeroTimelineScroll
+          heroTitle={beat.hero}
+          zone={beat.zone}
+          sourceCitation={beat.sourceCitation}
+          data={beat.sceneData}
+        />
+      );
+    case 'unitecon':
+      return (
+        <HeroUnitEconomics
+          heroTitle={beat.hero}
+          zone={beat.zone}
+          sourceCitation={beat.sourceCitation}
+          data={beat.sceneData}
         />
       );
   }

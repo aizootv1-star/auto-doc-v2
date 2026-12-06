@@ -196,6 +196,19 @@ export const InfiniteWorldCanvas: React.FC<InfiniteWorldCanvasProps> = ({
     };
   }, [timeline]);
 
+  const activeIndex = useMemo(() => {
+    const idx = timeline.findIndex((item) => frame >= item.start && frame < item.end);
+    return idx === -1 ? Math.max(0, timeline.length - 1) : idx;
+  }, [frame, timeline]);
+
+  const windowedTimeline = useMemo(
+    () =>
+      timeline.filter(
+        (item) => item.idx >= activeIndex - 1 && item.idx <= activeIndex + 1
+      ),
+    [timeline, activeIndex]
+  );
+
   return (
     <AbsoluteFill
       style={{
@@ -214,8 +227,8 @@ export const InfiniteWorldCanvas: React.FC<InfiniteWorldCanvasProps> = ({
           transform: `translate3d(960px, 540px, 0) scale(${camera.zoom}) rotateX(${camera.tiltX}deg) rotateY(${camera.tiltY}deg) translate3d(${-camera.x}px, ${-camera.y}px, 0)`,
         }}
       >
-        {/* Persistent Zone Surfaces on the Infinite Canvas */}
-        {timeline.map(({ beat, pos, zoneMode }) => {
+        {/* Windowed Zone Surfaces on the Infinite Canvas ([prev, curr, next]) */}
+        {windowedTimeline.map(({ beat, pos, zoneMode }) => {
           const palette = EDITORIAL_ZONES[zoneMode];
           return (
             <div
@@ -278,8 +291,8 @@ export const InfiniteWorldCanvas: React.FC<InfiniteWorldCanvasProps> = ({
           })}
         </svg>
 
-        {/* Beat Content Zones (each keeps local frame=0 at its narration start) */}
-        {timeline.map(({ beat, start, dur, pos }) => (
+        {/* Windowed Beat Content Zones ([prev, curr, next] for 15-min zero-OOM) */}
+        {windowedTimeline.map(({ beat, start, dur, pos }) => (
           <Sequence
             key={beat.id}
             from={start}

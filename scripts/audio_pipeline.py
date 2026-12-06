@@ -235,7 +235,13 @@ async def main() -> None:
     fps = int(doc.get("fps", 60))
     transition_frames = int(doc.get("transitionFrames", 0))
 
-    gemini_key = os.environ.get("GEMINI_API_KEY", "").strip()
+    raw_keys = os.environ.get("GEMINI_API_KEYS", "").strip()
+    key_pool = [k.strip() for k in raw_keys.split(",") if k.strip()]
+    single_key = os.environ.get("GEMINI_API_KEY", "").strip()
+    if single_key and single_key not in key_pool:
+        key_pool.insert(0, single_key)
+    sticky_key_idx = 0
+
     gemini_voice = os.environ.get("GEMINI_TTS_VOICE", "Achird").strip() or "Achird"
     edge_voice = os.environ.get("EDGE_TTS_VOICE", "hi-IN-MadhurNeural").strip() or "hi-IN-MadhurNeural"
     edge_rate = os.environ.get("EDGE_TTS_RATE", "+3%").strip() or "+3%"
@@ -252,8 +258,14 @@ async def main() -> None:
 
         used_gemini = False
         words: List[Dict[str, Any]] = []
-        if gemini_key:
-            used_gemini = generate_gemini_tts_chunk(clean_text, chunk_mp3, gemini_key, gemini_voice)
+        while sticky_key_idx < len(key_pool):
+            used_gemini = generate_gemini_tts_chunk(clean_text, chunk_mp3, key_pool[sticky_key_idx], gemini_voice)
+            if used_gemini:
+                break
+            sticky_key_idx += 1
+            if sticky_key_idx < len(key_pool):
+                import time
+                time.sleep(0.5)
 
         if not used_gemini:
             words = await generate_edge_tts_chunk(clean_text, chunk_mp3, edge_voice, edge_rate)

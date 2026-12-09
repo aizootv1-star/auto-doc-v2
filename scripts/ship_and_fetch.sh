@@ -70,9 +70,12 @@ ffmpeg -y -i "$OUT_FILE" -vf "fps=1/$STEP,scale=1280:-1" -vframes 8 "$REVIEW_DIR
 ls -la "$REVIEW_DIR"
 
 rm -rf "$ROOT_DIR/out"
+mkdir -p "$ROOT_DIR/output"
+cp -f "$OUT_FILE" "$ROOT_DIR/output/latest_final.mp4"
 
 echo ""
 echo "=== RENDER DELIVERED ==="
 echo "Saved MP4: $OUT_FILE"
+echo "Chat Video: $ROOT_DIR/output/latest_final.mp4"
 echo "Review Frames: $REVIEW_DIR"
 echo "Direct URL: $DIRECT_URL"

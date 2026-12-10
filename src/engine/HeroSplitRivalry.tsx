@@ -1,8 +1,25 @@
 import React from 'react';
 import { Img, interpolate, spring, staticFile, useCurrentFrame, useVideoConfig } from 'remotion';
 import { EDITORIAL_FONTS, EDITORIAL_ZONES, resolveBeatZone } from '../theme/editorialTheme';
-import type { ResolvedAssets, ZoneMode } from '../types';
+import type { ResolvedAssets, ResolvedLogo, ZoneMode } from '../types';
 import { SceneShell, useTactileFrame, useWordReveal } from './SceneShell';
+
+function resolveSideLogo(
+  logos: ResolvedLogo[] | undefined,
+  sideName: string,
+  explicitSlug: string | undefined,
+  fallbackIdx: number
+): string | undefined {
+  if (!logos || logos.length === 0) return undefined;
+  if (explicitSlug) {
+    const exact = logos.find((l) => l.slug.toLowerCase() === explicitSlug.toLowerCase());
+    if (exact) return exact.path;
+  }
+  const sideLower = sideName.toLowerCase();
+  const matched = logos.find((l) => sideLower.includes(l.slug.toLowerCase()));
+  if (matched) return matched.path;
+  return logos[fallbackIdx]?.path;
+}
 
 export const HeroSplitRivalry: React.FC<{
   heroTitle: string;
@@ -12,8 +29,10 @@ export const HeroSplitRivalry: React.FC<{
   data?: {
     leftName?: string;
     leftStat?: string;
+    leftLogoSlug?: string;
     rightName?: string;
     rightStat?: string;
+    rightLogoSlug?: string;
   };
 }> = ({ heroTitle, zone, assets, sourceCitation, data }) => {
   const frame = useCurrentFrame();
@@ -30,8 +49,8 @@ export const HeroSplitRivalry: React.FC<{
   const rightRev = useWordReveal(rightStat, 0.85);
   const vsPop = spring({ frame: Math.max(0, frame - 12), fps, config: { damping: 10, stiffness: 180 } });
 
-  const leftLogo = assets?.logos?.[0]?.path;
-  const rightLogo = assets?.logos?.[1]?.path;
+  const leftLogo = resolveSideLogo(assets?.logos, leftName, data?.leftLogoSlug, 0);
+  const rightLogo = resolveSideLogo(assets?.logos, rightName, data?.rightLogoSlug, 1);
   const centerCutout = assets?.cutout ?? assets?.photo;
 
   return (

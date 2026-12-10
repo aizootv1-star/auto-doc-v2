@@ -16,8 +16,6 @@ interface InfiniteWorldCanvasProps {
   renderBeat: (beat: Beat) => React.ReactNode;
 }
 
-const DEFAULT_PAN_HALF = 11; // 22 frames (~0.36s) smooth whip-pan between scenes
-
 function getBeatWorldPos(beat: Beat, index: number): Required<WorldPos> {
   if (beat.worldPos) {
     return {
@@ -45,18 +43,22 @@ export const InfiniteWorldCanvas: React.FC<InfiniteWorldCanvasProps> = ({
     [doc.wordTimestamps, doc.captions]
   );
 
+  const overlapFrames = Math.max(0, doc.transitionFrames ?? 12);
+
   const timeline = useMemo(() => {
     let cursor = 0;
     return doc.beats.map((beat, idx) => {
       const start = cursor;
       const dur = Math.max(1, beat.durationInFrames);
       const end = start + dur;
-      cursor = end;
+      const stepOverlap =
+        idx < doc.beats.length - 1 ? Math.min(overlapFrames, Math.max(0, dur - 1)) : 0;
+      cursor = end - stepOverlap;
       const pos = getBeatWorldPos(beat, idx);
       const zoneMode = resolveBeatZone(beat.zone, beat.style);
-      return { beat, idx, start, end, dur, pos, zoneMode };
+      return { beat, idx, start, end, dur, stepOverlap, pos, zoneMode };
     });
-  }, [doc.beats]);
+  }, [doc.beats, overlapFrames]);
 
   const camera = useMemo(() => {
     if (timeline.length === 0) {
@@ -89,8 +91,11 @@ export const InfiniteWorldCanvas: React.FC<InfiniteWorldCanvasProps> = ({
     const curr = timeline[segIdx];
     const prev = segIdx > 0 ? timeline[segIdx - 1] : curr;
     const next = segIdx < timeline.length - 1 ? timeline[segIdx + 1] : curr;
-    const panInEnd = curr.start + Math.min(DEFAULT_PAN_HALF, Math.floor(curr.dur * 0.25));
-    const panOutStart = curr.end - Math.min(DEFAULT_PAN_HALF, Math.floor(curr.dur * 0.25));
+    const panOutStart =
+      segIdx < timeline.length - 1 && curr.stepOverlap > 0
+        ? curr.end - curr.stepOverlap
+        : curr.end;
+    const soloStart = segIdx > 0 ? curr.start + prev.stepOverlap : curr.start;
     const ease = Easing.inOut(Easing.cubic);
 
     let x = curr.pos.x;
@@ -99,33 +104,23 @@ export const InfiniteWorldCanvas: React.FC<InfiniteWorldCanvasProps> = ({
     let tiltX = curr.pos.tiltX;
     let tiltY = curr.pos.tiltY;
 
-    if (segIdx > 0 && frame < panInEnd) {
-      const t = interpolate(frame, [curr.start - DEFAULT_PAN_HALF, panInEnd], [0, 1], {
-        easing: ease,
-        extrapolateLeft: 'clamp',
-        extrapolateRight: 'clamp',
-      });
-      x = prev.pos.x + (curr.pos.x - prev.pos.x) * t;
-      y = prev.pos.y + (curr.pos.y - prev.pos.y) * t;
-      zoom = (prev.pos.zoom + (curr.pos.zoom - prev.pos.zoom) * t) * (1 - 0.04 * Math.sin(Math.PI * t));
-      tiltX = prev.pos.tiltX + (curr.pos.tiltX - prev.pos.tiltX) * t;
-      tiltY = prev.pos.tiltY + (curr.pos.tiltY - prev.pos.tiltY) * t;
-    } else if (segIdx < timeline.length - 1 && frame > panOutStart) {
-      const t = interpolate(frame, [panOutStart, curr.end + DEFAULT_PAN_HALF], [0, 1], {
+    if (segIdx < timeline.length - 1 && curr.stepOverlap > 0 && frame >= panOutStart) {
+      const t = interpolate(frame, [panOutStart, curr.end], [0, 1], {
         easing: ease,
         extrapolateLeft: 'clamp',
         extrapolateRight: 'clamp',
       });
       x = curr.pos.x + (next.pos.x - curr.pos.x) * t;
       y = curr.pos.y + (next.pos.y - curr.pos.y) * t;
-      zoom = (curr.pos.zoom + (next.pos.zoom - curr.pos.zoom) * t) * (1 - 0.04 * Math.sin(Math.PI * t));
+      zoom = curr.pos.zoom + (next.pos.zoom - curr.pos.zoom) * t;
       tiltX = curr.pos.tiltX + (next.pos.tiltX - curr.pos.tiltX) * t;
       tiltY = curr.pos.tiltY + (next.pos.tiltY - curr.pos.tiltY) * t;
     } else {
-      const localPush = interpolate(frame, [curr.start, curr.end], [1.0, 1.03], {
+      const settleT = interpolate(frame, [soloStart, Math.max(soloStart + 1, panOutStart)], [0, 1], {
         extrapolateLeft: 'clamp',
         extrapolateRight: 'clamp',
       });
+      const localPush = 1.0 + 0.025 * Math.sin(Math.PI * settleT);
       zoom = curr.pos.zoom * localPush;
     }
 
@@ -147,9 +142,11 @@ export const InfiniteWorldCanvas: React.FC<InfiniteWorldCanvasProps> = ({
   const windowedTimeline = useMemo(
     () =>
       timeline.filter(
-        (item) => item.idx >= activeIndex - 1 && item.idx <= activeIndex + 1
+        (item) =>
+          (frame >= item.start - 1 && frame <= item.end) ||
+          (item.idx >= activeIndex - 1 && item.idx <= activeIndex + 1)
       ),
-    [timeline, activeIndex]
+    [timeline, activeIndex, frame]
   );
 
   return (

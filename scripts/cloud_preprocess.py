@@ -49,6 +49,10 @@ SRT_PATH = OUT_DIR / "subtitles.srt"
 CREDITS_PATH = OUT_DIR / "CREDITS.md"
 
 USER_AGENT = "AutoDocV6/1.0 (https://github.com/aizootv1-star/auto-doc-v2)"
+BROWSER_USER_AGENT = (
+    "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 "
+    "(KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36"
+)
 
 
 def load_dotenv(env_path: Path) -> None:
@@ -79,7 +83,7 @@ def run_cmd(cmd: List[str]) -> str:
         return res.stdout.strip()
     except subprocess.CalledProcessError as exc:
         if exc.stderr:
-            print(f"[cmd-err] {' '.join(cmd[:4])}: {exc.stderr.strip()[:500]}", file=sys.stderr)
+            print(f"[cmd-err] {' '.join(cmd[:4])}: {exc.stderr.strip()[-500:]}", file=sys.stderr)
         raise
 
 
@@ -119,6 +123,16 @@ BRAND_META: Dict[str, Tuple[str, str]] = {
 }
 
 
+CUSTOM_BRAND_SVGS: Dict[str, str] = {
+    "upi": (
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">\n'
+        '  <polygon points="18,12 40,32 18,52 26,32" fill="#097939"/>\n'
+        '  <polygon points="30,12 52,32 30,52 38,32" fill="#FF7F00"/>\n'
+        '</svg>\n'
+    ),
+}
+
+
 def sanitize_svg_xml(svg_txt: str) -> str:
     return re.sub(r"&(?!amp;|lt;|gt;|quot;|apos;|#\d+;|#x[0-9a-fA-F]+;)", "&amp;", svg_txt)
 
@@ -127,6 +141,9 @@ def fetch_entity_logo_svg(slug: str) -> str:
     safe_slug = re.sub(r"[^a-z0-9_-]", "", slug.lower()) or "brand"
     LOGOS_DIR.mkdir(parents=True, exist_ok=True)
     out_svg = LOGOS_DIR / f"{safe_slug}.svg"
+    if safe_slug in CUSTOM_BRAND_SVGS:
+        out_svg.write_text(CUSTOM_BRAND_SVGS[safe_slug], encoding="utf-8")
+        return f"assets/logos/{safe_slug}.svg"
     if out_svg.exists() and out_svg.stat().st_size > 80:
         cleaned = sanitize_svg_xml(out_svg.read_text(encoding="utf-8", errors="ignore"))
         if "<svg" in cleaned.lower():
@@ -181,7 +198,7 @@ def generate_gemini_tts_chunk(text: str, out_mp3: Path, api_key: str, voice: str
         method="POST",
     )
     try:
-        with urllib.request.urlopen(req, timeout=45) as resp:
+        with urllib.request.urlopen(req, timeout=25) as resp:
             body = json.loads(resp.read().decode("utf-8"))
         part = body["candidates"][0]["content"]["parts"][0]["inlineData"]
         pcm_bytes = base64.b64decode(part["data"])
@@ -203,6 +220,9 @@ def generate_gemini_tts_chunk(text: str, out_mp3: Path, api_key: str, voice: str
         ])
         tmp_wav.unlink(missing_ok=True)
         return out_mp3.exists() and out_mp3.stat().st_size > 1500
+    except urllib.error.HTTPError as exc:
+        print(f"[TTS] Gemini chunk warning: HTTPError {exc.code}", file=sys.stderr)
+        return False
     except Exception as exc:
         print(f"[TTS] Gemini chunk warning: {type(exc).__name__}", file=sys.stderr)
         return False
@@ -389,25 +409,100 @@ def write_srt(words: List[Dict[str, Any]], out_srt: Path, chunk_size: int = 6) -
 # 3. Pixabay 1080p B-Roll + Real Photo Fetch + rembg Torn-Paper Cutouts
 # ---------------------------------------------------------------------------
 
-def http_get_json(url: str) -> Optional[dict]:
-    req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
+def build_query_variants(query: str) -> List[str]:
+    """Generate full -> 3-word -> 2-word fallback queries so stock APIs always return hits."""
+    clean = re.sub(r"[^\w\s-]", " ", query or "").strip()
+    words = [w for w in clean.split() if w]
+    if not words:
+        return []
+    stop = {"in", "on", "of", "with", "and", "the", "a", "an", "for", "to", "from", "closeup", "scanning"}
+    core = [w for w in words if w.lower() not in stop] or words
+    variants: List[str] = [" ".join(words)]
+    if len(core) > 3:
+        variants.append(" ".join(core[:3]))
+    if len(core) > 2:
+        variants.append(" ".join(core[:2]))
+    if len(core) >= 2 and " ".join(core[-2:]) not in variants:
+        variants.append(" ".join(core[-2:]))
+    out: List[str] = []
+    for v in variants:
+        if v and v not in out:
+            out.append(v)
+    return out
+
+
+def http_get_json(url: str, referer: Optional[str] = None, user_agent: str = BROWSER_USER_AGENT) -> Optional[dict]:
+    headers = {"User-Agent": user_agent, "Accept": "application/json,text/plain,*/*"}
+    if referer:
+        headers["Referer"] = referer
+    req = urllib.request.Request(url, headers=headers)
     try:
         with urllib.request.urlopen(req, timeout=20) as resp:
             return json.loads(resp.read().decode("utf-8"))
-    except Exception:
+    except Exception as exc:
+        print(f"[http-json] {url.split('?')[0]} warning: {exc}", file=sys.stderr)
         return None
 
 
-def download_file(url: str, dest: Path, min_bytes: int = 2000) -> bool:
+def _valid_payload_for_kind(data: bytes, content_type: str, expected_kind: Optional[str]) -> bool:
+    ct = (content_type or "").lower()
+    if "text/html" in ct or "application/json" in ct or "text/plain" in ct:
+        return False
+    head = data[:64]
+    if head.lstrip().startswith((b"<!DOCTYPE", b"<html", b"<HTML", b"{")):
+        return False
+    if expected_kind == "video":
+        if ct and not (ct.startswith("video/") or "octet-stream" in ct):
+            return False
+        return (b"ftyp" in head) or head.startswith(b"\x1a\x45\xdf\xa3") or head.startswith(b"RIFF")
+    if expected_kind == "image":
+        if "svg" in ct:
+            return False
+        if ct and not (ct.startswith("image/") or "octet-stream" in ct):
+            return False
+        return True
+    return True
+
+
+def download_file(
+    url: str,
+    dest: Path,
+    min_bytes: int = 2000,
+    referer: Optional[str] = None,
+    expected_kind: Optional[str] = None,
+    user_agent: str = BROWSER_USER_AGENT,
+) -> bool:
     dest.parent.mkdir(parents=True, exist_ok=True)
-    req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
+    headers = {"User-Agent": user_agent, "Accept": "*/*"}
+    if referer:
+        headers["Referer"] = referer
+    req = urllib.request.Request(url, headers=headers)
     try:
         with urllib.request.urlopen(req, timeout=45) as resp:
+            ct = resp.headers.get("Content-Type", "")
             data = resp.read()
         if len(data) < min_bytes:
             return False
+        if not _valid_payload_for_kind(data, ct, expected_kind):
+            print(f"[dl-reject] {url.split('?')[0]} invalid CT={ct!r} bytes={len(data)}", file=sys.stderr)
+            return False
         dest.write_bytes(data)
         return True
+    except Exception as exc:
+        print(f"[dl-err] {url.split('?')[0]}: {exc}", file=sys.stderr)
+        return False
+
+
+def _save_webp_from_file(src_path: Path, out_webp: Path) -> bool:
+    try:
+        with Image.open(src_path) as im:
+            if min(im.size) < 400:
+                return False
+            im = im.convert("RGB")
+            im.thumbnail((1400, 1400), Image.Resampling.LANCZOS)
+            out_webp.parent.mkdir(parents=True, exist_ok=True)
+            im.save(out_webp, format="WEBP", quality=90)
+        return out_webp.exists() and out_webp.stat().st_size > 2000
     except Exception:
         return False
 
@@ -415,104 +510,148 @@ def download_file(url: str, dest: Path, min_bytes: int = 2000) -> bool:
 def fetch_pixabay_1080p_broll(query: str, out_mp4: Path, pixabay_keys: List[str]) -> Optional[Dict[str, str]]:
     if not pixabay_keys or not query:
         return None
-    q = urllib.parse.quote_plus(query)
-    for key in pixabay_keys:
-        url = f"https://pixabay.com/api/videos/?key={urllib.parse.quote(key)}&q={q}&per_page=6&safesearch=true"
-        data = http_get_json(url)
-        if not data or not data.get("hits"):
-            continue
-        for hit in data["hits"]:
-            videos = hit.get("videos") or {}
-            # Prefer full 1920x1080 large stream, fallback to medium
-            cand = videos.get("large") or videos.get("medium") or {}
-            vurl = cand.get("url")
-            if not vurl:
+    for q_var in build_query_variants(query):
+        q = urllib.parse.quote_plus(q_var)
+        for key in pixabay_keys:
+            url = f"https://pixabay.com/api/videos/?key={urllib.parse.quote(key)}&q={q}&per_page=8&safesearch=true"
+            data = http_get_json(url, referer="https://pixabay.com/")
+            if not data or not data.get("hits"):
                 continue
-            raw_dl = TMP_DIR / f"{out_mp4.stem}_raw.mp4"
-            if download_file(vurl, raw_dl, min_bytes=50_000):
-                try:
-                    run_cmd([
-                        "ffmpeg", "-y", "-i", str(raw_dl),
-                        "-t", "10",
-                        "-vf", "scale=1920:1080:force_original_aspect_ratio=increase,crop=1920:1080",
-                        "-r", "30", "-c:v", "libx264", "-crf", "17", "-g", "15",
-                        "-pix_fmt", "yuv420p", "-an", "-movflags", "+faststart", str(out_mp4),
-                    ])
-                    raw_dl.unlink(missing_ok=True)
-                    return {
-                        "source": "Pixabay Video",
-                        "author": str(hit.get("user") or "Pixabay Creator"),
-                        "url": str(hit.get("pageURL") or "https://pixabay.com/"),
-                        "license": "Pixabay Content License (Free for commercial use, no attribution required)",
-                    }
-                except Exception:
-                    raw_dl.unlink(missing_ok=True)
+            for hit in data["hits"]:
+                videos = hit.get("videos") or {}
+                candidates = []
+                for tier in ("medium", "large", "small"):
+                    cand = videos.get(tier) or {}
+                    vurl = cand.get("url")
+                    if vurl:
+                        w = int(cand.get("width") or 0)
+                        candidates.append((0 if w >= 1280 else 1, -w, vurl))
+                candidates.sort()
+                for _, _, vurl in candidates:
+                    raw_dl = TMP_DIR / f"{out_mp4.stem}_raw.mp4"
+                    if not download_file(
+                        vurl,
+                        raw_dl,
+                        min_bytes=50_000,
+                        referer="https://pixabay.com/",
+                        expected_kind="video",
+                    ):
+                        raw_dl.unlink(missing_ok=True)
+                        continue
+                    try:
+                        run_cmd([
+                            "ffmpeg", "-y", "-i", str(raw_dl),
+                            "-t", "10",
+                            "-vf", "scale=1920:1080:force_original_aspect_ratio=increase,crop=1920:1080",
+                            "-r", "30", "-c:v", "libx264", "-preset", "veryfast", "-crf", "17", "-g", "15",
+                            "-pix_fmt", "yuv420p", "-an", "-movflags", "+faststart", str(out_mp4),
+                        ])
+                        raw_dl.unlink(missing_ok=True)
+                        if out_mp4.exists() and ffprobe_duration(out_mp4) > 0.5:
+                            return {
+                                "source": "Pixabay Video",
+                                "author": str(hit.get("user") or "Pixabay Creator"),
+                                "url": str(hit.get("pageURL") or "https://pixabay.com/"),
+                                "license": "Pixabay Content License (Free for commercial use, no attribution required)",
+                            }
+                    except Exception:
+                        raw_dl.unlink(missing_ok=True)
+                        out_mp4.unlink(missing_ok=True)
+    return None
+
+
+def fetch_pixabay_photo(query: str, out_webp: Path, pixabay_keys: List[str]) -> Optional[Dict[str, str]]:
+    if not pixabay_keys or not query:
+        return None
+    for q_var in build_query_variants(query):
+        q = urllib.parse.quote_plus(q_var)
+        for key in pixabay_keys:
+            url = (
+                f"https://pixabay.com/api/?key={urllib.parse.quote(key)}&q={q}"
+                "&image_type=photo&orientation=horizontal&per_page=8&safesearch=true&min_width=800"
+            )
+            data = http_get_json(url, referer="https://pixabay.com/")
+            if not data or not data.get("hits"):
+                continue
+            for hit in data["hits"]:
+                img_url = hit.get("largeImageURL") or hit.get("webformatURL")
+                if not img_url:
+                    continue
+                tmp_img = TMP_DIR / f"{out_webp.stem}_px_raw"
+                if download_file(
+                    img_url,
+                    tmp_img,
+                    min_bytes=15_000,
+                    referer="https://pixabay.com/",
+                    expected_kind="image",
+                ):
+                    ok_img = _save_webp_from_file(tmp_img, out_webp)
+                    tmp_img.unlink(missing_ok=True)
+                    if ok_img:
+                        return {
+                            "source": "Pixabay Photo",
+                            "author": str(hit.get("user") or "Pixabay Creator"),
+                            "url": str(hit.get("pageURL") or "https://pixabay.com/"),
+                            "license": "Pixabay Content License (Free for commercial use, no attribution required)",
+                        }
+                tmp_img.unlink(missing_ok=True)
     return None
 
 
 def fetch_wikimedia_or_openverse_photo(query: str, out_webp: Path) -> Optional[Dict[str, str]]:
     if not query:
         return None
-    q = urllib.parse.quote_plus(query)
-    # Try Openverse first (clean CC licensing)
-    ov = http_get_json(f"https://api.openverse.org/v1/images/?q={q}&page_size=6&mature=false")
-    if ov and ov.get("results"):
-        for item in ov["results"]:
-            img_url = item.get("url")
-            if not img_url or img_url.lower().endswith(".svg"):
-                continue
-            tmp_img = TMP_DIR / f"{out_webp.stem}_raw"
-            if download_file(img_url, tmp_img, min_bytes=15_000):
-                try:
-                    with Image.open(tmp_img) as im:
-                        if min(im.size) < 400:
-                            continue
-                        im = im.convert("RGB")
-                        im.thumbnail((1400, 1400), Image.Resampling.LANCZOS)
-                        out_webp.parent.mkdir(parents=True, exist_ok=True)
-                        im.save(out_webp, format="WEBP", quality=90)
+    for q_var in build_query_variants(query):
+        q = urllib.parse.quote_plus(q_var)
+        # Try Openverse first (clean CC licensing)
+        ov = http_get_json(f"https://api.openverse.org/v1/images/?q={q}&page_size=6&mature=false")
+        if ov and ov.get("results"):
+            for item in ov["results"]:
+                img_url = item.get("url")
+                if not img_url or img_url.lower().endswith(".svg"):
+                    continue
+                tmp_img = TMP_DIR / f"{out_webp.stem}_raw"
+                if download_file(img_url, tmp_img, min_bytes=15_000, expected_kind="image"):
+                    ok_img = _save_webp_from_file(tmp_img, out_webp)
                     tmp_img.unlink(missing_ok=True)
-                    return {
-                        "source": "Openverse",
-                        "author": str(item.get("creator") or "Unknown"),
-                        "url": str(item.get("foreign_landing_url") or img_url),
-                        "license": str(item.get("license") or "CC").upper(),
-                    }
-                except Exception:
-                    tmp_img.unlink(missing_ok=True)
+                    if ok_img:
+                        return {
+                            "source": "Openverse",
+                            "author": str(item.get("creator") or "Unknown"),
+                            "url": str(item.get("foreign_landing_url") or img_url),
+                            "license": str(item.get("license") or "CC").upper(),
+                        }
+                tmp_img.unlink(missing_ok=True)
 
-    # Fallback Wikimedia Commons
-    wm_url = (
-        "https://commons.wikimedia.org/w/api.php?action=query&generator=search"
-        f"&gsrnamespace=6&gsrsearch={q}&gsrlimit=6&prop=imageinfo&iiprop=url|extmetadata&format=json"
-    )
-    wm = http_get_json(wm_url)
-    pages = (wm or {}).get("query", {}).get("pages", {})
-    for pg in pages.values():
-        infos = pg.get("imageinfo") or []
-        if not infos:
-            continue
-        iurl = infos[0].get("url")
-        if not iurl or iurl.lower().endswith(".svg"):
-            continue
-        tmp_img = TMP_DIR / f"{out_webp.stem}_wm"
-        if download_file(iurl, tmp_img, min_bytes=15_000):
-            try:
-                with Image.open(tmp_img) as im:
-                    if min(im.size) < 400:
-                        continue
-                    im = im.convert("RGB")
-                    im.thumbnail((1400, 1400), Image.Resampling.LANCZOS)
-                    out_webp.parent.mkdir(parents=True, exist_ok=True)
-                    im.save(out_webp, format="WEBP", quality=90)
+        # Fallback Wikimedia Commons
+        wm_url = (
+            "https://commons.wikimedia.org/w/api.php?action=query&generator=search"
+            f"&gsrnamespace=6&gsrsearch={q}&gsrlimit=6&prop=imageinfo&iiprop=url|extmetadata&format=json"
+        )
+        wm = http_get_json(wm_url, user_agent=USER_AGENT)
+        pages = (wm or {}).get("query", {}).get("pages", {})
+        for pg in pages.values():
+            infos = pg.get("imageinfo") or []
+            if not infos:
+                continue
+            iurl = infos[0].get("url")
+            if not iurl or iurl.lower().endswith(".svg"):
+                continue
+            tmp_img = TMP_DIR / f"{out_webp.stem}_wm"
+            if download_file(iurl, tmp_img, min_bytes=15_000, expected_kind="image"):
+                ok_img = _save_webp_from_file(tmp_img, out_webp)
                 tmp_img.unlink(missing_ok=True)
-                meta = infos[0].get("extmetadata") or {}
-                lic = (meta.get("LicenseShortName") or {}).get("value", "CC BY-SA / Public Domain")
-                art = re.sub(r"<[^>]+>", "", (meta.get("Artist") or {}).get("value", "Wikimedia Contributor"))
-                return {"source": "Wikimedia Commons", "author": art.strip(), "url": iurl, "license": str(lic)}
-            except Exception:
-                tmp_img.unlink(missing_ok=True)
+                if ok_img:
+                    meta = infos[0].get("extmetadata") or {}
+                    lic = (meta.get("LicenseShortName") or {}).get("value", "CC BY-SA / Public Domain")
+                    art = re.sub(r"<[^>]+>", "", (meta.get("Artist") or {}).get("value", "Wikimedia Contributor"))
+                    return {"source": "Wikimedia Commons", "author": art.strip(), "url": iurl, "license": str(lic)}
+            tmp_img.unlink(missing_ok=True)
     return None
+
+
+def fetch_photo_with_fallbacks(query: str, out_webp: Path, pixabay_keys: List[str]) -> Optional[Dict[str, str]]:
+    return fetch_pixabay_photo(query, out_webp, pixabay_keys) or fetch_wikimedia_or_openverse_photo(query, out_webp)
 
 
 def make_torn_paper_cutout(photo_path: Path, cutout_png: Path, rembg_session: Any) -> bool:
@@ -635,7 +774,8 @@ def build_4mood_bgm(vault: Optional[Path], catalog: dict, total_sec: float, out_
                 parts.append(seg_wav)
 
             if seg_dur > 1.5:
-                # Smooth 1.0s crossfades across 4 acts
+                # Smooth 1.0s crossfades across 4 acts (afade merged into filter_complex; never mix with -af)
+                fade_out_st = max(dur - 0.8, 0.2)
                 run_cmd([
                     "ffmpeg", "-y",
                     "-i", str(parts[0]), "-i", str(parts[1]),
@@ -643,19 +783,22 @@ def build_4mood_bgm(vault: Optional[Path], catalog: dict, total_sec: float, out_
                     "-filter_complex",
                     "[0:a][1:a]acrossfade=d=1.0:c1=tri:c2=tri[a01];"
                     "[a01][2:a]acrossfade=d=1.0:c1=tri:c2=tri[a012];"
-                    "[a012][3:a]acrossfade=d=1.0:c1=tri:c2=tri[aout]",
-                    "-map", "[aout]", "-t", f"{dur:.3f}",
-                    "-af", f"afade=t=in:st=0:d=0.5,afade=t=out:st={max(dur-0.8,0.2):.3f}:d=0.8",
+                    f"[a012][3:a]acrossfade=d=1.0:c1=tri:c2=tri,atrim=0:{dur:.3f},afade=t=in:st=0:d=0.5,afade=t=out:st={fade_out_st:.3f}:d=0.8[aout]",
+                    "-map", "[aout]",
                     "-ar", "48000", "-ac", "2", str(out_bgm_wav),
                 ])
             else:
                 run_cmd([
                     "ffmpeg", "-y", "-i", str(parts[0]), "-t", f"{dur:.3f}",
+                    "-af", f"afade=t=in:st=0:d=0.3,afade=t=out:st={max(dur-0.5,0.1):.3f}:d=0.5",
                     "-ar", "48000", "-ac", "2", str(out_bgm_wav),
                 ])
             built_vault = True
+            print(f"[bgm] Built 4-mood vault BGM ({dur:.2f}s) from: {[t.name for t in tracks if t]}")
         except Exception as exc:
-            print(f"[bgm] Vault 4-mood fallback ({exc})", file=sys.stderr)
+            print(f"[bgm] WARNING: Vault 4-mood fallback ({exc})", file=sys.stderr)
+    else:
+        print(f"[bgm] WARNING: Missing vault tracks (vault={vault}, tracks={tracks})", file=sys.stderr)
 
     if not built_vault:
         # Clean atmospheric drone fallback
@@ -834,14 +977,32 @@ async def run_pipeline() -> None:
     ])
     total_audio_sec = ffprobe_duration(voice_norm)
 
-    # Sync exact frame counts for TransitionSeries Gate 5
-    overlap = max(0, len(beats) - 1) * transition_frames
+    # Sync exact frame counts for 12-frame overlap InfiniteWorldCanvas & Gate 5 (0ms A/V sync drift)
+    n_beats = len(beats)
+    overlap = max(0, n_beats - 1) * transition_frames
     total_frames = math.ceil(total_audio_sec * fps)
-    target_sum = total_frames + overlap
-    raw_frames = [max(30, round(d * fps)) for d in chunk_durs]
-    diff = target_sum - sum(raw_frames)
-    if raw_frames:
-        raw_frames[-1] = max(30, raw_frames[-1] + diff)
+
+    beat_start_secs: List[float] = []
+    acc_sec = 0.0
+    for d in chunk_durs:
+        beat_start_secs.append(acc_sec)
+        acc_sec += d
+
+    start_frames = [round(s * fps) for s in beat_start_secs]
+    if start_frames:
+        start_frames[0] = 0
+
+    raw_frames: List[int] = []
+    for idx in range(n_beats):
+        if idx < n_beats - 1:
+            dur_f = (start_frames[idx + 1] - start_frames[idx]) + transition_frames
+        else:
+            dur_f = total_frames - start_frames[idx]
+        raw_frames.append(max(1, int(dur_f)))
+
+    diff = (total_frames + overlap) - sum(raw_frames)
+    if raw_frames and diff != 0:
+        raw_frames[-1] = max(1, raw_frames[-1] + diff)
 
     for beat, f_len in zip(beats, raw_frames):
         beat["durationInFrames"] = int(f_len)
@@ -858,6 +1019,12 @@ async def run_pipeline() -> None:
     credits: List[Dict[str, str]] = []
     max_broll = max(1, math.floor(len(beats) * 0.20))
     broll_used = 0
+    videos_requested = 0
+    videos_resolved = 0
+    photos_requested = 0
+    photos_resolved = 0
+    cutouts_eligible = 0
+    cutouts_resolved = 0
 
     rembg_session = None
     try:
@@ -879,34 +1046,66 @@ async def run_pipeline() -> None:
 
         # Cap Pixabay 1080p B-roll strictly to <=20% atmospheric beats
         v_query = beat.get("videoQuery")
-        if v_query and not ra.get("video") and broll_used < max_broll:
-            out_mp4 = VIDEOS_DIR / f"{bid}_broll.mp4"
-            cred = fetch_pixabay_1080p_broll(v_query, out_mp4, pixabay_keys)
-            if cred:
-                ra["video"] = f"assets/videos/{out_mp4.name}"
-                broll_used += 1
-                credits.append({"beat": bid, "asset": ra["video"], **cred})
+        if v_query:
+            videos_requested += 1
+            if ra.get("video") and (PUBLIC_DIR / ra["video"]).exists():
+                videos_resolved += 1
+            elif broll_used < max_broll:
+                out_mp4 = VIDEOS_DIR / f"{bid}_broll.mp4"
+                cred = fetch_pixabay_1080p_broll(v_query, out_mp4, pixabay_keys)
+                if cred:
+                    ra["video"] = f"assets/videos/{out_mp4.name}"
+                    broll_used += 1
+                    videos_resolved += 1
+                    credits.append({"beat": bid, "asset": ra["video"], **cred})
+                else:
+                    print(f"[media-ERROR] Beat '{bid}' videoQuery failed: {v_query!r}", file=sys.stderr)
 
-        # Fetch real photo if missing and beat has imageQuery
+        # Fetch real photo (Pixabay Photos -> Openverse -> Wikimedia) if missing and beat has imageQuery
         i_query = beat.get("imageQuery")
-        if i_query and not ra.get("photo"):
-            out_webp = PHOTOS_DIR / f"{bid}.webp"
-            cred = fetch_wikimedia_or_openverse_photo(i_query, out_webp)
-            if cred:
-                ra["photo"] = f"assets/photos/{out_webp.name}"
-                credits.append({"beat": bid, "asset": ra["photo"], **cred})
+        if i_query:
+            photos_requested += 1
+            if ra.get("photo") and (PUBLIC_DIR / ra["photo"]).exists():
+                photos_resolved += 1
+            else:
+                out_webp = PHOTOS_DIR / f"{bid}.webp"
+                cred = fetch_photo_with_fallbacks(i_query, out_webp, pixabay_keys)
+                if cred:
+                    ra["photo"] = f"assets/photos/{out_webp.name}"
+                    photos_resolved += 1
+                    credits.append({"beat": bid, "asset": ra["photo"], **cred})
+                else:
+                    print(f"[media-ERROR] Beat '{bid}' imageQuery failed: {i_query!r}", file=sys.stderr)
 
         # Run rembg transparent Vox cutout on hero cutout-friendly beats
-        if (
-            rembg_session is not None
-            and ra.get("photo")
-            and not ra.get("cutout")
-            and beat.get("style") in {"2.5d", "dossier", "rivalry"}
-        ):
-            src_photo = PUBLIC_DIR / ra["photo"]
-            out_cut = CUTOUTS_DIR / f"{bid}_cutout.png"
-            if make_torn_paper_cutout(src_photo, out_cut, rembg_session):
-                ra["cutout"] = f"assets/cutouts/{out_cut.name}"
+        if beat.get("style") in {"2.5d", "dossier", "rivalry", "evidence"} and (i_query or ra.get("photo")):
+            cutouts_eligible += 1
+            if ra.get("cutout") and (PUBLIC_DIR / ra["cutout"]).exists():
+                cutouts_resolved += 1
+            elif rembg_session is not None and ra.get("photo"):
+                src_photo = PUBLIC_DIR / ra["photo"]
+                out_cut = CUTOUTS_DIR / f"{bid}_cutout.png"
+                if make_torn_paper_cutout(src_photo, out_cut, rembg_session):
+                    ra["cutout"] = f"assets/cutouts/{out_cut.name}"
+                    cutouts_resolved += 1
+
+    print(
+        f"[media] Summary -> Photos: {photos_resolved}/{photos_requested} | "
+        f"Cutouts: {cutouts_resolved}/{cutouts_eligible} | "
+        f"B-Roll Videos: {videos_resolved}/{videos_requested}"
+    )
+    if (
+        (photos_requested > 0 and photos_resolved == 0)
+        or (videos_requested > 0 and videos_resolved == 0)
+        or (rembg_session is not None and cutouts_eligible > 0 and cutouts_resolved == 0)
+    ):
+        raise RuntimeError(
+            "[MEDIA HARD CHECK FAIL] Zero real media resolved! "
+            f"photos={photos_resolved}/{photos_requested}, "
+            f"cutouts={cutouts_resolved}/{cutouts_eligible}, "
+            f"videos={videos_resolved}/{videos_requested}. "
+            f"pixabay_keys_count={len(pixabay_keys)}"
+        )
 
     if any(b.get("style") in {"geomap", "satellite-briefing", "map-explainer", "transit-map", "dark-documentary"} for b in beats):
         credits.append({

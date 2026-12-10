@@ -39,6 +39,38 @@ def load_font(size: int) -> ImageFont.FreeTypeFont | ImageFont.ImageFont:
     return ImageFont.load_default()
 
 
+def draw_pill_text(
+    draw: ImageDraw.ImageDraw,
+    x: int,
+    y: int,
+    text: str,
+    start_font_size: int,
+    max_width: int,
+    pad_x: int,
+    pad_y: int,
+    radius: int,
+    fill: tuple[int, int, int, int],
+    text_color: tuple[int, int, int, int] = (255, 255, 255, 255),
+) -> None:
+    """Measure text dynamically with textbbox() and shrink font if needed so text never overflows."""
+    font = load_font(start_font_size)
+    bbox = draw.textbbox((0, 0), text, font=font)
+    tw = bbox[2] - bbox[0]
+    th = bbox[3] - bbox[1]
+    sz = start_font_size
+    while tw + pad_x * 2 > max_width and sz > 28:
+        sz -= 4
+        font = load_font(sz)
+        bbox = draw.textbbox((0, 0), text, font=font)
+        tw = bbox[2] - bbox[0]
+        th = bbox[3] - bbox[1]
+
+    box_w = tw + pad_x * 2
+    box_h = th + pad_y * 2
+    draw.rounded_rectangle([x, y, x + box_w, y + box_h], radius=radius, fill=fill)
+    draw.text((x + pad_x - bbox[0], y + pad_y - bbox[1]), text, fill=text_color, font=font)
+
+
 def make_thumbnail(
     out_path: Path,
     bg_color: tuple[int, int, int],
@@ -60,6 +92,7 @@ def make_thumbnail(
         draw.line([(0, y), (w, y)], fill=grid_col, width=1)
 
     # Prefer transparent rembg cutout on glowing accent backdrop; fallback to rectangular photo
+    has_visual = False
     if cutout_path and cutout_path.exists():
         try:
             draw.ellipse([700, 90, 1210, 620], fill=(*accent_color, 235))
@@ -69,9 +102,11 @@ def make_thumbnail(
                 cx = 955 - cut.width // 2
                 cy = 370 - cut.height // 2
                 img.alpha_composite(cut, (cx, cy))
-        except Exception:
-            pass
-    elif photo_path and photo_path.exists() and photo_path.suffix.lower() in {".jpg", ".jpeg", ".png", ".webp"}:
+                has_visual = True
+        except Exception as exc:
+            print(f"[package_youtube] Cutout composite failed ({exc}); falling back to photo")
+
+    if not has_visual and photo_path and photo_path.exists() and photo_path.suffix.lower() in {".jpg", ".jpeg", ".png", ".webp"}:
         try:
             with Image.open(photo_path) as ph:
                 ph = ph.convert("RGBA").resize((540, 560), Image.Resampling.LANCZOS)
@@ -80,12 +115,21 @@ def make_thumbnail(
         except Exception:
             pass
 
-    f_tag = load_font(30)
     f_head = load_font(68)
-    f_stat = load_font(72)
 
-    draw.rounded_rectangle([60, 70, 440, 128], radius=12, fill=(*accent_color, 255))
-    draw.text((84, 82), sub_tag[:22], fill=(255, 255, 255, 255), font=f_tag)
+    # Dynamic sub-tag pill measured via textbbox
+    draw_pill_text(
+        draw,
+        x=60,
+        y=68,
+        text=sub_tag[:24].upper(),
+        start_font_size=30,
+        max_width=580,
+        pad_x=24,
+        pad_y=14,
+        radius=12,
+        fill=(*accent_color, 255),
+    )
 
     ink = (248, 250, 252, 255) if bg_color[0] < 80 else (17, 24, 39, 255)
     words = headline.upper().split()
@@ -100,13 +144,24 @@ def make_thumbnail(
     if cur:
         lines.append(cur)
 
-    y_cursor = 172
+    y_cursor = 164
     for ln in lines[:4]:
         draw.text((60, y_cursor), ln, fill=ink, font=f_head)
         y_cursor += 82
 
-    draw.rounded_rectangle([60, 538, 630, 650], radius=16, fill=(220, 38, 38, 255))
-    draw.text((88, 554), stat_text[:18], fill=(255, 255, 255, 255), font=f_stat)
+    # Dynamic red stat pill measured via textbbox so text never overflows
+    draw_pill_text(
+        draw,
+        x=60,
+        y=538,
+        text=stat_text[:24].upper(),
+        start_font_size=68,
+        max_width=610,
+        pad_x=28,
+        pad_y=20,
+        radius=16,
+        fill=(220, 38, 38, 255),
+    )
 
     img.convert("RGB").save(out_path, format="PNG")
 
@@ -121,7 +176,7 @@ def extract_stat_badge(beats: List[dict]) -> str:
     for b in beats:
         disp = b.get("displayText") or ""
         if disp:
-            return disp[:18]
+            return disp[:24]
     for b in beats:
         m = re.search(r"([₹$]\s?[\d,.]+\s?(?:Cr|B|M|%)|\d+\+?\s?(?:STORES|Cr))", b.get("hero", ""), re.I)
         if m:

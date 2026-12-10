@@ -42,16 +42,97 @@ export function useBeatGridPulse(windowSec = 0.14): number {
   return best;
 }
 
+const HINDI_ALIAS_MAP: Record<string, string[]> = {
+  'यूपीआई': ['upi'],
+  'वीज़ा': ['visa'],
+  'वीजा': ['visa'],
+  'मास्टरकार्ड': ['mastercard'],
+  'रूपे': ['rupay'],
+  'रुपे': ['rupay'],
+  'पेटीएम': ['paytm'],
+  'फोनपे': ['phonepe'],
+  'गूगल': ['google'],
+  'एनपीसीआई': ['npci'],
+  'आरबीआई': ['rbi'],
+  'ज़ीरो': ['0', 'zero', 'free'],
+  'जीरो': ['0', 'zero', 'free'],
+  'शून्य': ['0', 'zero'],
+  'एक': ['1', 'one'],
+  'दो': ['2', 'two'],
+  'तीन': ['3', 'three'],
+  'चार': ['4', 'four'],
+  'पांच': ['5', 'five'],
+  'पाँच': ['5', 'five'],
+  'दस': ['10', 'ten'],
+  'बीस': ['20'],
+  'इक्कीस': ['21'],
+  'पच्चीस': ['25'],
+  'तैंतालीस': ['43'],
+  'अस्सी': ['80'],
+  'सौ': ['100'],
+  'प्रतिशत': ['percent', 'share'],
+  'बिलियन': ['billion', '25.47b'],
+  'करोड़': ['crore', 'cr'],
+  'ओपन': ['open'],
+  'रेल': ['rail', 'rails'],
+  'बैंक': ['bank'],
+  'कार्ड': ['card', 'cards'],
+  'क्यूआर': ['qr'],
+  'चाय': ['chai'],
+  'स्टॉल': ['stall'],
+  'मर्चेंट': ['merchant'],
+  'सिंगापुर': ['singapore'],
+  'फ्रांस': ['france'],
+  'यूएई': ['uae'],
+  'भारत': ['india'],
+  'ग्लोबल': ['global'],
+  'डिजिटल': ['digital'],
+  'पब्लिक': ['public'],
+  'मोनोपॉली': ['monopoly'],
+};
+
+const DEVANAGARI_TO_ASCII: Record<string, string> = {
+  'अ': 'a', 'आ': 'a', 'इ': 'i', 'ई': 'i', 'उ': 'u', 'ऊ': 'u', 'ए': 'e', 'ऐ': 'ai', 'ओ': 'o', 'औ': 'au',
+  'क': 'k', 'ख': 'kh', 'ग': 'g', 'घ': 'gh', 'च': 'ch', 'छ': 'chh', 'ज': 'j', 'झ': 'jh',
+  'ट': 't', 'ठ': 'th', 'ड': 'd', 'ढ': 'dh', 'ण': 'n', 'त': 't', 'थ': 'th', 'द': 'd', 'ध': 'dh', 'न': 'n',
+  'प': 'p', 'फ': 'ph', 'ब': 'b', 'भ': 'bh', 'म': 'm', 'य': 'y', 'र': 'r', 'ल': 'l', 'व': 'v',
+  'श': 'sh', 'ष': 'sh', 'स': 's', 'ह': 'h', 'ज़': 'z', 'फ़': 'f', 'ड़': 'r', 'ढ़': 'rh',
+  'ा': 'a', 'ि': 'i', 'ी': 'i', 'ु': 'u', 'ू': 'u', 'े': 'e', 'ै': 'ai', 'ो': 'o', 'ौ': 'au',
+  'ं': 'n', 'ँ': 'n', '्': '', '़': '',
+};
+
+function expandWordCandidates(rawWord: string): string[] {
+  const lower = rawWord.toLowerCase().trim();
+  const clean = lower.replace(/[^a-z0-9\u0900-\u097f]/g, '');
+  if (!clean) return [];
+  const out = new Set<string>([clean]);
+  const aliases = HINDI_ALIAS_MAP[clean];
+  if (aliases) {
+    for (const a of aliases) out.add(a);
+  }
+  if (/[\u0900-\u097f]/.test(clean)) {
+    let translit = '';
+    for (const ch of clean) {
+      translit += DEVANAGARI_TO_ASCII[ch] ?? ch;
+    }
+    const tClean = translit.replace(/[^a-z0-9]/g, '');
+    if (tClean.length >= 2) out.add(tClean);
+  }
+  return [...out];
+}
+
 /**
  * Millisecond-exact reveal locked to spoken word_timestamps.json inside the active beat.
- * Prevents number/metric spoilers before the narrator speaks the corresponding token.
+ * Supports Hindi/Devanagari <-> English matching and never gets stuck at opacity: 0 on mismatch.
  */
 export function useWordReveal(targetText?: string, fallbackSec = 0.45): number {
   const frame = useCurrentFrame();
   const { fps, durationInFrames } = useVideoConfig();
   const { words, beatStartSec } = useContext(WordSyncContext);
 
-  let triggerFrame = Math.round(fallbackSec * fps);
+  let matched = false;
+  let triggerFrame = 0;
+
   if (targetText && words.length > 0) {
     const cleanTarget = targetText.toLowerCase().replace(/[^a-z0-9\u0900-\u097f]/g, '');
     const tokens = targetText
@@ -61,14 +142,30 @@ export function useWordReveal(targetText?: string, fallbackSec = 0.45): number {
     const beatEndSec = beatStartSec + durationInFrames / fps;
     const match = words.find((w) => {
       if (w.startSec < beatStartSec - 0.1 || w.startSec > beatEndSec + 0.1) return false;
-      const cw = w.text.toLowerCase().replace(/[^a-z0-9\u0900-\u097f]/g, '');
-      if (!cw) return false;
-      if (cleanTarget && cw.includes(cleanTarget)) return true;
-      return tokens.some((tok) => cw.includes(tok) || tok.includes(cw));
+      const candidates = expandWordCandidates(w.text);
+      if (candidates.length === 0) return false;
+      for (const cw of candidates) {
+        if (cleanTarget && cw.length >= 2 && cleanTarget.includes(cw)) return true;
+        if (tokens.some((tok) => cw.includes(tok) || (cw.length >= 3 && tok.includes(cw)))) return true;
+      }
+      return false;
     });
     if (match) {
-      triggerFrame = Math.max(0, Math.round((match.startSec - beatStartSec) * fps));
+      matched = true;
+      const maxWait = Math.round(Math.min(1.1, (durationInFrames / fps) * 0.35) * fps);
+      const rawFrame = Math.max(0, Math.round((match.startSec - beatStartSec) * fps));
+      triggerFrame = Math.min(rawFrame, maxWait);
     }
+  }
+
+  if (!matched) {
+    // No cross-script/exact match: reveal immediately (never stick at opacity: 0 waiting for fallbackSec)
+    const immediateOffset = Math.min(6, Math.round(fallbackSec * 4));
+    return spring({
+      frame: frame + immediateOffset,
+      fps,
+      config: { damping: 14, stiffness: 165 },
+    });
   }
 
   return spring({
@@ -243,7 +340,7 @@ export const SceneShell: React.FC<SceneShellProps> = ({
               padding: fullBleedStage ? '36px 72px 0' : 0,
               zIndex: 8,
               transform: `translateY(${interpolate(headerEnter, [0, 1], [-18, 0])}px)`,
-              opacity: headerEnter,
+              opacity: interpolate(headerEnter, [0, 1], [0.65, 1]),
             }}
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: 18 }}>

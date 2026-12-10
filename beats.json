@@ -20,12 +20,12 @@
       "sfx": "paper_slap",
       "durationInFrames": 360,
       "entities": ["upi", "visa", "mastercard"],
-      "imageQuery": "smartphone scanning qr code payment counter india",
+      "imageQuery": "smartphone payment",
       "reactionMood": "shock",
       "data25d": {
         "headline": "43% CARD MONOPOLY BROKEN",
         "highlightText": "UPI FLIPPED THE GAME",
-        "subtext": "How a zero-fee public rail outran global card giants",
+        "subtext": "Zero-fee public rail outran global card giants",
         "tag": "COLD OPEN"
       }
     },
@@ -53,7 +53,7 @@
     {
       "id": "beat_03_archival",
       "style": "archival",
-      "zone": "paper",
+      "zone": "noir",
       "worldPos": { "x": 4200, "y": 0, "zoom": 1.0 },
       "hero": "CHAI STALL TO HYPERMARKET",
       "narration": "महंगी स्वैप मशीन के बिना, एक क्यूआर कोड ने हर चाय स्टॉल को डिजिटल बना दिया।",
@@ -62,16 +62,16 @@
       "sfx": "shutter_click",
       "durationInFrames": 360,
       "entities": ["upi"],
-      "videoQuery": "india street market smartphone qr payment vendor",
+      "videoQuery": "street market india",
       "sceneData": {
         "caption": "ZERO POS HARDWARE NEEDED",
         "yearTag": "GROUND REALITY"
       }
     },
     {
-      "id": "beat_04_blueprint",
-      "style": "blueprint",
-      "zone": "blueprint",
+      "id": "beat_04_network",
+      "style": "network",
+      "zone": "atlas",
       "worldPos": { "x": 6300, "y": 0, "zoom": 1.0 },
       "hero": "OPEN REAL-TIME PAYMENT RAIL",
       "narration": "एनपीसीआई ने प्राइवेट टोलगेट हटाकर ओपन रेल बनाई, जिससे फोनपे, पेटीएम और गूगल पे जुड़े।",
@@ -79,29 +79,35 @@
       "sourceCitation": "NPCI Unified Payments Architecture",
       "sfx": "map_ping",
       "durationInFrames": 360,
-      "entities": ["upi", "phonepe", "paytm", "google"],
-      "familyData": {
-        "specs": [
-          { "label": "LAYER 01", "value": "NPCI REAL-TIME SWITCH" },
-          { "label": "LAYER 02", "value": "OPEN BANK API RAIL" },
-          { "label": "LAYER 03", "value": "ALL APPS INTEROPERABLE" }
-        ]
+      "entities": ["phonepe", "paytm", "google", "upi"],
+      "dataNetwork": {
+        "title": "NPCI OPEN RAIL",
+        "subtitle": "INTEROPERABLE BANK-TO-BANK SWITCH",
+        "hubLabel": "NPCI UPI"
       }
     },
     {
-      "id": "beat_05_scale",
-      "style": "pip-simulation",
+      "id": "beat_05_dossier",
+      "style": "dossier",
       "zone": "paper",
       "worldPos": { "x": 8400, "y": 0, "zoom": 1.0 },
       "hero": "25.47 BILLION MONTHLY TXNS",
       "narration": "नतीजा, दो हज़ार छब्बीस में यूपीआई ने हर महीने पच्चीस बिलियन ट्रांज़ैक्शन पार कर लिए।",
       "displayText": "25.47B MONTHLY TXNS",
       "sourceCitation": "NPCI Product Statistics (Oct 2026)",
-      "sfx": "pop",
+      "sfx": "paper_slap",
       "durationInFrames": 360,
       "entities": ["upi", "phonepe", "google"],
-      "familyData": {
-        "metric": "25.47B MONTHLY TXNS"
+      "imageQuery": "digital payment",
+      "sceneData": {
+        "stamp": "RECORD",
+        "caseId": "NPCI OCT 2026",
+        "facts": [
+          { "label": "MONTHLY VOLUME", "value": "25.47B TXNS", "highlight": true },
+          { "label": "MONTHLY VALUE", "value": "₹29.8L CR" },
+          { "label": "ANNUAL GROWTH", "value": "+35% YOY" }
+        ],
+        "summary": "Real-time settlement across 600+ Indian banks"
       }
     },
     {
@@ -140,13 +146,15 @@
       "sourceCitation": "NPCI & RBI Retail Payment Data",
       "sfx": "whoosh",
       "durationInFrames": 360,
-      "entities": ["upi", "visa"],
-      "imageQuery": "indian smartphone digital payment closeup",
+      "entities": ["visa", "upi"],
+      "imageQuery": "credit card",
       "sceneData": {
         "leftName": "VISA + MASTERCARD",
         "leftStat": "~21% SHARE",
+        "leftLogoSlug": "visa",
         "rightName": "UPI + RUPAY",
-        "rightStat": "75-80% VOL"
+        "rightStat": "75-80% VOL",
+        "rightLogoSlug": "upi"
       }
     },
     {
@@ -200,20 +208,25 @@
       }
     },
     {
-      "id": "beat_10_climax",
-      "style": "swiss-motion",
-      "zone": "paper",
+      "id": "beat_10_evidence",
+      "style": "evidence",
+      "zone": "noir",
       "worldPos": { "x": 18900, "y": 0, "zoom": 1.0 },
       "hero": "PUBLIC INFRASTRUCTURE WINS",
       "narration": "सबक साफ है, पब्लिक डिजिटल रेल दुनिया की सबसे बड़ी मोनोपॉली को भी हरा देती है।",
       "displayText": "OPEN RAIL WINS",
       "sourceCitation": "NPCI India Stack Case Study",
-      "sfx": "paper_slap",
+      "sfx": "sub_bass_boom",
       "durationInFrames": 360,
       "entities": ["upi", "visa", "mastercard"],
-      "imageQuery": "mumbai financial district skyline modern towers",
-      "familyData": {
-        "subtitle": "OPEN RAIL WINS"
+      "imageQuery": "mumbai skyline",
+      "sceneData": {
+        "clockTag": "FINAL VERDICT",
+        "nodes": [
+          { "title": "ZERO P2P FEE", "detail": "Eliminated 2-3% tollgate on everyday retail" },
+          { "title": "80% DIGITAL SHARE", "detail": "Outscaled Visa & Mastercard in domestic volume" },
+          { "title": "OPEN RAIL WINS", "detail": "Sovereign public infrastructure beats private duopoly" }
+        ]
       }
     }
   ],

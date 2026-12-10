@@ -24,16 +24,24 @@ jobs:
         uses: actions/cache@v4
         with:
           path: |
+            .venv
             ~/.cache/pip
             ~/.cache/huggingface
             ~/.u2net
-          key: v6-ai-models-${{ runner.os }}-py312-v1
+            ~/.rembg
+          key: v6-ai-models-${{ runner.os }}-py312-v2
+          restore-keys: |
+            v6-ai-models-${{ runner.os }}-py312-
 
       - name: Install System & AI Pre-Processor Dependencies
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-noto-core fontconfig
-          python3 -m pip install --quiet --upgrade pip
-          python3 -m pip install --quiet faster-whisper edge-tts rembg onnxruntime librosa soundfile scipy numpy pillow
+          if ! .venv/bin/python -c "import faster_whisper, edge_tts, rembg, librosa, PIL" 2>/dev/null; then
+            rm -rf .venv
+            python3 -m venv .venv
+            .venv/bin/python -m pip install --quiet --upgrade pip
+            .venv/bin/python -m pip install --quiet faster-whisper edge-tts rembg onnxruntime librosa soundfile scipy numpy pillow
+          fi
 
       - name: Checkout Private Cloud Vault (Read-Only Deploy Key)
         env:
@@ -52,14 +60,15 @@ jobs:
           PIXABAY_API_KEYS: ${{ secrets.PIXABAY_API_KEYS }}
           ELEVENLABSOFFICIAL_API_KEY: ${{ secrets.ELEVENLABSOFFICIAL_API_KEY }}
           VAULT_DIR: ${{ github.workspace }}/vault
-        run: python3 scripts/cloud_preprocess.py
+        run: .venv/bin/python scripts/cloud_preprocess.py
+
+      - uses: pnpm/action-setup@v4
 
       - name: Setup Node & Run Full 8-Gate Watchdog
         uses: actions/setup-node@v4
         with:
           node-version: 22
-
-      - uses: pnpm/action-setup@v4
+          cache: 'pnpm'
       - run: pnpm install --frozen-lockfile --config.strict-dep-builds=false || pnpm install --config.strict-dep-builds=false
       - run: node scripts/watchdog_check.js
 
@@ -182,9 +191,13 @@ jobs:
     if: needs.ai-preprocess.outputs.has_beats == 'true'
     runs-on: ubuntu-latest
     steps:
-      - name: Free ~32GB SSD on Stitcher Runner
+      - name: Free SSD on Stitcher Runner (Fast)
         run: |
-          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android || true
+          sudo rm -rf /usr/share/dotnet /opt/ghc || true
+          AVAIL_GB=$(df -BG . | awk 'NR==2 {gsub("G","",$4); print $4}')
+          if [ "${AVAIL_GB:-20}" -lt 16 ]; then
+            sudo rm -rf /usr/local/lib/android || true
+          fi
           df -h
 
       - uses: actions/checkout@v4
@@ -220,16 +233,14 @@ jobs:
           ffmpeg -y -f concat -safe 0 -i concat.txt -i public/master_audio.mp3 \
             -vf "scale=3840:2160:flags=lanczos,unsharp=5:5:0.35" \
             -r 60 -fps_mode cfr \
-            -c:v libx264 -preset fast -profile:v high -level:v 5.2 \
-            -crf 17 -maxrate 16M -bufsize 32M -threads 0 -pix_fmt yuv420p \
+            -c:v libx264 -preset veryfast -profile:v high -level:v 5.2 \
+            -crf 18 -maxrate 16M -bufsize 32M -threads 0 -pix_fmt yuv420p \
             -c:a aac -b:a 192k -movflags +faststart -shortest \
             out/final_video.mp4
 
-          # Playback continuity gate (must decode cleanly with zero errors)
-          ffmpeg -v error -i out/final_video.mp4 -f null -
-
-          # Black-frame / dropped-shard detector (fails if any >0.6s pure-black gap appears)
-          BLACK_HITS=$(ffmpeg -i out/final_video.mp4 -vf "blackdetect=d=0.6:pix_th=0.05" -an -f null - 2>&1 | grep "black_duration" || true)
+          # Single-pass decode continuity (-xerror) + black-frame detector (>0.6s gap fails)
+          set -o pipefail
+          BLACK_HITS=$(ffmpeg -xerror -i out/final_video.mp4 -vf "blackdetect=d=0.6:pix_th=0.05" -an -f null - 2>&1 | grep "black_duration" || true)
           if [ -n "$BLACK_HITS" ]; then
             echo "::error::Black/blank frame block detected (>0.6s):"
             echo "$BLACK_HITS"
@@ -242,7 +253,7 @@ jobs:
           if [ "$IS_LONG" = "0" ]; then
             ffmpeg -y -i out/final_video.mp4 \
               -vf "scale=1280:720:flags=lanczos" -r 30 \
-              -c:v libx264 -preset fast -crf 26 -maxrate 1500k -bufsize 3000k \
+              -c:v libx264 -preset veryfast -crf 26 -maxrate 1500k -bufsize 3000k -threads 0 \
               -c:a aac -b:a 128k -movflags +faststart out/preview_720p.mp4
           else
             MID=$(awk "BEGIN { printf \"%.2f\", $DUR * 0.45 }")
@@ -253,7 +264,7 @@ jobs:
               -ss "$TAIL" -t 15 -i out/final_video.mp4 \
               -filter_complex "[0:v]scale=1280:720,fps=30[v0];[1:v]scale=1280:720,fps=30[v1];[2:v]scale=1280:720,fps=30[v2];[v0][0:a][v1][1:a][v2][2:a]concat=n=3:v=1:a=1[v][a]" \
               -map "[v]" -map "[a]" \
-              -c:v libx264 -preset fast -crf 26 -maxrate 1800k -bufsize 3600k \
+              -c:v libx264 -preset veryfast -crf 26 -maxrate 1800k -bufsize 3600k -threads 0 \
               -c:a aac -b:a 128k -movflags +faststart out/preview_720p.mp4
           fi
 

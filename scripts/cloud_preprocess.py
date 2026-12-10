@@ -344,7 +344,7 @@ def _call_gemini_tts_once(text: str, out_wav: Path, api_key: str, voice: str = "
         method="POST",
     )
     try:
-        with urllib.request.urlopen(req, timeout=60) as resp:
+        with urllib.request.urlopen(req, timeout=40) as resp:
             body = json.loads(resp.read().decode("utf-8"))
         part = body["candidates"][0]["content"]["parts"][0]["inlineData"]
         pcm_bytes = base64.b64decode(part["data"])
@@ -381,11 +381,11 @@ def generate_gemini_tts_with_backoff(
     start_key_idx: int,
     voice: str = "Achird",
 ) -> Tuple[bool, int]:
-    """Retry transient failures with (2s, 5s, 10s) backoff BEFORE rotating keys."""
+    """Retry transient failures with backoff BEFORE rotating keys (max 2 attempts per key on timeout/429)."""
     if not gemini_keys:
         return False, start_key_idx
     n_keys = len(gemini_keys)
-    backoffs = (2, 5, 10)
+    backoffs = (2,)
 
     for offset in range(n_keys):
         k_idx = (start_key_idx + offset) % n_keys
@@ -967,7 +967,7 @@ def fetch_bytes(
         headers["Referer"] = referer
     req = urllib.request.Request(url, headers=headers)
     try:
-        with urllib.request.urlopen(req, timeout=30) as resp:
+        with urllib.request.urlopen(req, timeout=15) as resp:
             ct = resp.headers.get("Content-Type", "")
             data = resp.read()
         if len(data) < min_bytes or not _valid_payload_for_kind(data, ct, expected_kind):

@@ -74,8 +74,13 @@ def parse_key_pool(multi_var: str, single_var: str) -> List[str]:
 
 
 def run_cmd(cmd: List[str]) -> str:
-    res = subprocess.run(cmd, capture_output=True, text=True, check=True)
-    return res.stdout.strip()
+    try:
+        res = subprocess.run(cmd, capture_output=True, text=True, check=True)
+        return res.stdout.strip()
+    except subprocess.CalledProcessError as exc:
+        if exc.stderr:
+            print(f"[cmd-err] {' '.join(cmd[:4])}: {exc.stderr.strip()[:500]}", file=sys.stderr)
+        raise
 
 
 def ffprobe_duration(path: Path) -> float:
@@ -313,8 +318,18 @@ def align_chunk_with_whisper(
         return []
     if whisper_model is not None:
         try:
+            import numpy as np  # type: ignore
+
+            wav16 = TMP_DIR / f"asr_{audio_path.stem}.wav"
+            run_cmd([
+                "ffmpeg", "-y", "-i", str(audio_path),
+                "-ar", "16000", "-ac", "1", "-c:a", "pcm_s16le", str(wav16),
+            ])
+            with wave.open(str(wav16), "rb") as wf:
+                raw_pcm = wf.readframes(wf.getnframes())
+            audio_arr = np.frombuffer(raw_pcm, dtype=np.int16).astype(np.float32) / 32768.0
             segs, _ = whisper_model.transcribe(
-                str(audio_path),
+                audio_arr,
                 word_timestamps=True,
                 vad_filter=True,
                 beam_size=1,
@@ -556,19 +571,45 @@ def resolve_vault_dir() -> Optional[Path]:
     return None
 
 
+def resolve_vault_audio(candidate: Path, vault: Optional[Path]) -> Optional[Path]:
+    """Resolve symlinks and Windows/Git plain-text symlink stubs in studio-vault-private."""
+    p = candidate
+    for _ in range(3):
+        if not p.exists():
+            return None
+        if p.is_symlink():
+            p = p.resolve()
+            continue
+        sz = p.stat().st_size
+        if sz >= 1024:
+            return p
+        # Broken git symlink stored as short plain-text relative path
+        try:
+            rel_target = p.read_text(encoding="utf-8", errors="ignore").strip()
+        except Exception:
+            return None
+        if not rel_target or "\n" in rel_target or len(rel_target) > 260:
+            return None
+        nxt = (p.parent / rel_target)
+        if not nxt.exists() and vault:
+            nxt = vault / rel_target
+        p = nxt
+    return p if p.exists() and p.stat().st_size >= 1024 else None
+
+
 def pick_vault_bgm(vault: Optional[Path], catalog: dict, mood_key: str) -> Optional[Path]:
     if not vault:
         return None
     mood_list = (catalog.get("moods") or {}).get(mood_key) or []
     for rel in mood_list:
-        p = vault / rel
-        if p.exists():
-            return p
+        resolved = resolve_vault_audio(vault / rel, vault)
+        if resolved:
+            return resolved
     all_bgm = catalog.get("bgm") or []
     for rel in all_bgm:
-        p = vault / rel
-        if p.exists():
-            return p
+        resolved = resolve_vault_audio(vault / rel, vault)
+        if resolved:
+            return resolved
     return None
 
 
@@ -578,39 +619,45 @@ def build_4mood_bgm(vault: Optional[Path], catalog: dict, total_sec: float, out_
     act_keys = ["hook_mystery", "rise_corporate", "suspense_crime_tension", "climax_outro"]
     tracks = [pick_vault_bgm(vault, catalog, k) for k in act_keys]
 
+    built_vault = False
     if all(t is not None for t in tracks):
-        seg_dur = dur / 4.0
-        parts: List[Path] = []
-        for idx, tr in enumerate(tracks):
-            seg_wav = TMP_DIR / f"bgm_act_{idx}.wav"
-            run_cmd([
-                "ffmpeg", "-y", "-stream_loop", "-1", "-i", str(tr),
-                "-t", f"{seg_dur + 1.2:.3f}",
-                "-af", "volume=-19dB,aresample=48000",
-                "-ac", "2", str(seg_wav),
-            ])
-            parts.append(seg_wav)
+        try:
+            seg_dur = dur / 4.0
+            parts: List[Path] = []
+            for idx, tr in enumerate(tracks):
+                seg_wav = TMP_DIR / f"bgm_act_{idx}.wav"
+                run_cmd([
+                    "ffmpeg", "-y", "-stream_loop", "-1", "-i", str(tr),
+                    "-t", f"{seg_dur + 1.2:.3f}",
+                    "-af", "volume=-19dB,aresample=48000",
+                    "-ac", "2", str(seg_wav),
+                ])
+                parts.append(seg_wav)
 
-        if seg_dur > 1.5:
-            # Smooth 1.0s crossfades across 4 acts
-            run_cmd([
-                "ffmpeg", "-y",
-                "-i", str(parts[0]), "-i", str(parts[1]),
-                "-i", str(parts[2]), "-i", str(parts[3]),
-                "-filter_complex",
-                "[0:a][1:a]acrossfade=d=1.0:c1=tri:c2=tri[a01];"
-                "[a01][2:a]acrossfade=d=1.0:c1=tri:c2=tri[a012];"
-                "[a012][3:a]acrossfade=d=1.0:c1=tri:c2=tri[aout]",
-                "-map", "[aout]", "-t", f"{dur:.3f}",
-                "-af", f"afade=t=in:st=0:d=0.5,afade=t=out:st={max(dur-0.8,0.2):.3f}:d=0.8",
-                "-ar", "48000", "-ac", "2", str(out_bgm_wav),
-            ])
-        else:
-            run_cmd([
-                "ffmpeg", "-y", "-i", str(parts[0]), "-t", f"{dur:.3f}",
-                "-ar", "48000", "-ac", "2", str(out_bgm_wav),
-            ])
-    else:
+            if seg_dur > 1.5:
+                # Smooth 1.0s crossfades across 4 acts
+                run_cmd([
+                    "ffmpeg", "-y",
+                    "-i", str(parts[0]), "-i", str(parts[1]),
+                    "-i", str(parts[2]), "-i", str(parts[3]),
+                    "-filter_complex",
+                    "[0:a][1:a]acrossfade=d=1.0:c1=tri:c2=tri[a01];"
+                    "[a01][2:a]acrossfade=d=1.0:c1=tri:c2=tri[a012];"
+                    "[a012][3:a]acrossfade=d=1.0:c1=tri:c2=tri[aout]",
+                    "-map", "[aout]", "-t", f"{dur:.3f}",
+                    "-af", f"afade=t=in:st=0:d=0.5,afade=t=out:st={max(dur-0.8,0.2):.3f}:d=0.8",
+                    "-ar", "48000", "-ac", "2", str(out_bgm_wav),
+                ])
+            else:
+                run_cmd([
+                    "ffmpeg", "-y", "-i", str(parts[0]), "-t", f"{dur:.3f}",
+                    "-ar", "48000", "-ac", "2", str(out_bgm_wav),
+                ])
+            built_vault = True
+        except Exception as exc:
+            print(f"[bgm] Vault 4-mood fallback ({exc})", file=sys.stderr)
+
+    if not built_vault:
         # Clean atmospheric drone fallback
         run_cmd([
             "ffmpeg", "-y",
@@ -643,12 +690,14 @@ def build_sfx_lookup(vault: Optional[Path], catalog: dict) -> Dict[str, Path]:
     all_sfx: List[Path] = []
     if vault:
         for rel in (catalog.get("sfx") or []):
-            p = vault / rel
-            if p.exists():
-                all_sfx.append(p)
+            resolved = resolve_vault_audio(vault / rel, vault)
+            if resolved:
+                all_sfx.append(resolved)
     local_va = PUBLIC_DIR / "vault_audio"
     if local_va.exists():
-        all_sfx.extend(sorted(local_va.glob("*")))
+        for p in sorted(local_va.glob("*")):
+            if p.is_file() and p.stat().st_size >= 512:
+                all_sfx.append(p)
 
     def find_match(keywords: List[str]) -> Optional[Path]:
         for kw in keywords:

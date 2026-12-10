@@ -198,7 +198,7 @@ def generate_gemini_tts_chunk(text: str, out_mp3: Path, api_key: str, voice: str
         method="POST",
     )
     try:
-        with urllib.request.urlopen(req, timeout=25) as resp:
+        with urllib.request.urlopen(req, timeout=15) as resp:
             body = json.loads(resp.read().decode("utf-8"))
         part = body["candidates"][0]["content"]["parts"][0]["inlineData"]
         pcm_bytes = base64.b64decode(part["data"])
@@ -539,6 +539,7 @@ def fetch_pixabay_1080p_broll(query: str, out_mp4: Path, pixabay_keys: List[str]
                         raw_dl.unlink(missing_ok=True)
                         continue
                     try:
+                        out_mp4.parent.mkdir(parents=True, exist_ok=True)
                         run_cmd([
                             "ffmpeg", "-y", "-i", str(raw_dl),
                             "-t", "10",
@@ -902,6 +903,10 @@ async def run_pipeline() -> None:
     load_dotenv(ROOT / ".env")
     TMP_DIR.mkdir(parents=True, exist_ok=True)
     PUBLIC_DIR.mkdir(parents=True, exist_ok=True)
+    LOGOS_DIR.mkdir(parents=True, exist_ok=True)
+    PHOTOS_DIR.mkdir(parents=True, exist_ok=True)
+    CUTOUTS_DIR.mkdir(parents=True, exist_ok=True)
+    VIDEOS_DIR.mkdir(parents=True, exist_ok=True)
     OUT_DIR.mkdir(parents=True, exist_ok=True)
 
     doc = json.loads(BEATS_PATH.read_text(encoding="utf-8"))

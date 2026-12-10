@@ -94,6 +94,63 @@ def sanitize_spoken_text(text: str) -> str:
     return re.sub(r"\s+", " ", cleaned).strip()
 
 
+BRAND_META: Dict[str, Tuple[str, str]] = {
+    "hm": ("handm", "E50010"),
+    "aws": ("amazonwebservices", "FF9900"),
+    "amazonaws": ("amazonwebservices", "FF9900"),
+    "visa": ("visa", "1A1F71"),
+    "mastercard": ("mastercard", "EB001B"),
+    "upi": ("upi", "097939"),
+    "paytm": ("paytm", "00BAF2"),
+    "phonepe": ("phonepe", "5F259F"),
+    "razorpay": ("razorpay", "0C2451"),
+    "stripe": ("stripe", "635BFF"),
+    "google": ("google", "4285F4"),
+    "apple": ("apple", "111827"),
+    "nvidia": ("nvidia", "76B900"),
+    "microsoft": ("microsoft", "00A4EF"),
+    "tata": ("tata", "1D4ED8"),
+    "zara": ("zara", "111827"),
+}
+
+
+def sanitize_svg_xml(svg_txt: str) -> str:
+    return re.sub(r"&(?!amp;|lt;|gt;|quot;|apos;|#\d+;|#x[0-9a-fA-F]+;)", "&amp;", svg_txt)
+
+
+def fetch_entity_logo_svg(slug: str) -> str:
+    safe_slug = re.sub(r"[^a-z0-9_-]", "", slug.lower()) or "brand"
+    LOGOS_DIR.mkdir(parents=True, exist_ok=True)
+    out_svg = LOGOS_DIR / f"{safe_slug}.svg"
+    if out_svg.exists() and out_svg.stat().st_size > 80:
+        cleaned = sanitize_svg_xml(out_svg.read_text(encoding="utf-8", errors="ignore"))
+        if "<svg" in cleaned.lower():
+            out_svg.write_text(cleaned, encoding="utf-8")
+            return f"assets/logos/{safe_slug}.svg"
+
+    si_slug, color = BRAND_META.get(safe_slug, (safe_slug, "111827"))
+    cdn_url = f"https://cdn.simpleicons.org/{urllib.parse.quote(si_slug)}/{color}"
+    req = urllib.request.Request(cdn_url, headers={"User-Agent": USER_AGENT})
+    try:
+        with urllib.request.urlopen(req, timeout=12) as resp:
+            txt = sanitize_svg_xml(resp.read().decode("utf-8", errors="ignore"))
+            if "<svg" in txt.lower() and "</svg>" in txt.lower():
+                out_svg.write_text(txt, encoding="utf-8")
+                return f"assets/logos/{safe_slug}.svg"
+    except Exception:
+        pass
+
+    label = safe_slug[:4].upper()
+    fallback = (
+        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">'
+        f'<rect x="4" y="4" width="56" height="56" rx="12" fill="#{color}"/>'
+        f'<text x="32" y="40" text-anchor="middle" font-family="sans-serif" font-size="18" font-weight="800" fill="#FFFFFF">{label}</text>'
+        f'</svg>\n'
+    )
+    out_svg.write_text(fallback, encoding="utf-8")
+    return f"assets/logos/{safe_slug}.svg"
+
+
 # ---------------------------------------------------------------------------
 # 1. Sticky Gemini Achird TTS + edge-tts fallback
 # ---------------------------------------------------------------------------
@@ -765,6 +822,11 @@ async def run_pipeline() -> None:
     for idx, beat in enumerate(beats):
         ra = beat.setdefault("resolvedAssets", {})
         bid = beat.get("id", f"beat_{idx:02d}")
+
+        # Fetch entity brand logos (SimpleIcons + XML &amp; sanitizer) if not yet resolved
+        entities = beat.get("entities") or []
+        if entities and not ra.get("logos"):
+            ra["logos"] = [{"slug": str(ent), "path": fetch_entity_logo_svg(str(ent))} for ent in entities[:4]]
 
         # Cap Pixabay 1080p B-roll strictly to <=20% atmospheric beats
         v_query = beat.get("videoQuery")

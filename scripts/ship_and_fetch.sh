@@ -4,13 +4,34 @@ set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT_DIR"
 
-echo "=== 1. Running Pre-Cloud Watchdog Gate (Gates 1-4, 6-8) ==="
+FORCE=false
+COMMIT_MSG=""
+for arg in "$@"; do
+  if [ "$arg" = "--force" ]; then
+    FORCE=true
+  elif [ -z "$COMMIT_MSG" ]; then
+    COMMIT_MSG="$arg"
+  fi
+done
+[ -z "$COMMIT_MSG" ] && COMMIT_MSG="chore: episode update $(date +%Y%m%d-%H%M%S)"
+
+echo "=== 1. Running Pre-Cloud Watchdog Gate (Gates 1-4, 6-9) ==="
 node scripts/watchdog_check.js --pre-cloud
 
+HASH_FILE="$ROOT_DIR/.last_shipped_beats.sha256"
+CURRENT_BEATS_HASH="$(sha256sum beats.json | awk '{print $1}')"
+if [ "$FORCE" = false ] && [ -f "$HASH_FILE" ]; then
+  LAST_HASH="$(tr -d '[:space:]' < "$HASH_FILE")"
+  if [ "$CURRENT_BEATS_HASH" = "$LAST_HASH" ]; then
+    echo "[SHIP BLOCKED] beats.json SHA256 ($CURRENT_BEATS_HASH) matches .last_shipped_beats.sha256."
+    echo "Update beats.json with a new episode or pass --force to intentionally re-render the same storyboard."
+    exit 1
+  fi
+fi
+
 echo "=== 2. Pushing Lightweight Source & Beats to GitHub ==="
-git add beats.json src/ scripts/ .github/ channels/ public/vault_fonts/ AGENTS.md CLAUDE.md package.json pnpm-lock.yaml .env.example .gitignore
+git add beats.json src/ scripts/ .github/ channels/ public/vault_fonts/ public/assets/logos/ AGENTS.md GEMINI.md CLAUDE.md package.json pnpm-lock.yaml .env.example .gitignore
 if ! git diff --cached --quiet; then
-  COMMIT_MSG="${1:-chore: episode update $(date +%Y%m%d-%H%M%S)}"
   git commit -m "$COMMIT_MSG"
 fi
 git push -u origin main
@@ -57,6 +78,8 @@ mkdir -p "$ROOT_DIR/output"
 [ -f "$BUNDLE_DIR/THUMB_B.png" ] && cp -f "$BUNDLE_DIR/THUMB_B.png" "$ROOT_DIR/output/THUMB_B.png"
 [ -f "$BUNDLE_DIR/THUMB_C.png" ] && cp -f "$BUNDLE_DIR/THUMB_C.png" "$ROOT_DIR/output/THUMB_C.png"
 [ -f "$BUNDLE_DIR/subtitles.srt" ] && cp -f "$BUNDLE_DIR/subtitles.srt" "$ROOT_DIR/output/subtitles.srt"
+
+printf '%s\n' "$CURRENT_BEATS_HASH" > "$HASH_FILE"
 
 echo ""
 echo "=== V6 RENDER DELIVERED ==="

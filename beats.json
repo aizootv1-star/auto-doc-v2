@@ -1,233 +1,375 @@
 {
   "title": "UPI vs Visa & Mastercard: How India Broke the Card Duopoly",
   "channel": "business",
+  "episodeMode": "short-test",
   "fps": 60,
   "width": 1920,
   "height": 1080,
   "transitionFrames": 12,
-  "audioDurationSec": 60,
-  "totalFrames": 3600,
+  "showBurnedSubtitles": false,
+  "audioDurationSec": 52.6,
+  "totalFrames": 3156,
   "beats": [
     {
       "id": "beat_01_hook",
       "style": "2.5d",
       "zone": "paper",
+      "shellMode": "fullbleed",
+      "transitionMode": "hard-cut",
+      "transitionFramesOut": 0,
       "worldPos": { "x": 0, "y": 0, "zoom": 1.0 },
-      "hero": "43% CARD MONOPOLY BROKEN",
-      "narration": "कभी भारत के पेमेंट्स पर वीज़ा और मास्टरकार्ड का राज था, फिर यूपीआई ने गेम पलट दिया।",
-      "displayText": "43% SHARE CRUSHED",
-      "sourceCitation": "RBI / Industry Payment Reports (2018-2026)",
+      "hero": "3% CARD TOLLGATE",
+      "narration": "हर स्वाइप पर तीन प्रतिशत गायब!",
+      "displayText": "HIDDEN SWIPE TAX",
+      "sourceCitation": "RBI MDR Guidelines (2018)",
       "sfx": "paper_slap",
-      "durationInFrames": 360,
-      "entities": ["upi", "visa", "mastercard"],
-      "imageQuery": "smartphone payment",
+      "durationInFrames": 144,
+      "entities": ["visa", "mastercard", "upi"],
+      "imageQuery": "smartphone upi qr payment shop",
+      "allowCutout": true,
       "reactionMood": "shock",
       "data25d": {
-        "headline": "43% CARD MONOPOLY BROKEN",
-        "highlightText": "UPI FLIPPED THE GAME",
-        "subtext": "Zero-fee public rail outran global card giants",
+        "headline": "3% CARD TOLLGATE",
+        "highlightText": "RETAIL MARGINS DRAINED",
+        "subtext": "Every card swipe bled private network fees",
         "tag": "COLD OPEN"
-      }
+      },
+      "subBeats": [
+        { "atRatio": 0.4, "focus": "stat", "zoom": 1.06 }
+      ]
     },
     {
-      "id": "beat_02_unitecon",
+      "id": "beat_02_lobby_friction",
+      "style": "evidence",
+      "zone": "noir",
+      "shellMode": "dark-cinema",
+      "transitionMode": "zoom-in",
+      "transitionFramesOut": 12,
+      "worldPos": { "x": 1800, "y": -200, "zoom": 1.0 },
+      "hero": "GLOBAL CARD LOBBY FRICTION",
+      "narration": "दो हज़ार अठारह में भारत के डिजिटल पेमेंट पर विदेशी कार्ड नेटवर्क का कब्ज़ा था, और उन्होंने मुफ़्त लोकल रेल का विरोध किया।",
+      "displayText": "FOREIGN CARD GRIP",
+      "sourceCitation": "RBI Payment Systems & Reuters (2018-2020)",
+      "sfx": "sub_bass_boom",
+      "durationInFrames": 396,
+      "entities": ["visa", "mastercard", "npci"],
+      "imageQuery": "mumbai stock exchange financial district",
+      "allowCutout": false,
+      "reactionMood": "warning",
+      "sceneData": {
+        "clockTag": "2018 CONFLICT",
+        "nodes": [
+          { "title": "43% CARD SHARE", "detail": "Foreign card rails dominated digital retail spending" },
+          { "title": "FEE & DATA FIGHT", "detail": "Global lobbies flagged zero-fee domestic rules" },
+          { "title": "RBI LOCAL RULE", "detail": "Mandated domestic servers for Indian payment data" }
+        ]
+      },
+      "subBeats": [
+        { "atRatio": 0.25, "focus": "node-1" },
+        { "atRatio": 0.62, "focus": "node-2" }
+      ]
+    },
+    {
+      "id": "beat_03_unitecon",
       "style": "unitecon",
       "zone": "paper",
-      "worldPos": { "x": 2100, "y": 0, "zoom": 1.0 },
-      "hero": "CARD FEES VS ZERO MDR",
-      "narration": "कार्ड हर स्वाइप पर दो से तीन प्रतिशत काटते थे, जबकि छोटा यूपीआई ज़ीरो रहा।",
-      "displayText": "2-3% FEE VS ZERO",
-      "sourceCitation": "NPCI & RBI MDR Framework",
+      "shellMode": "editorial",
+      "transitionMode": "pan",
+      "transitionFramesOut": 12,
+      "worldPos": { "x": 3800, "y": 240, "zoom": 1.0 },
+      "hero": "CARD FEES VS ZERO",
+      "narration": "क्रेडिट कार्ड दो से तीन प्रतिशत काटते थे, जबकि छोटा यूपीआई बिल्कुल शून्य।",
+      "displayText": "2-3% VS 0% FEE",
+      "sourceCitation": "RBI Merchant Discount Circular (2019)",
       "sfx": "data_tally_ticks",
-      "durationInFrames": 360,
-      "entities": ["visa", "mastercard", "upi"],
+      "durationInFrames": 240,
+      "entities": ["visa", "upi", "rupay"],
+      "allowCutout": false,
       "sceneData": {
         "steps": [
-          { "label": "CARD MDR FEE", "value": "2% - 3%", "kind": "loss" },
+          { "label": "CARD MDR", "value": "2% - 3%", "kind": "loss" },
           { "label": "SETTLEMENT", "value": "T+2 DAYS", "kind": "cost" },
-          { "label": "UPI P2P", "value": "0% FREE", "kind": "in" },
-          { "label": "SMALL SHOP", "value": "0% MDR", "kind": "in" }
+          { "label": "UPI RETAIL", "value": "0% MDR", "kind": "in" },
+          { "label": "RUPAY DEBIT", "value": "ZERO FEE", "kind": "in" }
         ]
-      }
+      },
+      "subBeats": [
+        { "atRatio": 0.3, "focus": "steps-2" },
+        { "atRatio": 0.65, "focus": "steps-4" }
+      ]
     },
     {
-      "id": "beat_03_archival",
+      "id": "beat_04_archival",
       "style": "archival",
       "zone": "noir",
-      "worldPos": { "x": 4200, "y": 0, "zoom": 1.0 },
-      "hero": "CHAI STALL TO HYPERMARKET",
-      "narration": "महंगी स्वैप मशीन के बिना, एक क्यूआर कोड ने हर चाय स्टॉल को डिजिटल बना दिया।",
-      "displayText": "QR ON EVERY STREET",
-      "sourceCitation": "NPCI Merchant Network (2025)",
+      "shellMode": "fullbleed",
+      "showCaptions": true,
+      "transitionMode": "hard-cut",
+      "transitionFramesOut": 0,
+      "worldPos": { "x": 5800, "y": 240, "zoom": 1.0 },
+      "hero": "ZERO HARDWARE QR CODE",
+      "narration": "फिर एक कागज़ ने सब बदला।",
+      "displayText": "QR ON EVERY STALL",
+      "sourceCitation": "NPCI Merchant Network Data (2024)",
       "sfx": "shutter_click",
-      "durationInFrames": 360,
-      "entities": ["upi"],
-      "videoQuery": "street market india",
+      "durationInFrames": 144,
+      "entities": ["upi", "bhim"],
+      "videoQuery": "indian street vendor qr code scan",
+      "allowCutout": false,
       "sceneData": {
-        "caption": "ZERO POS HARDWARE NEEDED",
+        "caption": "NO EXPENSIVE SWIPE MACHINE",
         "yearTag": "GROUND REALITY"
-      }
+      },
+      "subBeats": [
+        { "atRatio": 0.45, "focus": "caption" }
+      ]
     },
     {
-      "id": "beat_04_network",
+      "id": "beat_05_network",
       "style": "network",
       "zone": "atlas",
-      "worldPos": { "x": 6300, "y": 0, "zoom": 1.0 },
-      "hero": "OPEN REAL-TIME PAYMENT RAIL",
-      "narration": "एनपीसीआई ने प्राइवेट टोलगेट हटाकर ओपन रेल बनाई, जिससे फोनपे, पेटीएम और गूगल पे जुड़े।",
-      "displayText": "OPEN BANK-TO-BANK RAIL",
-      "sourceCitation": "NPCI Unified Payments Architecture",
+      "shellMode": "editorial",
+      "transitionMode": "pan",
+      "transitionFramesOut": 12,
+      "worldPos": { "x": 7900, "y": -180, "zoom": 1.0 },
+      "hero": "NPCI OPEN BANK RAIL",
+      "narration": "एनपीसीआई ने प्राइवेट टोलगेट हटाकर ओपन बैंक रेल बनाई, जिससे भीम, गूगल पे, फोनपे, पेटीएम और रूपे तुरंत आपस में जुड़े।",
+      "displayText": "ONE INTEROPERABLE SWITCH",
+      "sourceCitation": "NPCI Unified Payments Architecture Spec",
       "sfx": "map_ping",
-      "durationInFrames": 360,
-      "entities": ["phonepe", "paytm", "google", "upi"],
+      "durationInFrames": 372,
+      "entities": ["npci", "bhim", "gpay", "phonepe"],
+      "allowCutout": false,
       "dataNetwork": {
         "title": "NPCI OPEN RAIL",
-        "subtitle": "INTEROPERABLE BANK-TO-BANK SWITCH",
+        "subtitle": "REAL-TIME BANK-TO-BANK SWITCH",
         "hubLabel": "NPCI UPI"
-      }
-    },
-    {
-      "id": "beat_05_dossier",
-      "style": "dossier",
-      "zone": "paper",
-      "worldPos": { "x": 8400, "y": 0, "zoom": 1.0 },
-      "hero": "25.47 BILLION MONTHLY TXNS",
-      "narration": "नतीजा, दो हज़ार छब्बीस में यूपीआई ने हर महीने पच्चीस बिलियन ट्रांज़ैक्शन पार कर लिए।",
-      "displayText": "25.47B MONTHLY TXNS",
-      "sourceCitation": "NPCI Product Statistics (Oct 2026)",
-      "sfx": "paper_slap",
-      "durationInFrames": 360,
-      "entities": ["upi", "phonepe", "google"],
-      "imageQuery": "digital payment",
-      "sceneData": {
-        "stamp": "RECORD",
-        "caseId": "NPCI OCT 2026",
-        "facts": [
-          { "label": "MONTHLY VOLUME", "value": "25.47B TXNS", "highlight": true },
-          { "label": "MONTHLY VALUE", "value": "₹29.8L CR" },
-          { "label": "ANNUAL GROWTH", "value": "+35% YOY" }
-        ],
-        "summary": "Real-time settlement across 600+ Indian banks"
-      }
+      },
+      "subBeats": [
+        { "atRatio": 0.35, "focus": "links" },
+        { "atRatio": 0.7, "focus": "hub" }
+      ]
     },
     {
       "id": "beat_06_candlestick",
       "style": "candlestick",
       "zone": "noir",
-      "worldPos": { "x": 10500, "y": 0, "zoom": 1.0 },
-      "hero": "CARD SHARE SLUMPED TO 21%",
-      "narration": "इसी तेज़ी में भारत में वीज़ा और मास्टरकार्ड का हिस्सा तैंतालीस से इक्कीस प्रतिशत गिर गया।",
+      "shellMode": "dark-cinema",
+      "chartMode": "area-trend",
+      "transitionMode": "hard-cut",
+      "transitionFramesOut": 0,
+      "worldPos": { "x": 9900, "y": -180, "zoom": 1.0 },
+      "hero": "CARD VOLUME SHARE COLLAPSE",
+      "narration": "नतीजा यह हुआ कि भारत के डिजिटल पेमेंट में कार्ड्स का हिस्सा तैंतालीस प्रतिशत से गिरकर इक्कीस प्रतिशत तक आ गया।",
       "displayText": "43% TO 21% DROP",
-      "sourceCitation": "India Retail Digital Payments Share (2025-26)",
+      "sourceCitation": "RBI & NPCI Retail Payments Data (2018-2025)",
       "sfx": "sub_bass_boom",
-      "durationInFrames": 360,
-      "entities": ["visa", "mastercard"],
+      "durationInFrames": 348,
+      "entities": ["visa", "mastercard", "upi"],
+      "allowCutout": false,
       "reactionMood": "warning",
       "sceneData": {
-        "ticker": "CARD VOLUME SHARE",
-        "dropStat": "43% -> ~21% SHARE",
+        "ticker": "CARD SHARE (%)",
+        "dropStat": "43% -> 21%",
+        "unit": "%",
         "candles": [
-          { "label": "2018", "open": 41, "close": 43, "high": 46, "low": 39 },
-          { "label": "2020", "open": 43, "close": 36, "high": 44, "low": 34 },
-          { "label": "2022", "open": 36, "close": 29, "high": 37, "low": 27 },
-          { "label": "2024", "open": 29, "close": 24, "high": 30, "low": 22 },
-          { "label": "2026", "open": 24, "close": 21, "high": 25, "low": 19 }
+          { "label": "2018", "open": 41, "close": 43, "high": 45, "low": 39 },
+          { "label": "2020", "open": 43, "close": 35, "high": 43, "low": 33 },
+          { "label": "2022", "open": 35, "close": 28, "high": 36, "low": 27 },
+          { "label": "2024", "open": 28, "close": 23, "high": 29, "low": 22 },
+          { "label": "2025", "open": 23, "close": 21, "high": 24, "low": 19 }
         ]
-      }
+      },
+      "subBeats": [
+        { "atRatio": 0.35, "focus": "area" },
+        { "atRatio": 0.72, "focus": "drop" }
+      ]
     },
     {
-      "id": "beat_07_rivalry",
+      "id": "beat_07_dossier",
+      "style": "dossier",
+      "zone": "paper",
+      "shellMode": "editorial",
+      "transitionMode": "zoom-in",
+      "transitionFramesOut": 12,
+      "worldPos": { "x": 11900, "y": 220, "zoom": 1.0 },
+      "hero": "18 BILLION MONTHLY TXNS",
+      "narration": "अठारह बिलियन मासिक लेनदेन पार हो चुके।",
+      "displayText": "18B+ MONTHLY RAIL",
+      "sourceCitation": "NPCI UPI Product Statistics (FY 2024-25)",
+      "sfx": "paper_slap",
+      "durationInFrames": 150,
+      "entities": ["upi", "npci", "gpay", "phonepe"],
+      "imageQuery": "mobile payment qr counter store",
+      "allowCutout": true,
+      "sceneData": {
+        "stamp": "VERIFIED",
+        "caseId": "NPCI FY25",
+        "facts": [
+          { "label": "MONTHLY TXNS", "value": "18B+ VOL", "highlight": true },
+          { "label": "MEMBER BANKS", "value": "600+ LIVE" },
+          { "label": "RETAIL P2P", "value": "0% FEE" }
+        ],
+        "summary": "Instant bank-to-bank retail scale"
+      },
+      "subBeats": [
+        { "atRatio": 0.4, "focus": "facts" }
+      ]
+    },
+    {
+      "id": "beat_08_rivalry",
       "style": "rivalry",
       "zone": "paper",
-      "worldPos": { "x": 12600, "y": 0, "zoom": 1.0 },
-      "hero": "80% VOLUME VS CARD DUOPOLY",
-      "narration": "आज अस्सी प्रतिशत डिजिटल लेनदेन यूपीआई पर है, और रूपे कार्ड ने भी घेरा।",
-      "displayText": "80% VS 21% SHARE",
-      "sourceCitation": "NPCI & RBI Retail Payment Data",
+      "shellMode": "editorial",
+      "transitionMode": "pan",
+      "transitionFramesOut": 12,
+      "worldPos": { "x": 14000, "y": -140, "zoom": 1.0 },
+      "hero": "UPI RUPAY VS DUOPOLY",
+      "narration": "आज अस्सी प्रतिशत से ज़्यादा डिजिटल लेनदेन यूपीआई पर चलते हैं, और रूपे ने भी कार्ड बाज़ार में सेंध लगाई।",
+      "displayText": "80%+ VOL VS 21%",
+      "sourceCitation": "RBI Digital Payments Index & NPCI FY25",
       "sfx": "whoosh",
-      "durationInFrames": 360,
-      "entities": ["visa", "upi"],
-      "imageQuery": "credit card",
+      "durationInFrames": 342,
+      "entities": ["visa", "mastercard", "upi", "rupay"],
+      "imageQuery": "mumbai stock exchange financial district",
+      "allowCutout": false,
       "sceneData": {
         "leftName": "VISA + MASTERCARD",
-        "leftStat": "~21% SHARE",
+        "leftStat": "~21% VOL",
         "leftLogoSlug": "visa",
         "rightName": "UPI + RUPAY",
-        "rightStat": "75-80% VOL",
-        "rightLogoSlug": "upi"
-      }
+        "rightStat": "80%+ VOL",
+        "rightLogoSlug": "rupay"
+      },
+      "subBeats": [
+        { "atRatio": 0.3, "focus": "left" },
+        { "atRatio": 0.65, "focus": "right" }
+      ]
     },
     {
-      "id": "beat_08_newswall",
+      "id": "beat_09_newswall",
       "style": "newswall",
       "zone": "paper",
-      "worldPos": { "x": 14700, "y": 0, "zoom": 1.0 },
-      "hero": "2026 MDR POLICY TWIST",
-      "narration": "दो हज़ार छब्बीस में बड़े मर्चेंट चार्ज के बाद भी यूपीआई कार्ड्स से सस्ता है।",
-      "displayText": "0.40% VS 3% FEE",
-      "sourceCitation": "Economic Times / Al Jazeera (2026)",
-      "sfx": "shutter_click",
-      "durationInFrames": 360,
-      "entities": ["upi", "razorpay"],
+      "shellMode": "editorial",
+      "transitionMode": "zoom-in",
+      "transitionFramesOut": 12,
+      "worldPos": { "x": 16000, "y": 160, "zoom": 1.0 },
+      "hero": "INTERCHANGE POLICY REALITY CHECK",
+      "narration": "वॉलेट इंटरचेंज नियम आने पर भी आम बैंक यूपीआई मुफ़्त ही रहा।",
+      "displayText": "RETAIL STAYED FREE",
+      "sourceCitation": "NPCI PPI Interchange Circular & Reuters",
+      "sfx": "marker_scritch",
+      "durationInFrames": 246,
+      "entities": ["upi", "razorpay", "paytm"],
+      "allowCutout": false,
       "sceneData": {
         "headlines": [
           {
-            "outlet": "ECONOMIC TIMES",
-            "date": "2026",
-            "title": "Even with 0.40% MDR above ₹2,000, UPI stays far cheaper than cards"
+            "outlet": "REUTERS",
+            "date": "2023",
+            "title": "NPCI clarifies normal bank-to-bank UPI stays zero-fee for customers"
           },
           {
-            "outlet": "AL JAZEERA",
-            "date": "SEP 2026",
-            "title": "P2P transfers and small merchants under ₹2,000 remain zero-fee"
+            "outlet": "BUSINESS STANDARD",
+            "date": "2024",
+            "title": "RuPay credit card on UPI drives surging domestic merchant spend"
           },
           {
-            "outlet": "TECHCRUNCH",
-            "date": "2025-26",
-            "title": "India's sovereign payment push cuts dependence on Western card rails"
+            "outlet": "RBI BULLETIN",
+            "date": "2025",
+            "title": "UPI handles over four-fifths of India retail digital payments"
           }
         ]
-      }
+      },
+      "subBeats": [
+        { "atRatio": 0.25, "focus": "clip-1" },
+        { "atRatio": 0.65, "focus": "clip-3" }
+      ]
     },
     {
-      "id": "beat_09_geomap",
+      "id": "beat_10_geomap",
       "style": "geomap",
       "zone": "atlas",
-      "worldPos": { "x": 16800, "y": 0, "zoom": 1.0 },
-      "hero": "UPI GOES GLOBAL",
-      "narration": "अब सिंगापुर, यूएई और फ्रांस तक जाकर यूपीआई ग्लोबल कार्ड जायंट्स को चुनौती दे रहा।",
-      "displayText": "INDIA TO GLOBAL RAILS",
-      "sourceCitation": "Natural Earth 110m / NPCI International",
+      "shellMode": "fullbleed",
+      "transitionMode": "pan",
+      "transitionFramesOut": 12,
+      "worldPos": { "x": 18100, "y": 0, "zoom": 1.0 },
+      "hero": "INDIA EXPORTS PUBLIC RAILS",
+      "narration": "अब मुंबई से निकलकर यूपीआई सिंगापुर, यूएई और फ्रांस तक फैल रहा है, जहां भारतीय यात्री सीधे स्कैन करके पेमेंट करते हैं।",
+      "displayText": "MUMBAI TO GLOBAL",
+      "sourceCitation": "NPCI International & Natural Earth 110m",
       "sfx": "map_ping",
-      "durationInFrames": 360,
-      "entities": ["upi", "stripe"],
+      "durationInFrames": 372,
+      "entities": ["npci", "upi", "bhim"],
+      "allowCutout": false,
       "sceneData": {
         "origin": "MUMBAI",
         "destination": "SINGAPORE",
-        "metric": "7+ COUNTRIES LIVE"
-      }
+        "destinations": ["SINGAPORE", "UAE", "FRANCE"],
+        "metric": "7+ NATIONS LIVE"
+      },
+      "subBeats": [
+        { "atRatio": 0.35, "focus": "arcs" },
+        { "atRatio": 0.72, "focus": "hubs" }
+      ]
     },
     {
-      "id": "beat_10_evidence",
-      "style": "evidence",
+      "id": "beat_11_archival_scale",
+      "style": "archival",
       "zone": "noir",
-      "worldPos": { "x": 18900, "y": 0, "zoom": 1.0 },
-      "hero": "PUBLIC INFRASTRUCTURE WINS",
-      "narration": "सबक साफ है, पब्लिक डिजिटल रेल दुनिया की सबसे बड़ी मोनोपॉली को भी हरा देती है।",
-      "displayText": "OPEN RAIL WINS",
-      "sourceCitation": "NPCI India Stack Case Study",
-      "sfx": "sub_bass_boom",
-      "durationInFrames": 360,
-      "entities": ["upi", "visa", "mastercard"],
-      "imageQuery": "mumbai skyline",
+      "shellMode": "dark-cinema",
+      "showCaptions": true,
+      "transitionMode": "hard-cut",
+      "transitionFramesOut": 0,
+      "worldPos": { "x": 20100, "y": 0, "zoom": 1.0 },
+      "hero": "SOVEREIGN DIGITAL RAIL MODEL",
+      "narration": "यह मॉडल अब दुनिया देखती है।",
+      "displayText": "NEW GLOBAL BENCHMARK",
+      "sourceCitation": "BIS & IMF Digital Public Infrastructure Brief",
+      "sfx": "shutter_click",
+      "durationInFrames": 144,
+      "entities": ["upi", "npci"],
+      "videoQuery": "mumbai stock exchange financial district",
+      "allowCutout": false,
       "sceneData": {
-        "clockTag": "FINAL VERDICT",
-        "nodes": [
-          { "title": "ZERO P2P FEE", "detail": "Eliminated 2-3% tollgate on everyday retail" },
-          { "title": "80% DIGITAL SHARE", "detail": "Outscaled Visa & Mastercard in domestic volume" },
-          { "title": "OPEN RAIL WINS", "detail": "Sovereign public infrastructure beats private duopoly" }
+        "caption": "PUBLIC INFRASTRUCTURE AT NATIONAL SCALE",
+        "yearTag": "GLOBAL IMPACT"
+      },
+      "subBeats": [
+        { "atRatio": 0.45, "focus": "caption" }
+      ]
+    },
+    {
+      "id": "beat_12_2d_verdict",
+      "style": "2d",
+      "zone": "noir",
+      "shellMode": "dark-cinema",
+      "transitionMode": "zoom-in",
+      "transitionFramesOut": 0,
+      "worldPos": { "x": 22000, "y": 0, "zoom": 1.0 },
+      "hero": "OPEN RAIL BEATS DUOPOLY",
+      "narration": "अंत में सबक बिल्कुल साफ है, सस्ती पब्लिक डिजिटल रेल किसी भी ग्लोबल कार्ड मोनोपॉली को हमेशा के लिए तोड़ सकती है।",
+      "displayText": "80% VS 21% VERDICT",
+      "sourceCitation": "NPCI & RBI Annual Payments Review (2025)",
+      "sfx": "pop",
+      "durationInFrames": 342,
+      "entities": ["upi", "rupay", "visa", "mastercard"],
+      "allowCutout": false,
+      "data2d": {
+        "variant": "bar-chart",
+        "label": "RETAIL PAYMENT SHIFT (%)",
+        "value": 79,
+        "unit": "%",
+        "items": [
+          { "label": "2018 CARD SHARE", "value": 43, "color": "#F59E0B" },
+          { "label": "2025 CARD SHARE", "value": 21, "color": "#EF4444" },
+          { "label": "2025 UPI SHARE", "value": 79, "color": "#10B981" }
         ]
-      }
+      },
+      "subBeats": [
+        { "atRatio": 0.35, "focus": "bars" },
+        { "atRatio": 0.72, "focus": "verdict" }
+      ]
     }
   ],
   "captions": []

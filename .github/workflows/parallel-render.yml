@@ -268,9 +268,41 @@ jobs:
               -c:a aac -b:a 128k -movflags +faststart out/preview_720p.mp4
           fi
 
-          # 12-frame QA grid
+          # 12-frame QA grid + non-blocking PIL frozen/black tile check
           STEP=$(awk "BEGIN { printf \"%.3f\", ($DUR > 1 ? $DUR / 12 : 1) }")
           ffmpeg -y -i out/final_video.mp4 -vf "fps=1/$STEP,scale=640:360,tile=4x3" -frames:v 1 out/qa_grid.png
+          python3 - <<'PY' || true
+          from PIL import Image, ImageChops, ImageStat
+          try:
+              grid = Image.open("out/qa_grid.png").convert("RGB")
+              cols, rows = 4, 3
+              tw, th = grid.width // cols, grid.height // rows
+              prev_tile = None
+              prev_is_black = False
+              warnings = []
+              for idx in range(cols * rows):
+                  r, c = divmod(idx, cols)
+                  tile = grid.crop((c * tw, r * th, (c + 1) * tw, (r + 1) * th))
+                  lstat = ImageStat.Stat(tile.convert("L"))
+                  is_black = lstat.mean[0] < 8.0 and lstat.stddev[0] < 6.0
+                  if is_black:
+                      warnings.append(f"Tile #{idx + 1} appears black/blank (mean_luma={lstat.mean[0]:.1f})")
+                  if prev_tile is not None and not (prev_is_black and is_black):
+                      diff = ImageChops.difference(prev_tile, tile).convert("L")
+                      hist = diff.histogram()
+                      sim = sum(hist[:4]) / max(1, tw * th)
+                      if sim > 0.985:
+                          warnings.append(f"Adjacent QA tiles #{idx} -> #{idx + 1} are {sim * 100:.2f}% identical (possible freeze)")
+                  prev_tile = tile
+                  prev_is_black = is_black
+              if warnings:
+                  for w in warnings:
+                      print(f"::warning::{w}")
+              else:
+                  print("[QA-TILE-CHECK PASS] 12 QA tiles varied & non-black.")
+          except Exception as exc:
+              print(f"[QA-TILE-CHECK] Warning check skipped safely: {exc}")
+          PY
 
           # Generate thumbnails & upload kit with cutouts + CREDITS
           python3 scripts/package_youtube.py

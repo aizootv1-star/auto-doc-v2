@@ -10,9 +10,14 @@ import {
   useVideoConfig,
 } from 'remotion';
 import { EDITORIAL_FONTS, EDITORIAL_ZONES, resolveBeatZone } from '../theme/editorialTheme';
-import type { BeatStyle, ResolvedAssets, WordTimestamp, ZoneMode } from '../types';
+import type { BeatStyle, ResolvedAssets, ShellMode, WordTimestamp, ZoneMode } from '../types';
 
 export const BeatGridContext = createContext<number[]>([]);
+export const SubtitleSafeContext = createContext<boolean>(false);
+
+export function useCaptionsVisible(): boolean {
+  return useContext(SubtitleSafeContext);
+}
 
 export interface WordSyncValue {
   words: WordTimestamp[];
@@ -29,8 +34,9 @@ export function useBeatGridPulse(windowSec = 0.14): number {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const peaks = useContext(BeatGridContext);
+  const { beatStartSec } = useContext(WordSyncContext);
   if (!peaks || peaks.length === 0) return 0;
-  const now = frame / fps;
+  const now = beatStartSec + frame / fps;
   let best = 0;
   for (let i = 0; i < peaks.length; i++) {
     const d = Math.abs(now - peaks[i]);
@@ -196,33 +202,70 @@ export const PaperRoughDefs: React.FC<{ id?: string }> = ({ id = 'vox-rough' }) 
   </svg>
 );
 
+const FULLBLEED_DEFAULT_STYLES = new Set<string>([
+  'archival',
+  'geomap',
+  'evidence',
+  'candlestick',
+  'chapter',
+  'quote',
+]);
+
+const DARK_CINEMA_DEFAULT_STYLES = new Set<string>([
+  'terminal',
+  'dark-documentary',
+  'dark-keynote',
+  'security-xray',
+  'thermal-camera',
+]);
+
+export function resolveShellMode(shellMode?: ShellMode, style?: BeatStyle): ShellMode {
+  if (shellMode) return shellMode;
+  if (style && FULLBLEED_DEFAULT_STYLES.has(style)) return 'fullbleed';
+  if (style && DARK_CINEMA_DEFAULT_STYLES.has(style)) return 'dark-cinema';
+  return 'editorial';
+}
+
 interface SceneShellProps {
   style: BeatStyle;
   zone?: ZoneMode;
+  shellMode?: ShellMode;
   heroTitle: string;
   badgeText?: string;
   sourceCitation?: string;
   assets?: ResolvedAssets;
   hideHeader?: boolean;
   fullBleedStage?: boolean;
+  hideBackdropMedia?: boolean;
   children: React.ReactNode;
 }
 
 export const SceneShell: React.FC<SceneShellProps> = ({
   style,
   zone,
+  shellMode,
   heroTitle,
   badgeText,
   sourceCitation,
   assets,
   hideHeader = false,
   fullBleedStage = false,
+  hideBackdropMedia = false,
   children,
 }) => {
   const frame = useCurrentFrame();
   const { fps, durationInFrames } = useVideoConfig();
-  const palette = EDITORIAL_ZONES[resolveBeatZone(zone, style)];
+  const captionsVisible = useCaptionsVisible();
+  const resolvedShell = resolveShellMode(shellMode, style);
+  const effectiveZone: ZoneMode =
+    resolvedShell === 'dark-cinema' && !zone ? 'noir' : resolveBeatZone(zone, style);
+  const palette = EDITORIAL_ZONES[effectiveZone];
   const beatPulse = useBeatGridPulse();
+
+  const effectiveFullBleed = fullBleedStage || resolvedShell === 'fullbleed' || resolvedShell === 'dark-cinema';
+  const showTopHeader = !hideHeader && resolvedShell === 'editorial';
+  const bottomSafePx = captionsVisible ? 182 : 42;
+  const sourceBottomPx = captionsVisible ? 136 : 28;
 
   const headerEnter = spring({
     frame,
@@ -246,7 +289,7 @@ export const SceneShell: React.FC<SceneShellProps> = ({
   return (
     <AbsoluteFill
       style={{
-        backgroundColor: palette.bg,
+        backgroundColor: resolvedShell === 'dark-cinema' ? '#0B0F17' : palette.bg,
         fontFamily: EDITORIAL_FONTS.body,
         color: palette.ink,
         overflow: 'hidden',
@@ -254,9 +297,9 @@ export const SceneShell: React.FC<SceneShellProps> = ({
     >
       <PaperRoughDefs />
 
-      {/* LAYER (a): Full-Bleed Graded Backdrop (Video B-Roll / Graded Photo / Procedural Editorial Texture) */}
+      {/* LAYER (a): Full-Bleed Graded Backdrop (Video B-Roll / Graded Photo / Clean Procedural Texture) */}
       <AbsoluteFill style={{ pointerEvents: 'none' }}>
-        {assets?.video ? (
+        {!hideBackdropMedia && assets?.video ? (
           <OffthreadVideo
             src={staticFile(assets.video)}
             muted
@@ -264,12 +307,12 @@ export const SceneShell: React.FC<SceneShellProps> = ({
               width: '100%',
               height: '100%',
               objectFit: 'cover',
-              filter: palette.isDark
-                ? 'contrast(1.12) brightness(0.45) saturate(0.85)'
+              filter: palette.isDark || resolvedShell === 'fullbleed'
+                ? 'contrast(1.1) brightness(0.62) saturate(0.92)'
                 : 'contrast(1.06) brightness(0.95) saturate(0.55) opacity(0.24)',
             }}
           />
-        ) : assets?.photo ? (
+        ) : !hideBackdropMedia && assets?.photo ? (
           <Img
             src={staticFile(assets.photo)}
             style={{
@@ -277,9 +320,16 @@ export const SceneShell: React.FC<SceneShellProps> = ({
               height: '100%',
               objectFit: 'cover',
               transform: `scale(${bgScale})`,
-              filter: palette.isDark
-                ? 'grayscale(0.65) contrast(1.18) brightness(0.32)'
+              filter: palette.isDark || resolvedShell === 'dark-cinema'
+                ? 'grayscale(0.55) contrast(1.16) brightness(0.38)'
                 : 'grayscale(0.7) contrast(1.08) opacity(0.18)',
+            }}
+          />
+        ) : resolvedShell === 'dark-cinema' ? (
+          <AbsoluteFill
+            style={{
+              background:
+                'radial-gradient(circle at 50% 40%, rgba(30, 41, 59, 0.55) 0%, #090D16 74%)',
             }}
           />
         ) : (
@@ -325,19 +375,19 @@ export const SceneShell: React.FC<SceneShellProps> = ({
       {/* LAYER (b) + (c): Full-Frame Stage & Hammer Typography */}
       <AbsoluteFill
         style={{
-          padding: fullBleedStage ? 0 : '36px 72px 152px',
+          padding: effectiveFullBleed ? 0 : `36px 72px ${bottomSafePx}px`,
           display: 'flex',
           flexDirection: 'column',
           justifyContent: 'space-between',
         }}
       >
-        {!hideHeader && (
+        {showTopHeader && (
           <div
             style={{
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'space-between',
-              padding: fullBleedStage ? '36px 72px 0' : 0,
+              padding: effectiveFullBleed ? '36px 72px 0' : 0,
               zIndex: 8,
               transform: `translateY(${interpolate(headerEnter, [0, 1], [-18, 0])}px)`,
               opacity: interpolate(headerEnter, [0, 1], [0.65, 1]),
@@ -401,23 +451,25 @@ export const SceneShell: React.FC<SceneShellProps> = ({
         </div>
       </AbsoluteFill>
 
-      {/* SOURCE: Attribution Tag (strictly above 150px subtitle safe-zone) */}
+      {/* SOURCE: Attribution Tag (strictly respects active subtitle safe-zone) */}
       {sourceCitation && (
         <div
           style={{
             position: 'absolute',
-            right: 72,
-            bottom: 136,
+            right: 56,
+            bottom: sourceBottomPx,
             zIndex: 12,
             opacity: citationOpacity,
             fontFamily: EDITORIAL_FONTS.mono,
-            fontSize: 15,
+            fontSize: 14,
             fontWeight: 700,
-            padding: '7px 14px 9px',
+            padding: '6px 12px 8px',
             borderRadius: 6,
-            backgroundColor: palette.isDark ? 'rgba(0,0,0,0.74)' : 'rgba(255,255,255,0.94)',
+            backgroundColor: palette.isDark || resolvedShell === 'fullbleed'
+              ? 'rgba(0,0,0,0.72)'
+              : 'rgba(255,255,255,0.92)',
             border: `1.5px solid ${palette.cardBorder}`,
-            color: palette.mutedInk,
+            color: palette.isDark || resolvedShell === 'fullbleed' ? '#CBD5E1' : palette.mutedInk,
             overflow: 'hidden',
           }}
         >

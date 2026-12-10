@@ -4,17 +4,88 @@ import { EDITORIAL_FONTS, EDITORIAL_ZONES, resolveBeatZone } from '../theme/edit
 import type { ResolvedAssets, ZoneMode } from '../types';
 import { SceneShell, useWordReveal } from './SceneShell';
 
+interface TimelineEvent {
+  year: string;
+  label: string;
+  highlight?: boolean;
+}
+
+const TimelineEventCol: React.FC<{
+  ev: TimelineEvent;
+  index: number;
+  ink: string;
+  danger: string;
+  accent: string;
+  bg: string;
+}> = ({ ev, index, ink, danger, accent, bg }) => {
+  const frame = useCurrentFrame();
+  const { fps } = useVideoConfig();
+  const reveal = useWordReveal(ev.year, 0.35 + index * 0.55);
+  const pop = spring({
+    frame: Math.max(0, frame - (8 + index * 10)),
+    fps,
+    config: { damping: 14, stiffness: 130 },
+  });
+  const k = Math.min(1, reveal * 0.6 + pop * 0.4);
+
+  return (
+    <div
+      style={{
+        textAlign: 'left',
+        transform: `translateY(${interpolate(k, [0, 1], [36, 0])}px)`,
+        opacity: k,
+      }}
+    >
+      <div
+        style={{
+          fontFamily: EDITORIAL_FONTS.poster,
+          fontSize: 108,
+          lineHeight: 0.92,
+          fontWeight: 900,
+          color: ev.highlight ? danger : ink,
+          letterSpacing: '-0.02em',
+          marginBottom: 28,
+        }}
+      >
+        {ev.year}
+      </div>
+      <div
+        style={{
+          width: 30,
+          height: 30,
+          borderRadius: '50%',
+          backgroundColor: ev.highlight ? danger : accent,
+          border: `5px solid ${bg}`,
+          marginBottom: 28,
+        }}
+      />
+      <div
+        style={{
+          fontFamily: EDITORIAL_FONTS.editorial,
+          fontSize: 42,
+          lineHeight: 1.12,
+          fontWeight: 800,
+          color: ev.highlight ? danger : ink,
+          textTransform: 'uppercase',
+        }}
+      >
+        {ev.label}
+      </div>
+    </div>
+  );
+};
+
 export const HeroTimelineScroll: React.FC<{
   heroTitle: string;
   zone?: ZoneMode;
   assets?: ResolvedAssets;
   sourceCitation?: string;
   data?: {
-    events?: Array<{ year: string; label: string; highlight?: boolean }>;
+    events?: TimelineEvent[];
   };
 }> = ({ heroTitle, zone, assets, sourceCitation, data }) => {
   const frame = useCurrentFrame();
-  const { fps, durationInFrames } = useVideoConfig();
+  const { durationInFrames } = useVideoConfig();
   const palette = EDITORIAL_ZONES[resolveBeatZone(zone, 'timeline')];
 
   const events = data?.events ?? [
@@ -80,61 +151,17 @@ export const HeroTimelineScroll: React.FC<{
             position: 'relative',
           }}
         >
-          {events.map((ev, i) => {
-            const reveal = useWordReveal(ev.year, 0.35 + i * 0.55);
-            const pop = spring({
-              frame: Math.max(0, frame - (8 + i * 10)),
-              fps,
-              config: { damping: 14, stiffness: 130 },
-            });
-            const k = Math.min(1, reveal * 0.6 + pop * 0.4);
-            return (
-              <div
-                key={i}
-                style={{
-                  textAlign: 'left',
-                  transform: `translateY(${interpolate(k, [0, 1], [36, 0])}px)`,
-                  opacity: k,
-                }}
-              >
-                <div
-                  style={{
-                    fontFamily: EDITORIAL_FONTS.poster,
-                    fontSize: 108,
-                    lineHeight: 0.92,
-                    fontWeight: 900,
-                    color: ev.highlight ? palette.danger : palette.ink,
-                    letterSpacing: '-0.02em',
-                    marginBottom: 28,
-                  }}
-                >
-                  {ev.year}
-                </div>
-                <div
-                  style={{
-                    width: 30,
-                    height: 30,
-                    borderRadius: '50%',
-                    backgroundColor: ev.highlight ? palette.danger : palette.accent,
-                    border: `5px solid ${palette.bg}`,
-                    marginBottom: 28,
-                  }}
-                />
-                <div
-                  style={{
-                    fontFamily: EDITORIAL_FONTS.editorial,
-                    fontSize: 42,
-                    lineHeight: 1.12,
-                    fontWeight: 800,
-                    color: ev.highlight ? palette.danger : palette.ink,
-                    textTransform: 'uppercase',
-                  }}
-                >
-                  {ev.label}
-                </div>
-              </div>
-            );
-          })}
+          {events.map((ev, i) => (
+            <TimelineEventCol
+              key={i}
+              ev={ev}
+              index={i}
+              ink={palette.ink}
+              danger={palette.danger}
+              accent={palette.accent}
+              bg={palette.bg}
+            />
+          ))}
         </div>
       </div>
     </SceneShell>

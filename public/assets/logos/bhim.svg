@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 64" role="img" aria-label="BHIM">
+  <title>BHIM</title>
+  <polygon points="10,12 36,32 10,52 19,32" fill="#F37021"/>
+  <polygon points="24,12 50,32 24,52 33,32" fill="#097939"/>
+  <text x="58" y="44" font-family="Arial Black, sans-serif" font-size="34" font-weight="900" fill="#111827" letter-spacing="1">BHIM</text>
+</svg>

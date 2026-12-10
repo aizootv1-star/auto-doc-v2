@@ -10,26 +10,20 @@ import {
 import type { Beat, BeatsDocument, WorldPos } from '../types';
 import { EDITORIAL_ZONES, resolveBeatZone } from '../theme/editorialTheme';
 import { WordSyncContext } from './SceneShell';
+import { buildDeterministicTimeline } from './transitionUtils';
 
 interface InfiniteWorldCanvasProps {
   doc: BeatsDocument;
   renderBeat: (beat: Beat) => React.ReactNode;
 }
 
-function getBeatWorldPos(beat: Beat, index: number): Required<WorldPos> {
-  if (beat.worldPos) {
-    return {
-      x: beat.worldPos.x,
-      y: beat.worldPos.y,
-      zoom: beat.worldPos.zoom ?? 1,
-      tiltX: beat.worldPos.tiltX ?? 0,
-      tiltY: beat.worldPos.tiltY ?? 0,
-    };
-  }
-  const x = index * 2100;
-  const y = 0;
-  return { x, y, zoom: 1, tiltX: 0, tiltY: 0 };
-}
+const PAN_OFFSETS: Array<[number, number]> = [
+  [2100, 0],
+  [1850, 720],
+  [2100, -640],
+  [1950, 480],
+  [2100, -480],
+];
 
 export const InfiniteWorldCanvas: React.FC<InfiniteWorldCanvasProps> = ({
   doc,
@@ -46,17 +40,40 @@ export const InfiniteWorldCanvas: React.FC<InfiniteWorldCanvasProps> = ({
   const overlapFrames = Math.max(0, doc.transitionFrames ?? 12);
 
   const timeline = useMemo(() => {
-    let cursor = 0;
-    return doc.beats.map((beat, idx) => {
-      const start = cursor;
-      const dur = Math.max(1, beat.durationInFrames);
-      const end = start + dur;
-      const stepOverlap =
-        idx < doc.beats.length - 1 ? Math.min(overlapFrames, Math.max(0, dur - 1)) : 0;
-      cursor = end - stepOverlap;
-      const pos = getBeatWorldPos(beat, idx);
-      const zoneMode = resolveBeatZone(beat.zone, beat.style);
-      return { beat, idx, start, end, dur, stepOverlap, pos, zoneMode };
+    const base = buildDeterministicTimeline(doc.beats, overlapFrames);
+    let curX = 0;
+    let curY = 0;
+
+    return base.map((seg, idx) => {
+      if (idx > 0) {
+        const prev = base[idx - 1];
+        if (prev.transitionOut === 'zoom-in') {
+          // Keep exact (x, y) anchor for seamless Z-axis push-through crossfade
+        } else if (prev.transitionOut === 'pan') {
+          const [dx, dy] = PAN_OFFSETS[idx % PAN_OFFSETS.length];
+          curX += dx;
+          curY += dy;
+        } else {
+          // Hard cut: instant jump to clean next spatial slot
+          curX += 2100;
+          curY = (idx % 2 === 0 ? 1 : -1) * 320;
+        }
+      }
+
+      const wp: WorldPos | undefined = seg.beat.worldPos;
+      const pos: Required<WorldPos> = {
+        x: curX,
+        y: curY,
+        zoom: wp?.zoom ?? 1,
+        tiltX: wp?.tiltX ?? 0,
+        tiltY: wp?.tiltY ?? 0,
+      };
+
+      return {
+        ...seg,
+        pos,
+        zoneMode: resolveBeatZone(seg.beat.zone, seg.beat.style),
+      };
     });
   }, [doc.beats, overlapFrames]);
 
@@ -66,7 +83,7 @@ export const InfiniteWorldCanvas: React.FC<InfiniteWorldCanvasProps> = ({
     }
     if (timeline.length === 1) {
       const only = timeline[0];
-      const push = interpolate(frame, [0, only.dur], [1.0, 1.03], {
+      const push = interpolate(frame, [0, only.dur], [1.0, 1.045], {
         extrapolateLeft: 'clamp',
         extrapolateRight: 'clamp',
       });
@@ -104,7 +121,12 @@ export const InfiniteWorldCanvas: React.FC<InfiniteWorldCanvasProps> = ({
     let tiltX = curr.pos.tiltX;
     let tiltY = curr.pos.tiltY;
 
-    if (segIdx < timeline.length - 1 && curr.stepOverlap > 0 && frame >= panOutStart) {
+    if (
+      segIdx < timeline.length - 1 &&
+      curr.stepOverlap > 0 &&
+      curr.transitionOut === 'pan' &&
+      frame >= panOutStart
+    ) {
       const t = interpolate(frame, [panOutStart, curr.end], [0, 1], {
         easing: ease,
         extrapolateLeft: 'clamp',
@@ -115,12 +137,15 @@ export const InfiniteWorldCanvas: React.FC<InfiniteWorldCanvasProps> = ({
       zoom = curr.pos.zoom + (next.pos.zoom - curr.pos.zoom) * t;
       tiltX = curr.pos.tiltX + (next.pos.tiltX - curr.pos.tiltX) * t;
       tiltY = curr.pos.tiltY + (next.pos.tiltY - curr.pos.tiltY) * t;
-    } else {
+    } else if (curr.transitionOut !== 'zoom-in' || frame < panOutStart) {
       const settleT = interpolate(frame, [soloStart, Math.max(soloStart + 1, panOutStart)], [0, 1], {
         extrapolateLeft: 'clamp',
         extrapolateRight: 'clamp',
       });
-      const localPush = 1.0 + 0.025 * Math.sin(Math.PI * settleT);
+      const localPush =
+        curr.transitionOut === 'hard-cut'
+          ? 1.0 + 0.035 * settleT
+          : 1.0 + 0.02 * Math.sin(Math.PI * settleT);
       zoom = curr.pos.zoom * localPush;
     }
 
@@ -157,7 +182,7 @@ export const InfiniteWorldCanvas: React.FC<InfiniteWorldCanvasProps> = ({
         overflow: 'hidden',
       }}
     >
-      {/* Global 60fps Continuous Camera Rig (Full-Bleed Scenes, Zero PPT Boxes, Zero Orange Arrows) */}
+      {/* Global 60fps Camera Rig supporting Hard-Cut, Z-Axis Zoom-In, and Spatial Pan */}
       <div
         style={{
           position: 'absolute',
@@ -167,27 +192,59 @@ export const InfiniteWorldCanvas: React.FC<InfiniteWorldCanvasProps> = ({
           transform: `translate3d(960px, 540px, 0) scale(${camera.zoom}) rotateX(${camera.tiltX}deg) rotateY(${camera.tiltY}deg) translate3d(${-camera.x}px, ${-camera.y}px, 0)`,
         }}
       >
-        {windowedTimeline.map(({ beat, start, dur, pos }) => (
-          <div
-            key={beat.id}
-            style={{
-              position: 'absolute',
-              left: pos.x - 960,
-              top: pos.y - 540,
-              width: 1920,
-              height: 1080,
-              overflow: 'hidden',
-            }}
-          >
-            <Sequence from={start} durationInFrames={dur} layout="none">
-              <WordSyncContext.Provider
-                value={{ words, beatStartSec: start / fps }}
-              >
-                {renderBeat(beat)}
-              </WordSyncContext.Provider>
-            </Sequence>
-          </div>
-        ))}
+        {windowedTimeline.map(({ beat, idx, start, end, dur, stepOverlap, transitionOut, pos }) => {
+          const prevSeg = idx > 0 ? timeline[idx - 1] : null;
+          let zOpacity = 1;
+          let zScale = 1;
+          let zIndex = idx;
+
+          if (transitionOut === 'zoom-in' && stepOverlap > 0 && frame >= end - stepOverlap) {
+            const p = interpolate(frame, [end - stepOverlap, end], [0, 1], {
+              extrapolateLeft: 'clamp',
+              extrapolateRight: 'clamp',
+            });
+            zOpacity = 1 - p;
+            zScale = interpolate(p, [0, 1], [1.0, 1.18]);
+            zIndex = idx + 1;
+          } else if (
+            prevSeg &&
+            prevSeg.transitionOut === 'zoom-in' &&
+            prevSeg.stepOverlap > 0 &&
+            frame < start + prevSeg.stepOverlap
+          ) {
+            const p = interpolate(frame, [start, start + prevSeg.stepOverlap], [0, 1], {
+              extrapolateLeft: 'clamp',
+              extrapolateRight: 'clamp',
+            });
+            zOpacity = p;
+            zScale = interpolate(p, [0, 1], [0.92, 1.0]);
+          }
+
+          return (
+            <div
+              key={beat.id}
+              style={{
+                position: 'absolute',
+                left: pos.x - 960,
+                top: pos.y - 540,
+                width: 1920,
+                height: 1080,
+                overflow: 'hidden',
+                opacity: zOpacity,
+                zIndex,
+                transform: zScale !== 1 ? `scale(${zScale})` : undefined,
+              }}
+            >
+              <Sequence from={start} durationInFrames={dur} layout="none">
+                <WordSyncContext.Provider
+                  value={{ words, beatStartSec: start / fps }}
+                >
+                  {renderBeat(beat)}
+                </WordSyncContext.Provider>
+              </Sequence>
+            </div>
+          );
+        })}
       </div>
     </AbsoluteFill>
   );

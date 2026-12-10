@@ -1,7 +1,8 @@
 import React from 'react';
 import { Img, interpolate, spring, staticFile, useCurrentFrame, useVideoConfig } from 'remotion';
+import { CameraRig25D } from '../presets/MotionPrimitives';
 import { EDITORIAL_FONTS, EDITORIAL_ZONES, resolveBeatZone } from '../theme/editorialTheme';
-import type { ResolvedAssets, ZoneMode } from '../types';
+import type { ResolvedAssets, ShellMode, ZoneMode } from '../types';
 import { SceneShell, useTactileFrame, useWordReveal } from './SceneShell';
 
 interface DossierFact {
@@ -10,9 +11,43 @@ interface DossierFact {
   highlight?: boolean;
 }
 
+const DossierFactRow: React.FC<{ fact: DossierFact; index: number }> = ({ fact, index }) => {
+  const rev = useWordReveal(fact.value, 0.3 + index * 0.25);
+  return (
+    <div
+      style={{
+        display: 'flex',
+        justifyContent: 'space-between',
+        alignItems: 'baseline',
+        gap: 24,
+        borderBottom: '2px dashed #CBD5E1',
+        paddingBottom: 14,
+        opacity: rev,
+        transform: `translateY(${interpolate(rev, [0, 1], [16, 0])}px)`,
+      }}
+    >
+      <span style={{ fontFamily: EDITORIAL_FONTS.mono, fontSize: 22, fontWeight: 700, color: '#475569' }}>
+        {fact.label}
+      </span>
+      <span
+        style={{
+          fontFamily: EDITORIAL_FONTS.poster,
+          fontSize: 52,
+          color: fact.highlight ? '#DC2626' : '#111827',
+          textAlign: 'right',
+        }}
+      >
+        {fact.value}
+      </span>
+    </div>
+  );
+};
+
 export const HeroDossierCard: React.FC<{
   heroTitle: string;
   zone?: ZoneMode;
+  shellMode?: ShellMode;
+  allowCutout?: boolean;
   assets?: ResolvedAssets;
   sourceCitation?: string;
   data?: {
@@ -21,7 +56,7 @@ export const HeroDossierCard: React.FC<{
     facts?: DossierFact[];
     summary?: string;
   };
-}> = ({ heroTitle, zone, assets, sourceCitation, data }) => {
+}> = ({ heroTitle, zone, shellMode, allowCutout, assets, sourceCitation, data }) => {
   const frame = useCurrentFrame();
   const tactile = useTactileFrame(12);
   const { fps } = useVideoConfig();
@@ -37,113 +72,115 @@ export const HeroDossierCard: React.FC<{
         { label: 'PERIOD', value: 'FY 2019 — 2024' },
       ];
 
-  const cutoutOrPhoto = assets?.cutout ?? assets?.photo;
+  const visualAsset =
+    allowCutout === false
+      ? assets?.photo
+      : assets?.cutout ?? assets?.photo;
 
   return (
     <SceneShell
       style="dossier"
       zone={zone}
+      shellMode={shellMode}
       heroTitle={heroTitle}
       badgeText={data?.caseId ?? 'CASE FILE'}
       sourceCitation={sourceCitation}
       assets={assets}
     >
-      <div
-        style={{
-          width: '100%',
-          display: 'grid',
-          gridTemplateColumns: cutoutOrPhoto ? '1.25fr 0.75fr' : '1fr',
-          gap: 44,
-          alignItems: 'center',
-        }}
-      >
+      <CameraRig25D zoomPunch={1.04} tiltDeg={0.8}>
         <div
           style={{
-            backgroundColor: 'rgba(250, 247, 239, 0.96)',
-            backgroundImage: 'repeating-linear-gradient(transparent, transparent 48px, rgba(59, 130, 246, 0.14) 49px)',
-            border: '2.5px solid #D6CFC0',
-            borderRadius: 12,
-            padding: '44px 48px',
-            boxShadow: palette.cardShadow,
-            position: 'relative',
-            transform: `scale(${cardEnter})`,
+            width: '100%',
+            height: '100%',
+            display: 'grid',
+            gridTemplateColumns: visualAsset ? '1.25fr 0.75fr' : '1fr',
+            gap: 44,
+            alignItems: 'center',
           }}
         >
-          {data?.stamp && (
+          <div
+            style={{
+              backgroundColor: 'rgba(250, 247, 239, 0.96)',
+              backgroundImage: 'repeating-linear-gradient(transparent, transparent 48px, rgba(59, 130, 246, 0.14) 49px)',
+              border: '2.5px solid #D6CFC0',
+              borderRadius: 12,
+              padding: '34px 44px 40px',
+              boxShadow: palette.cardShadow,
+              position: 'relative',
+              transform: `scale(${cardEnter})`,
+            }}
+          >
+            {/* Dedicated non-overlapping top header slot for caseId + stamp */}
             <div
               style={{
-                position: 'absolute',
-                right: 36,
-                top: 26,
-                padding: '10px 22px',
-                border: '5px solid #DC2626',
-                color: '#DC2626',
-                fontFamily: EDITORIAL_FONTS.poster,
-                fontSize: 36,
-                letterSpacing: 3,
-                transform: `rotate(-8deg) scale(${stampScale})`,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                marginBottom: 22,
+                paddingBottom: 14,
+                borderBottom: '2px solid #E2DDD0',
               }}
             >
-              {data.stamp}
-            </div>
-          )}
-
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 22 }}>
-            {facts.map((f, idx) => {
-              const rev = useWordReveal(f.value, 0.35 + idx * 0.25);
-              return (
+              <span
+                style={{
+                  fontFamily: EDITORIAL_FONTS.mono,
+                  fontSize: 18,
+                  fontWeight: 800,
+                  letterSpacing: 2,
+                  color: '#64748B',
+                }}
+              >
+                {data?.caseId ?? 'OFFICIAL RECORD'}
+              </span>
+              {data?.stamp && (
                 <div
-                  key={idx}
                   style={{
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    alignItems: 'baseline',
-                    borderBottom: '2px dashed #CBD5E1',
-                    paddingBottom: 14,
-                    opacity: rev,
-                    transform: `translateY(${interpolate(rev, [0, 1], [16, 0])}px)`,
+                    padding: '6px 18px',
+                    border: '4px solid #DC2626',
+                    borderRadius: 4,
+                    color: '#DC2626',
+                    backgroundColor: 'rgba(254, 242, 242, 0.9)',
+                    fontFamily: EDITORIAL_FONTS.poster,
+                    fontSize: 30,
+                    letterSpacing: 3,
+                    transform: `rotate(-4deg) scale(${stampScale})`,
                   }}
                 >
-                  <span style={{ fontFamily: EDITORIAL_FONTS.mono, fontSize: 22, fontWeight: 700, color: '#475569' }}>
-                    {f.label}
-                  </span>
-                  <span
-                    style={{
-                      fontFamily: EDITORIAL_FONTS.poster,
-                      fontSize: 52,
-                      color: f.highlight ? '#DC2626' : '#111827',
-                    }}
-                  >
-                    {f.value}
-                  </span>
+                  {data.stamp}
                 </div>
-              );
-            })}
+              )}
+            </div>
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 22 }}>
+              {facts.slice(0, 4).map((f, idx) => (
+                <DossierFactRow key={idx} fact={f} index={idx} />
+              ))}
+            </div>
+
+            {data?.summary && (
+              <p style={{ margin: '24px 0 0', fontSize: 26, lineHeight: 1.38, color: '#1F2937', fontWeight: 700 }}>
+                {data.summary}
+              </p>
+            )}
           </div>
 
-          {data?.summary && (
-            <p style={{ margin: '24px 0 0', fontSize: 28, lineHeight: 1.4, color: '#1F2937', fontWeight: 700 }}>
-              {data.summary}
-            </p>
+          {visualAsset && (
+            <div style={{ display: 'flex', justifyContent: 'center' }}>
+              <Img
+                src={staticFile(visualAsset)}
+                style={{
+                  width: '100%',
+                  height: 490,
+                  objectFit: allowCutout !== false && assets?.cutout ? 'contain' : 'cover',
+                  borderRadius: allowCutout !== false && assets?.cutout ? 0 : 12,
+                  filter: allowCutout !== false && assets?.cutout ? 'drop-shadow(0 24px 36px rgba(17,24,39,0.3))' : undefined,
+                  transform: `rotate(2deg) scale(${cardEnter})`,
+                }}
+              />
+            </div>
           )}
         </div>
-
-        {cutoutOrPhoto && (
-          <div style={{ display: 'flex', justifyContent: 'center' }}>
-            <Img
-              src={staticFile(cutoutOrPhoto)}
-              style={{
-                width: '100%',
-                height: 520,
-                objectFit: assets?.cutout ? 'contain' : 'cover',
-                borderRadius: assets?.cutout ? 0 : 12,
-                filter: assets?.cutout ? 'drop-shadow(0 24px 36px rgba(17,24,39,0.3))' : undefined,
-                transform: `rotate(2deg) scale(${cardEnter})`,
-              }}
-            />
-          </div>
-        )}
-      </div>
+      </CameraRig25D>
     </SceneShell>
   );
 };

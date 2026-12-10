@@ -4,6 +4,24 @@ import { EDITORIAL_FONTS } from '../theme/editorialTheme';
 import type { ResolvedAssets, ZoneMode } from '../types';
 import { SceneShell, useWordReveal } from './SceneShell';
 
+const TerminalLogLine: React.FC<{ line: string; index: number }> = ({ line, index }) => {
+  const rev = useWordReveal(line, 0.45 + index * 0.35);
+  const col = line.includes('[ERR]') ? '#F87171' : line.includes('[WARN]') ? '#FBBF24' : '#34D399';
+  return (
+    <div
+      style={{
+        fontSize: 38,
+        fontWeight: 700,
+        color: col,
+        opacity: rev,
+        transform: `translateY(${interpolate(rev, [0, 1], [16, 0])}px)`,
+      }}
+    >
+      {line}
+    </div>
+  );
+};
+
 export const HeroTerminalUI: React.FC<{
   heroTitle: string;
   zone?: ZoneMode;
@@ -22,7 +40,9 @@ export const HeroTerminalUI: React.FC<{
     '[STAT] Valuation revised: $22B -> <$1B',
   ];
   const cmd = lines[0] ?? '$ inspect';
-  const typedCount = Math.floor(interpolate(frame, [4, 28], [0, cmd.length], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' }));
+  const typedCount = Math.floor(
+    interpolate(frame, [4, 28], [0, cmd.length], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' })
+  );
 
   return (
     <SceneShell
@@ -51,24 +71,9 @@ export const HeroTerminalUI: React.FC<{
           {cmd.slice(0, typedCount)}
           <span style={{ opacity: frame % 20 < 10 ? 1 : 0 }}>_</span>
         </div>
-        {lines.slice(1).map((ln, idx) => {
-          const rev = useWordReveal(ln, 0.45 + idx * 0.35);
-          const col = ln.includes('[ERR]') ? '#F87171' : ln.includes('[WARN]') ? '#FBBF24' : '#34D399';
-          return (
-            <div
-              key={idx}
-              style={{
-                fontSize: 38,
-                fontWeight: 700,
-                color: col,
-                opacity: rev,
-                transform: `translateY(${interpolate(rev, [0, 1], [16, 0])}px)`,
-              }}
-            >
-              {ln}
-            </div>
-          );
-        })}
+        {lines.slice(1).map((ln, idx) => (
+          <TerminalLogLine key={idx} line={ln} index={idx} />
+        ))}
       </div>
     </SceneShell>
   );

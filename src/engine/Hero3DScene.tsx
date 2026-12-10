@@ -1,14 +1,15 @@
 import React from 'react';
 import { ThreeCanvas } from '@remotion/three';
 import { interpolate, useCurrentFrame, useVideoConfig } from 'remotion';
-import type { Beat3DScene, ReactionMood, ResolvedAssets, ZoneMode } from '../types';
+import type { Beat3DScene, ReactionMood, ResolvedAssets, ShellMode, ZoneMode } from '../types';
 import { EDITORIAL_FONTS, EDITORIAL_ZONES, resolveBeatZone } from '../theme/editorialTheme';
-import { SceneShell, useWordReveal } from './SceneShell';
+import { SceneShell, useCaptionsVisible, useWordReveal } from './SceneShell';
 
 interface Hero3DSceneProps {
   data: Beat3DScene;
   heroTitle: string;
   zone?: ZoneMode;
+  shellMode?: ShellMode;
   assets?: ResolvedAssets;
   reactionMood?: ReactionMood;
   sourceCitation?: string;
@@ -18,11 +19,13 @@ export const Hero3DScene: React.FC<Hero3DSceneProps> = ({
   data,
   heroTitle,
   zone,
+  shellMode,
   assets,
   sourceCitation,
 }) => {
   const frame = useCurrentFrame();
   const { width, height, durationInFrames } = useVideoConfig();
+  const captionsVisible = useCaptionsVisible();
   const palette = EDITORIAL_ZONES[resolveBeatZone(zone, '3d')];
   const accent = data.accentColor ?? palette.accentSecondary;
 
@@ -41,6 +44,7 @@ export const Hero3DScene: React.FC<Hero3DSceneProps> = ({
     <SceneShell
       style="3d"
       zone={zone}
+      shellMode={shellMode}
       heroTitle={heroTitle}
       badgeText="3D INFRASTRUCTURE"
       sourceCitation={sourceCitation}
@@ -82,13 +86,14 @@ export const Hero3DScene: React.FC<Hero3DSceneProps> = ({
           style={{
             position: 'absolute',
             left: 72,
-            bottom: 165,
+            bottom: captionsVisible ? 190 : 72,
             fontFamily: EDITORIAL_FONTS.poster,
             fontSize: 88,
             lineHeight: 0.95,
             color: palette.ink,
             textTransform: 'uppercase',
             opacity: statReveal,
+            maxWidth: 1480,
           }}
         >
           {data.title}

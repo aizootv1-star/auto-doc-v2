@@ -30,7 +30,7 @@ export const CameraRig25D: React.FC<{
   zoomPunch?: number;
   tiltDeg?: number;
   whipPan?: boolean;
-}> = ({ children, zoomPunch = 1.16, tiltDeg = 2.6, whipPan = true }) => {
+}> = ({ children, zoomPunch = 1.06, tiltDeg = 1.1, whipPan = false }) => {
   const frame = useCurrentFrame();
   const { durationInFrames } = useVideoConfig();
 
@@ -42,7 +42,7 @@ export const CameraRig25D: React.FC<{
   const scale = interpolate(
     frame,
     [0, 18, mid, punchFrame, end],
-    [1.14, 1.0, 1.05, zoomPunch, 1.08],
+    [1.0, 1.015, 1.03, zoomPunch, 1.045],
     { easing: ease, extrapolateLeft: 'clamp', extrapolateRight: 'clamp' }
   );
 
@@ -55,8 +55,8 @@ export const CameraRig25D: React.FC<{
     : 0;
 
   // Subtle handheld camera drift
-  const driftX = Math.sin(frame * 0.045) * 8;
-  const driftY = Math.cos(frame * 0.038) * 6;
+  const driftX = Math.sin(frame * 0.032) * 5;
+  const driftY = Math.cos(frame * 0.028) * 4;
   const rotY = interpolate(frame, [0, end], [-tiltDeg, tiltDeg], {
     easing: ease,
     extrapolateLeft: 'clamp',
@@ -69,7 +69,7 @@ export const CameraRig25D: React.FC<{
   });
 
   return (
-    <AbsoluteFill style={{ perspective: 1400, overflow: 'hidden' }}>
+    <AbsoluteFill style={{ perspective: 1400 }}>
       <div
         style={{
           width: '100%',

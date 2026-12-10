@@ -1,33 +1,40 @@
 import React from 'react';
 import { interpolate, spring, useCurrentFrame, useVideoConfig } from 'remotion';
+import { CameraRig25D, useMicroBeat } from '../presets/MotionPrimitives';
 import { EDITORIAL_FONTS, EDITORIAL_ZONES, resolveBeatZone } from '../theme/editorialTheme';
-import type { ResolvedAssets, ZoneMode } from '../types';
-import { SceneShell, useWordReveal } from './SceneShell';
+import type { ChartMode, ResolvedAssets, ShellMode, ZoneMode } from '../types';
+import { SceneShell, useCaptionsVisible, useWordReveal } from './SceneShell';
 
 interface Candle {
   label: string;
-  open: number;
-  close: number;
-  high: number;
-  low: number;
+  open?: number;
+  close?: number;
+  high?: number;
+  low?: number;
+  value?: number;
 }
 
 export const HeroCandlestickWipe: React.FC<{
   heroTitle: string;
   zone?: ZoneMode;
+  shellMode?: ShellMode;
+  chartMode?: ChartMode;
   assets?: ResolvedAssets;
   sourceCitation?: string;
   data?: {
     ticker?: string;
     dropStat?: string;
+    unit?: string;
     candles?: Candle[];
   };
-}> = ({ heroTitle, zone, assets, sourceCitation, data }) => {
+}> = ({ heroTitle, zone, shellMode, chartMode, assets, sourceCitation, data }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
+  const captionsVisible = useCaptionsVisible();
+  const { isCutoutPhase } = useMicroBeat(2.0);
   const palette = EDITORIAL_ZONES[resolveBeatZone(zone, 'candlestick')];
 
-  const candles: Candle[] = data?.candles?.length
+  const rawCandles: Candle[] = data?.candles?.length
     ? data.candles
     : [
         { label: 'Q1', open: 72, close: 84, high: 88, low: 70 },
@@ -38,105 +45,278 @@ export const HeroCandlestickWipe: React.FC<{
       ];
 
   const dropStat = data?.dropStat ?? '-95% WIPEOUT';
-  const statReveal = useWordReveal(dropStat, 0.8);
+  const statReveal = useWordReveal(dropStat, 0.55);
+
+  const normalized = rawCandles.map((c) => {
+    const close = Number.isFinite(c.close) ? Number(c.close) : Number(c.value ?? 0);
+    const open = Number.isFinite(c.open) ? Number(c.open) : close;
+    const high = Number.isFinite(c.high) ? Number(c.high) : Math.max(open, close);
+    const low = Number.isFinite(c.low) ? Number(c.low) : Math.min(open, close);
+    return { label: c.label, open, close, high, low };
+  });
+
+  // Auto-detect percentage / market-share trends vs stock OHLC
+  const tickerUpper = (data?.ticker ?? '').toUpperCase();
+  const isShareOrPct =
+    rawCandles.some((c) => typeof c.value === 'number' && typeof c.open !== 'number') ||
+    tickerUpper.includes('SHARE') ||
+    tickerUpper.includes('%') ||
+    dropStat.includes('->');
+  const effectiveMode: ChartMode = chartMode ?? (isShareOrPct ? 'area-trend' : 'candles');
+
+  // Dynamic data-aware vertical scaling (never hardcode /108)
+  const allVals = normalized.flatMap((c) => [c.high, c.low, c.open, c.close]);
+  const minRaw = Math.min(...allVals);
+  const maxRaw = Math.max(...allVals);
+  const span = Math.max(1, maxRaw - minRaw);
+  const domainMin = minRaw >= 0 ? Math.max(0, minRaw - span * 0.22) : minRaw - span * 0.15;
+  const domainMax = maxRaw + span * 0.22;
+  const domainSpan = Math.max(1, domainMax - domainMin);
 
   const W = 1920;
-  const H = 680;
-  const slotW = W / candles.length;
-  const pts = candles.map((c, i) => {
-    const x = i * slotW + slotW * 0.5;
-    const y = H - (c.close / 108) * (H - 80) - 40;
-    return `${x},${y}`;
-  });
+  const H = captionsVisible ? 610 : 690;
+  const topPad = 48;
+  const bottomPad = captionsVisible ? 76 : 72;
+  const plotH = H - topPad - bottomPad;
+  const valToY = (v: number) => topPad + plotH - ((v - domainMin) / domainSpan) * plotH;
+
+  const slotW = W / Math.max(1, normalized.length);
+  const ptsArr = normalized.map((c, i) => ({
+    x: i * slotW + slotW * 0.5,
+    y: valToY(c.close),
+    c,
+  }));
+  const polyPts = ptsArr.map((p) => `${p.x},${p.y}`).join(' ');
+  const areaPath =
+    ptsArr.length > 0
+      ? `M ${ptsArr[0].x},${topPad + plotH} L ${ptsArr.map((p) => `${p.x},${p.y}`).join(' L ')} L ${
+          ptsArr[ptsArr.length - 1].x
+        },${topPad + plotH} Z`
+      : '';
+
   const lineReveal = interpolate(frame, [6, 52], [0, 1], {
     extrapolateLeft: 'clamp',
     extrapolateRight: 'clamp',
   });
+  const unitSuffix = data?.unit ?? (isShareOrPct ? '%' : '');
 
   return (
     <SceneShell
       style="candlestick"
       zone={zone}
+      shellMode={shellMode ?? 'dark-cinema'}
       heroTitle={heroTitle}
-      badgeText={data?.ticker ?? 'VALUATION CRASH'}
+      badgeText={data?.ticker ?? 'TREND AUDIT'}
       sourceCitation={sourceCitation}
       assets={assets}
       fullBleedStage
     >
-      <div style={{ width: '100%', height: '100%', position: 'relative', display: 'flex', alignItems: 'flex-end' }}>
-        {/* Full-Bleed Red Crash Curve & Candlesticks */}
-        <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} style={{ width: '100%', height: 680 }}>
-          <defs>
-            <linearGradient id="crashGrad" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor={palette.danger} stopOpacity={0.35} />
-              <stop offset="100%" stopColor={palette.danger} stopOpacity={0} />
-            </linearGradient>
-          </defs>
-          {candles.map((c, idx) => {
-            const delay = idx * 7;
-            const reveal = spring({ frame: Math.max(0, frame - delay), fps, config: { damping: 14, stiffness: 130 } });
-            const isUp = c.close >= c.open;
-            const color = isUp ? palette.emerald : palette.danger;
-            const cx = idx * slotW + slotW * 0.5;
-            const yHigh = H - (c.high / 108) * (H - 80) - 40;
-            const yLow = H - (c.low / 108) * (H - 80) - 40;
-            const yOpen = H - (c.open / 108) * (H - 80) - 40;
-            const yClose = H - (c.close / 108) * (H - 80) - 40;
-            const topY = Math.min(yOpen, yClose);
-            const bodyH = Math.max(12, Math.abs(yClose - yOpen)) * reveal;
-
-            return (
-              <g key={idx} opacity={reveal}>
-                <line x1={cx} y1={yHigh} x2={cx} y2={yLow} stroke={color} strokeWidth={6} />
-                <rect x={cx - 48} y={topY} width={96} height={bodyH} rx={4} fill={color} />
-                <text
-                  x={cx}
-                  y={H - 8}
-                  textAnchor="middle"
-                  fill={palette.mutedInk}
-                  fontSize={24}
-                  fontWeight={800}
-                  fontFamily={EDITORIAL_FONTS.mono}
-                >
-                  {c.label}
-                </text>
-              </g>
-            );
-          })}
-          <polyline
-            points={pts.join(' ')}
-            fill="none"
-            stroke="#FFFFFF"
-            strokeWidth={6}
-            strokeDasharray={2600}
-            strokeDashoffset={2600 * (1 - lineReveal)}
-          />
-        </svg>
-
-        {/* Word-Synced Giant Crash Hammer Overlay */}
+      <CameraRig25D zoomPunch={1.06} tiltDeg={0.8}>
         <div
           style={{
-            position: 'absolute',
-            right: 84,
-            top: 40,
-            textAlign: 'right',
-            transform: `scale(${interpolate(statReveal, [0, 1], [0.82, 1])})`,
-            opacity: statReveal,
+            width: '100%',
+            height: '100%',
+            position: 'relative',
+            display: 'flex',
+            flexDirection: 'column',
+            justifyContent: 'flex-end',
+            paddingBottom: captionsVisible ? 168 : 64,
           }}
         >
+          {/* Top-left crisp title + top-right giant crash stat (zero center clutter) */}
           <div
             style={{
-              fontFamily: EDITORIAL_FONTS.poster,
-              fontSize: 128,
-              lineHeight: 0.9,
-              color: palette.danger,
-              textShadow: '0 14px 36px rgba(0,0,0,0.65)',
+              position: 'absolute',
+              left: 72,
+              right: 72,
+              top: 44,
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'flex-start',
+              gap: 32,
+              zIndex: 6,
             }}
           >
-            {dropStat}
+            <div>
+              <div
+                style={{
+                  fontFamily: EDITORIAL_FONTS.mono,
+                  fontSize: 20,
+                  fontWeight: 800,
+                  color: palette.accentSecondary,
+                  letterSpacing: 3,
+                  marginBottom: 10,
+                }}
+              >
+                {data?.ticker ?? 'MARKET TREND'}
+              </div>
+              <div
+                style={{
+                  fontFamily: EDITORIAL_FONTS.poster,
+                  fontSize: 72,
+                  lineHeight: 0.96,
+                  color: '#F8FAFC',
+                  textTransform: 'uppercase',
+                  maxWidth: 920,
+                }}
+              >
+                {heroTitle}
+              </div>
+            </div>
+
+            <div
+              style={{
+                textAlign: 'right',
+                transform: `scale(${interpolate(statReveal, [0, 1], [0.85, 1]) * (isCutoutPhase ? 1.03 : 1)})`,
+                opacity: statReveal,
+              }}
+            >
+              <div
+                style={{
+                  fontFamily: EDITORIAL_FONTS.poster,
+                  fontSize: 112,
+                  lineHeight: 0.9,
+                  color: palette.danger,
+                  textShadow: '0 14px 36px rgba(0,0,0,0.65)',
+                }}
+              >
+                {dropStat}
+              </div>
+            </div>
           </div>
+
+          <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} style={{ width: '100%', height: H }}>
+            <defs>
+              <linearGradient id="crashGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor={palette.danger} stopOpacity={0.42} />
+                <stop offset="100%" stopColor={palette.danger} stopOpacity={0.02} />
+              </linearGradient>
+            </defs>
+
+            {/* Horizontal subtle reference guide lines */}
+            {[0.25, 0.5, 0.75, 1].map((r, idx) => {
+              const gy = topPad + plotH * r;
+              return (
+                <line
+                  key={idx}
+                  x1={60}
+                  y1={gy}
+                  x2={W - 60}
+                  y2={gy}
+                  stroke="rgba(148, 163, 184, 0.16)"
+                  strokeWidth={1.5}
+                  strokeDasharray="8 8"
+                />
+              );
+            })}
+
+            {effectiveMode === 'area-trend' ? (
+              <>
+                <path d={areaPath} fill="url(#crashGrad)" opacity={lineReveal} />
+                <polyline
+                  points={polyPts}
+                  fill="none"
+                  stroke={palette.danger}
+                  strokeWidth={8}
+                  strokeDasharray={3200}
+                  strokeDashoffset={3200 * (1 - lineReveal)}
+                />
+                {ptsArr.map((p, idx) => {
+                  const ptSpring = spring({
+                    frame: Math.max(0, frame - idx * 7),
+                    fps,
+                    config: { damping: 14, stiffness: 140 },
+                  });
+                  return (
+                    <g key={idx} opacity={ptSpring}>
+                      <circle cx={p.x} cy={p.y} r={14} fill={palette.danger} stroke="#F8FAFC" strokeWidth={4} />
+                      <text
+                        x={p.x}
+                        y={p.y - 24}
+                        textAnchor="middle"
+                        fill="#F8FAFC"
+                        fontSize={32}
+                        fontWeight={900}
+                        fontFamily={EDITORIAL_FONTS.poster}
+                      >
+                        {`${p.c.close}${unitSuffix}`}
+                      </text>
+                      <text
+                        x={p.x}
+                        y={H - 18}
+                        textAnchor="middle"
+                        fill={palette.mutedInk}
+                        fontSize={26}
+                        fontWeight={800}
+                        fontFamily={EDITORIAL_FONTS.mono}
+                      >
+                        {p.c.label}
+                      </text>
+                    </g>
+                  );
+                })}
+              </>
+            ) : (
+              <>
+                {ptsArr.map((p, idx) => {
+                  const c = p.c;
+                  const delay = idx * 7;
+                  const reveal = spring({
+                    frame: Math.max(0, frame - delay),
+                    fps,
+                    config: { damping: 14, stiffness: 130 },
+                  });
+                  const isUp = c.close >= c.open;
+                  const color = isUp ? palette.emerald : palette.danger;
+                  const yHigh = valToY(c.high);
+                  const yLow = valToY(c.low);
+                  const yOpen = valToY(c.open);
+                  const yClose = valToY(c.close);
+                  const topY = Math.min(yOpen, yClose);
+                  const bodyH = Math.max(14, Math.abs(yClose - yOpen)) * reveal;
+
+                  return (
+                    <g key={idx} opacity={reveal}>
+                      <line x1={p.x} y1={yHigh} x2={p.x} y2={yLow} stroke={color} strokeWidth={6} />
+                      <rect x={p.x - 52} y={topY} width={104} height={bodyH} rx={6} fill={color} />
+                      <text
+                        x={p.x}
+                        y={topY - 14}
+                        textAnchor="middle"
+                        fill="#F8FAFC"
+                        fontSize={24}
+                        fontWeight={800}
+                        fontFamily={EDITORIAL_FONTS.mono}
+                      >
+                        {`${c.close}${unitSuffix}`}
+                      </text>
+                      <text
+                        x={p.x}
+                        y={H - 18}
+                        textAnchor="middle"
+                        fill={palette.mutedInk}
+                        fontSize={24}
+                        fontWeight={800}
+                        fontFamily={EDITORIAL_FONTS.mono}
+                      >
+                        {c.label}
+                      </text>
+                    </g>
+                  );
+                })}
+                <polyline
+                  points={polyPts}
+                  fill="none"
+                  stroke="#FFFFFF"
+                  strokeWidth={5}
+                  strokeDasharray={3200}
+                  strokeDashoffset={3200 * (1 - lineReveal)}
+                />
+              </>
+            )}
+          </svg>
         </div>
-      </div>
+      </CameraRig25D>
     </SceneShell>
   );
 };

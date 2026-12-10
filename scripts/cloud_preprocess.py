@@ -3,10 +3,11 @@
 V6 Cloud AI Pre-Processor (scripts/cloud_preprocess.py)
 Runs on GitHub Cloud PC (Job 1: ai-preprocess) or locally for testing.
 
-1. Sticky 8-Key Gemini 'Achird' TTS (with edge-tts fallback)
-2. Standalone faster-whisper ('small') + DP token aligner -> word_timestamps.json, subtitles.srt, synced beats.json
-3. Smart Real Media + Pixabay 1080p B-Roll (15-20% atmospheric cap) + rembg torn-paper cutouts + CREDITS.md
-4. 4-Mood Dynamic BGM crossfade + librosa beat_grid.json + Zero-Repeat Foley Matrix + 3s Riser -> 0.45s Silence -> Boom + -14 LUFS Master
+1. Paragraph-Batch Gemini 'Achird' TTS (timeout=45s, exponential backoff, whole-episode single-voice lock)
+2. Standalone faster-whisper ('small', language='hi') + Hinglish/Devanagari DP aligner + silence-valley boundary snap
+3. Quota-Safe Metadata Blocklist + Single-Call Multi-Thumbnail Gemini Flash Vision + Smart rembg + 35% Pixabay B-Roll + CREDITS.md
+4. Exact transitionUtils.ts mirror -> per-beat transitionMode / transitionFramesOut / durationInFrames (0ms A/V sync)
+5. 4-Mood Dynamic BGM crossfade + librosa beat_grid.json + Zero-Repeat Foley + Broadcast Vocal Chain (-14 LUFS)
 """
 
 from __future__ import annotations
@@ -14,13 +15,13 @@ from __future__ import annotations
 import asyncio
 import base64
 import difflib
-import io
 import json
 import math
 import os
 import re
 import subprocess
 import sys
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -28,7 +29,7 @@ import wave
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
-from PIL import Image, ImageDraw, ImageFilter
+from PIL import Image, ImageFilter
 
 ROOT = Path(__file__).resolve().parent.parent
 BEATS_PATH = ROOT / "beats.json"
@@ -103,6 +104,119 @@ def sanitize_spoken_text(text: str) -> str:
     return re.sub(r"\s+", " ", cleaned).strip()
 
 
+# ---------------------------------------------------------------------------
+# 0. Exact Mirror of src/engine/transitionUtils.ts (0ms A/V Drift Lock)
+# ---------------------------------------------------------------------------
+
+HARD_CUT_STYLES = {
+    "archival",
+    "evidence",
+    "chapter",
+    "candlestick",
+    "quote",
+    "text-flash-cuts",
+    "news-package",
+}
+
+ZOOM_IN_STYLES = {
+    "geomap",
+    "dossier",
+    "newswall",
+    "terminal",
+    "satellite-briefing",
+    "archive-lighttable",
+    "visual-investigation",
+}
+
+
+def _base_transition_for_beat(beat: Dict[str, Any]) -> str:
+    tm = beat.get("transitionMode")
+    if tm in ("hard-cut", "zoom-in", "pan"):
+        return str(tm)
+    style = str(beat.get("style") or "")
+    if style in HARD_CUT_STYLES:
+        return "hard-cut"
+    if style in ZOOM_IN_STYLES:
+        return "zoom-in"
+    return "pan"
+
+
+def resolve_beat_transition_modes(beats: List[Dict[str, Any]]) -> List[str]:
+    modes: List[str] = []
+    consecutive_pans = 0
+    for i, beat in enumerate(beats):
+        mode = _base_transition_for_beat(beat)
+        is_explicit = beat.get("transitionMode") in ("hard-cut", "zoom-in", "pan")
+        if not is_explicit and mode == "pan" and consecutive_pans >= 2:
+            mode = "zoom-in" if i % 2 == 0 else "hard-cut"
+        consecutive_pans = consecutive_pans + 1 if mode == "pan" else 0
+        modes.append(mode)
+    return modes
+
+
+def get_beat_transition_frames_out(
+    beat: Dict[str, Any],
+    idx: int,
+    modes: List[str],
+    default_overlap: int = 12,
+) -> int:
+    if idx >= len(modes) - 1:
+        return 0
+    mode = modes[idx] if idx < len(modes) else "pan"
+    if mode == "hard-cut":
+        return 0
+    explicit_out = beat.get("transitionFramesOut")
+    if isinstance(explicit_out, (int, float)) and math.isfinite(explicit_out):
+        return max(0, round(explicit_out))
+    return max(0, round(default_overlap))
+
+
+def compute_synced_beat_frames(
+    beats: List[Dict[str, Any]],
+    beat_start_secs: List[float],
+    total_audio_sec: float,
+    fps: int,
+    default_overlap: int = 12,
+) -> Tuple[int, List[str], List[int], List[int]]:
+    n = len(beats)
+    total_frames = max(1, math.ceil(total_audio_sec * fps))
+    modes = resolve_beat_transition_modes(beats)
+    if n == 0:
+        return total_frames, modes, [], []
+
+    start_frames = [max(0, round(s * fps)) for s in beat_start_secs]
+    start_frames[0] = 0
+    for idx in range(1, n):
+        min_start = start_frames[idx - 1] + 1
+        max_start = max(min_start, total_frames - (n - idx))
+        start_frames[idx] = min(max_start, max(min_start, start_frames[idx]))
+
+    overlaps: List[int] = []
+    durations: List[int] = []
+    for idx in range(n):
+        ov = get_beat_transition_frames_out(beats[idx], idx, modes, default_overlap)
+        if idx < n - 1:
+            gap = max(1, start_frames[idx + 1] - start_frames[idx])
+            dur = gap + ov
+        else:
+            dur = max(1, total_frames - start_frames[idx])
+            ov = 0
+        overlaps.append(ov)
+        durations.append(dur)
+
+    eff = sum(durations) - sum(overlaps)
+    if eff != total_frames:
+        durations[-1] = max(1, durations[-1] + (total_frames - eff))
+    assert sum(durations) - sum(overlaps) == total_frames, (
+        f"Frame drift: sum(dur)={sum(durations)} - sum(ov)={sum(overlaps)} != {total_frames}"
+    )
+    return total_frames, modes, overlaps, durations
+
+
+# ---------------------------------------------------------------------------
+# Brand SVG Logos
+# ---------------------------------------------------------------------------
+
 BRAND_META: Dict[str, Tuple[str, str]] = {
     "hm": ("handm", "E50010"),
     "aws": ("amazonwebservices", "FF9900"),
@@ -110,6 +224,11 @@ BRAND_META: Dict[str, Tuple[str, str]] = {
     "visa": ("visa", "1A1F71"),
     "mastercard": ("mastercard", "EB001B"),
     "upi": ("upi", "097939"),
+    "gpay": ("googlepay", "4285F4"),
+    "googlepay": ("googlepay", "4285F4"),
+    "rupay": ("rupay", "1C3D7A"),
+    "npci": ("npci", "0C2451"),
+    "bhim": ("bhim", "F37021"),
     "paytm": ("paytm", "00BAF2"),
     "phonepe": ("phonepe", "5F259F"),
     "razorpay": ("razorpay", "0C2451"),
@@ -122,12 +241,33 @@ BRAND_META: Dict[str, Tuple[str, str]] = {
     "zara": ("zara", "111827"),
 }
 
-
 CUSTOM_BRAND_SVGS: Dict[str, str] = {
     "upi": (
-        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">\n'
-        '  <polygon points="18,12 40,32 18,52 26,32" fill="#097939"/>\n'
-        '  <polygon points="30,12 52,32 30,52 38,32" fill="#FF7F00"/>\n'
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 64" role="img" aria-label="UPI">\n'
+        '  <text x="10" y="47" font-family="Arial Black, sans-serif" font-size="44" font-weight="900" font-style="italic" fill="#3D3D3D">UPI</text>\n'
+        '  <polygon points="108,12 138,32 108,52 119,32" fill="#097939"/>\n'
+        '  <polygon points="124,12 154,32 124,52 135,32" fill="#FF7F00"/>\n'
+        '</svg>\n'
+    ),
+    "rupay": (
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 210 64" role="img" aria-label="RuPay">\n'
+        '  <polygon points="10,14 34,32 10,50 18,32" fill="#097939"/>\n'
+        '  <polygon points="22,14 46,32 22,50 30,32" fill="#F37021"/>\n'
+        '  <text x="54" y="44" font-family="Arial Black, sans-serif" font-size="34" font-weight="900" font-style="italic" fill="#1C3D7A">RuPay</text>\n'
+        '</svg>\n'
+    ),
+    "npci": (
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 64" role="img" aria-label="NPCI">\n'
+        '  <rect x="6" y="10" width="44" height="44" rx="10" fill="#0C2451"/>\n'
+        '  <polygon points="20,18 38,32 20,46 26,32" fill="#FF7F00"/>\n'
+        '  <text x="60" y="44" font-family="Arial Black, sans-serif" font-size="34" font-weight="900" fill="#0C2451">NPCI</text>\n'
+        '</svg>\n'
+    ),
+    "bhim": (
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 64" role="img" aria-label="BHIM">\n'
+        '  <polygon points="10,12 36,32 10,52 19,32" fill="#F37021"/>\n'
+        '  <polygon points="24,12 50,32 24,52 33,32" fill="#097939"/>\n'
+        '  <text x="58" y="44" font-family="Arial Black, sans-serif" font-size="34" font-weight="900" fill="#111827">BHIM</text>\n'
         '</svg>\n'
     ),
 }
@@ -139,16 +279,21 @@ def sanitize_svg_xml(svg_txt: str) -> str:
 
 def fetch_entity_logo_svg(slug: str) -> str:
     safe_slug = re.sub(r"[^a-z0-9_-]", "", slug.lower()) or "brand"
+    if safe_slug == "googlepay":
+        safe_slug = "gpay"
     LOGOS_DIR.mkdir(parents=True, exist_ok=True)
     out_svg = LOGOS_DIR / f"{safe_slug}.svg"
-    if safe_slug in CUSTOM_BRAND_SVGS:
-        out_svg.write_text(CUSTOM_BRAND_SVGS[safe_slug], encoding="utf-8")
-        return f"assets/logos/{safe_slug}.svg"
-    if out_svg.exists() and out_svg.stat().st_size > 80:
+
+    # Prefer existing clean SVG vectors already bundled in public/assets/logos/
+    if out_svg.exists() and out_svg.stat().st_size > 120:
         cleaned = sanitize_svg_xml(out_svg.read_text(encoding="utf-8", errors="ignore"))
         if "<svg" in cleaned.lower():
             out_svg.write_text(cleaned, encoding="utf-8")
             return f"assets/logos/{safe_slug}.svg"
+
+    if safe_slug in CUSTOM_BRAND_SVGS:
+        out_svg.write_text(CUSTOM_BRAND_SVGS[safe_slug], encoding="utf-8")
+        return f"assets/logos/{safe_slug}.svg"
 
     si_slug, color = BRAND_META.get(safe_slug, (safe_slug, "111827"))
     cdn_url = f"https://cdn.simpleicons.org/{urllib.parse.quote(si_slug)}/{color}"
@@ -174,10 +319,11 @@ def fetch_entity_logo_svg(slug: str) -> str:
 
 
 # ---------------------------------------------------------------------------
-# 1. Sticky Gemini Achird TTS + edge-tts fallback
+# 1. Paragraph-Batch Gemini Achird TTS + Whole-Episode Single-Voice Lock
 # ---------------------------------------------------------------------------
 
-def generate_gemini_tts_chunk(text: str, out_mp3: Path, api_key: str, voice: str = "Achird") -> bool:
+def _call_gemini_tts_once(text: str, out_wav: Path, api_key: str, voice: str = "Achird") -> Tuple[bool, bool, str]:
+    """Single Gemini TTS request with 45s timeout. Returns (ok, retryable, reason)."""
     url = (
         "https://generativelanguage.googleapis.com/v1beta/models/"
         f"gemini-2.5-flash-preview-tts:generateContent?key={api_key}"
@@ -198,7 +344,7 @@ def generate_gemini_tts_chunk(text: str, out_mp3: Path, api_key: str, voice: str
         method="POST",
     )
     try:
-        with urllib.request.urlopen(req, timeout=15) as resp:
+        with urllib.request.urlopen(req, timeout=45) as resp:
             body = json.loads(resp.read().decode("utf-8"))
         part = body["candidates"][0]["content"]["parts"][0]["inlineData"]
         pcm_bytes = base64.b64decode(part["data"])
@@ -206,40 +352,67 @@ def generate_gemini_tts_chunk(text: str, out_mp3: Path, api_key: str, voice: str
         rate_m = re.search(r"rate=(\d+)", mime)
         sr = int(rate_m.group(1)) if rate_m else 24000
 
-        tmp_wav = out_mp3.with_suffix(".raw.wav")
-        with wave.open(str(tmp_wav), "wb") as wf:
+        raw_wav = out_wav.with_suffix(".raw.wav")
+        with wave.open(str(raw_wav), "wb") as wf:
             wf.setnchannels(1)
             wf.setsampwidth(2)
             wf.setframerate(sr)
             wf.writeframes(pcm_bytes)
 
         run_cmd([
-            "ffmpeg", "-y", "-i", str(tmp_wav),
-            "-af", "silenceremove=start_periods=1:start_silence=0.05:start_threshold=-45dB,aresample=48000",
-            "-ac", "1", "-b:a", "192k", str(out_mp3),
+            "ffmpeg", "-y", "-i", str(raw_wav),
+            "-af", "silenceremove=start_periods=1:start_silence=0.04:start_threshold=-45dB,aresample=48000",
+            "-ac", "1", "-c:a", "pcm_s16le", str(out_wav),
         ])
-        tmp_wav.unlink(missing_ok=True)
-        return out_mp3.exists() and out_mp3.stat().st_size > 1500
+        raw_wav.unlink(missing_ok=True)
+        ok = out_wav.exists() and out_wav.stat().st_size > 4000
+        return ok, (not ok), ("empty_wav" if not ok else "ok")
     except urllib.error.HTTPError as exc:
-        print(f"[TTS] Gemini chunk warning: HTTPError {exc.code}", file=sys.stderr)
-        return False
+        retryable = exc.code in (429, 500, 502, 503, 504)
+        return False, retryable, f"HTTP_{exc.code}"
     except Exception as exc:
-        print(f"[TTS] Gemini chunk warning: {type(exc).__name__}", file=sys.stderr)
-        return False
+        return False, True, type(exc).__name__
 
 
-async def generate_edge_tts_chunk(text: str, out_mp3: Path, voice: str = "hi-IN-MadhurNeural", rate: str = "+3%") -> None:
+def generate_gemini_tts_with_backoff(
+    text: str,
+    out_wav: Path,
+    gemini_keys: List[str],
+    start_key_idx: int,
+    voice: str = "Achird",
+) -> Tuple[bool, int]:
+    """Retry transient failures with (2s, 5s, 10s) backoff BEFORE rotating keys."""
+    if not gemini_keys:
+        return False, start_key_idx
+    n_keys = len(gemini_keys)
+    backoffs = (2, 5, 10)
+
+    for offset in range(n_keys):
+        k_idx = (start_key_idx + offset) % n_keys
+        key = gemini_keys[k_idx]
+        for attempt in range(len(backoffs) + 1):
+            ok, retryable, reason = _call_gemini_tts_once(text, out_wav, key, voice)
+            if ok:
+                return True, k_idx
+            print(f"[TTS] key[{k_idx}] attempt {attempt + 1} failed ({reason})", file=sys.stderr)
+            if not retryable or attempt >= len(backoffs):
+                break
+            time.sleep(backoffs[attempt])
+    return False, start_key_idx
+
+
+async def generate_edge_tts_wav(text: str, out_wav: Path, voice: str = "hi-IN-MadhurNeural", rate: str = "+3%") -> None:
     import edge_tts  # type: ignore
 
     for attempt in range(1, 5):
         try:
             comm = edge_tts.Communicate(text, voice=voice, rate=rate)
-            raw_mp3 = out_mp3.with_suffix(".edge.mp3")
+            raw_mp3 = out_wav.with_suffix(".edge.mp3")
             await comm.save(str(raw_mp3))
             run_cmd([
                 "ffmpeg", "-y", "-i", str(raw_mp3),
-                "-af", "silenceremove=start_periods=1:start_silence=0.05:start_threshold=-45dB,aresample=48000",
-                "-ac", "1", "-b:a", "192k", str(out_mp3),
+                "-af", "silenceremove=start_periods=1:start_silence=0.04:start_threshold=-45dB,aresample=48000",
+                "-ac", "1", "-c:a", "pcm_s16le", str(out_wav),
             ])
             raw_mp3.unlink(missing_ok=True)
             return
@@ -249,9 +422,160 @@ async def generate_edge_tts_chunk(text: str, out_mp3: Path, voice: str = "hi-IN-
     raise RuntimeError("edge-tts failed after 4 attempts")
 
 
+def group_beats_into_batches(
+    beats: List[Dict[str, Any]],
+    min_beats: int = 3,
+    max_beats: int = 5,
+    max_chars: int = 540,
+) -> List[List[int]]:
+    """Group consecutive beats into 3-5 beat paragraph batches (<= ~540 chars)."""
+    batches: List[List[int]] = []
+    cur: List[int] = []
+    cur_chars = 0
+
+    for idx, b in enumerate(beats):
+        txt = sanitize_spoken_text(b.get("narration", ""))
+        add_len = len(txt) + (3 if cur else 0)
+        if cur and (len(cur) >= max_beats or (len(cur) >= min_beats and cur_chars + add_len > max_chars)):
+            batches.append(cur)
+            cur = []
+            cur_chars = 0
+        cur.append(idx)
+        cur_chars += add_len
+
+    if cur:
+        if len(cur) == 1 and batches and len(batches[-1]) < max_beats:
+            batches[-1].extend(cur)
+        else:
+            batches.append(cur)
+    return batches
+
+
+def join_batch_narration(texts: List[str]) -> str:
+    parts: List[str] = []
+    for t in texts:
+        s = t.strip()
+        if not s:
+            continue
+        if s[-1] not in ("।", ".", "!", "?"):
+            s = s + "।"
+        parts.append(s)
+    return " ".join(parts)
+
+
 # ---------------------------------------------------------------------------
-# 2. Standalone faster-whisper + DP Word Alignment + SRT Generator
+# 2. Hindi/Hinglish Whisper + Normalizer + Silence-Valley Snap Aligner
 # ---------------------------------------------------------------------------
+
+HINDI_CANONICAL_MAP: Dict[str, str] = {
+    "यूपीआई": "upi",
+    "वीज़ा": "visa",
+    "वीजा": "visa",
+    "मास्टरकार्ड": "mastercard",
+    "रूपे": "rupay",
+    "रुपे": "rupay",
+    "पेटीएम": "paytm",
+    "फोनपे": "phonepe",
+    "गूगल": "google",
+    "एनपीसीआई": "npci",
+    "आरबीआई": "rbi",
+    "भीम": "bhim",
+    "ज़ेरो": "0",
+    "ज़ीरो": "0",
+    "जीरो": "0",
+    "शून्य": "0",
+    "एक": "1",
+    "दो": "2",
+    "तीन": "3",
+    "चार": "4",
+    "पांच": "5",
+    "पाँच": "5",
+    "छह": "6",
+    "सात": "7",
+    "आठ": "8",
+    "नौ": "9",
+    "दस": "10",
+    "ग्यारह": "11",
+    "बारह": "12",
+    "तेरह": "13",
+    "चौदह": "14",
+    "पंद्रह": "15",
+    "सोलह": "16",
+    "सत्रह": "17",
+    "अठारह": "18",
+    "उन्नीस": "19",
+    "बीस": "20",
+    "इक्कीस": "21",
+    "बाईस": "22",
+    "तेईस": "23",
+    "चौबीस": "24",
+    "पच्चीस": "25",
+    "छब्बीस": "26",
+    "सत्ताईस": "27",
+    "अट्ठाईस": "28",
+    "तीस": "30",
+    "चालीस": "40",
+    "तैंतालीस": "43",
+    "पचास": "50",
+    "साठ": "60",
+    "सत्तर": "70",
+    "अस्सी": "80",
+    "नब्बे": "90",
+    "सौ": "100",
+    "हज़ार": "1000",
+    "हजार": "1000",
+    "लाख": "lakh",
+    "करोड़": "crore",
+    "बिलियन": "billion",
+    "मिलियन": "million",
+    "प्रतिशत": "percent",
+    "परसेंट": "percent",
+    "डिजिटल": "digital",
+    "पेमेंट्स": "payments",
+    "पेमेंट": "payment",
+    "ट्रांज़ैक्शन": "transaction",
+    "ट्रांजैक्शन": "transaction",
+    "कार्ड": "card",
+    "कार्ड्स": "cards",
+    "बैंक": "bank",
+    "क्यूआर": "qr",
+    "मर्चेंट": "merchant",
+    "चाय": "chai",
+    "स्टॉल": "stall",
+    "सिंगापुर": "singapore",
+    "फ्रांस": "france",
+    "यूएई": "uae",
+    "भारत": "india",
+    "ग्लोबल": "global",
+    "पब्लिक": "public",
+    "मोनोपॉली": "monopoly",
+    "ओपन": "open",
+    "रेल": "rail",
+}
+
+DEVANAGARI_TO_ASCII: Dict[str, str] = {
+    "अ": "a", "आ": "a", "इ": "i", "ई": "i", "उ": "u", "ऊ": "u", "ए": "e", "ऐ": "ai", "ओ": "o", "औ": "au",
+    "क": "k", "ख": "kh", "ग": "g", "घ": "gh", "च": "ch", "छ": "chh", "ज": "j", "झ": "jh",
+    "ट": "t", "ठ": "th", "ड": "d", "ढ": "dh", "ण": "n", "त": "t", "थ": "th", "द": "d", "ध": "dh", "न": "n",
+    "प": "p", "फ": "ph", "ब": "b", "भ": "bh", "म": "m", "य": "y", "र": "r", "ल": "l", "व": "v",
+    "श": "sh", "ष": "sh", "स": "s", "ह": "h", "ज़": "z", "फ़": "f", "ड़": "r", "ढ़": "rh",
+    "ा": "a", "ि": "i", "ी": "i", "ु": "u", "ू": "u", "े": "e", "ै": "ai", "ो": "o", "ौ": "au",
+    "ं": "n", "ँ": "n", "्": "", "़": "",
+    "०": "0", "१": "1", "२": "2", "३": "3", "४": "4", "५": "5", "६": "6", "७": "7", "८": "8", "९": "9",
+}
+
+
+def normalize_token_for_match(raw: str) -> str:
+    clean = re.sub(r"[^a-zA-Z0-9\u0900-\u097F]", "", raw or "").lower().strip()
+    if not clean:
+        return ""
+    if clean in HINDI_CANONICAL_MAP:
+        return HINDI_CANONICAL_MAP[clean]
+    if re.search(r"[\u0900-\u097F]", clean):
+        out = "".join(DEVANAGARI_TO_ASCII.get(ch, ch) for ch in clean)
+        return re.sub(r"[^a-z0-9]", "", out) or clean
+    return clean
+
 
 def _token_weights(tokens: List[str]) -> List[float]:
     return [float(max(1, len(re.sub(r"[^\w]", "", t)))) for t in tokens]
@@ -262,32 +586,74 @@ def _align_tokens_dp(
     asr_words: List[Tuple[str, float, float]],
     total_dur: float,
 ) -> List[Dict[str, Any]]:
-    """Align recognized spoken words onto exact script tokens via SequenceMatcher (ported standalone)."""
+    """Align Whisper words onto script tokens using Hinglish/Devanagari normalizer + DP."""
     if not tokens:
         return []
-    norm = lambda s: re.sub(r"[^\w]", "", s.lower())
-    ref_norm = [norm(t) for t in tokens]
-    asr_norm = [norm(w) for w, _, _ in asr_words]
-    sm = difflib.SequenceMatcher(None, ref_norm, asr_norm, autojunk=False)
+    raw_ref_norm = [normalize_token_for_match(t) for t in tokens]
+    # Collapse spoken Hindi 4-digit year spans ("दो हज़ार छब्बीस" -> ["2","1000","26"] => "2026")
+    # so SequenceMatcher anchors cleanly when Whisper transcribes digits ("2026").
+    ref_groups: List[Tuple[str, List[int]]] = []
+    idx = 0
+    while idx < len(raw_ref_norm):
+        if (
+            idx + 2 < len(raw_ref_norm)
+            and raw_ref_norm[idx] == "2"
+            and raw_ref_norm[idx + 1] == "1000"
+            and raw_ref_norm[idx + 2].isdigit()
+            and len(raw_ref_norm[idx + 2]) <= 2
+        ):
+            yr = f"20{int(raw_ref_norm[idx + 2]):02d}"
+            ref_groups.append((yr, [idx, idx + 1, idx + 2]))
+            idx += 3
+            continue
+        ref_groups.append((raw_ref_norm[idx], [idx]))
+        idx += 1
+
+    ref_keys = [k for k, _ in ref_groups]
+    asr_raw_norm = [normalize_token_for_match(w) for w, _, _ in asr_words]
+    asr_grouped: List[Tuple[str, float, float]] = []
+    j_idx = 0
+    while j_idx < len(asr_words):
+        if (
+            j_idx + 2 < len(asr_words)
+            and asr_raw_norm[j_idx] == "2"
+            and asr_raw_norm[j_idx + 1] == "1000"
+            and asr_raw_norm[j_idx + 2].isdigit()
+            and len(asr_raw_norm[j_idx + 2]) <= 2
+        ):
+            yr = f"20{int(asr_raw_norm[j_idx + 2]):02d}"
+            asr_grouped.append((yr, asr_words[j_idx][1], asr_words[j_idx + 2][2]))
+            j_idx += 3
+            continue
+        asr_grouped.append((asr_raw_norm[j_idx], asr_words[j_idx][1], asr_words[j_idx][2]))
+        j_idx += 1
+
+    asr_norm = [k for k, _, _ in asr_grouped]
+    sm = difflib.SequenceMatcher(None, ref_keys, asr_norm, autojunk=False)
 
     assigned: List[Optional[Tuple[float, float]]] = [None] * len(tokens)
+
+    def _assign_span(tok_indices: List[int], span_st: float, span_en: float) -> None:
+        sub_toks = [tokens[ti] for ti in tok_indices]
+        weights = _token_weights(sub_toks)
+        w_sum = sum(weights) or 1.0
+        cur = span_st
+        for pos, (ti, wt) in enumerate(zip(tok_indices, weights)):
+            dur = (wt / w_sum) * (span_en - span_st)
+            en = span_en if pos == len(tok_indices) - 1 else (cur + dur)
+            assigned[ti] = (cur, max(cur + 0.04, en))
+            cur = en
+
     for tag, i1, i2, j1, j2 in sm.get_opcodes():
         if tag == "equal":
             for k in range(i2 - i1):
-                _, st, en = asr_words[j1 + k]
-                assigned[i1 + k] = (st, max(st + 0.05, en))
+                _, st, en = asr_grouped[j1 + k]
+                _assign_span(ref_groups[i1 + k][1], st, max(st + 0.05, en))
         elif tag == "replace" and j2 > j1 and i2 > i1:
-            span_st = asr_words[j1][1]
-            span_en = max(span_st + 0.08, asr_words[j2 - 1][2])
-            sub_toks = tokens[i1:i2]
-            weights = _token_weights(sub_toks)
-            w_sum = sum(weights) or 1.0
-            cur = span_st
-            for k, wt in enumerate(weights):
-                dur = (wt / w_sum) * (span_en - span_st)
-                en = span_en if k == len(weights) - 1 else (cur + dur)
-                assigned[i1 + k] = (cur, max(cur + 0.04, en))
-                cur = en
+            span_st = asr_grouped[j1][1]
+            span_en = max(span_st + 0.08, asr_grouped[j2 - 1][2])
+            flat_indices = [ti for g in range(i1, i2) for ti in ref_groups[g][1]]
+            _assign_span(flat_indices, span_st, span_en)
 
     n = len(tokens)
     i = 0
@@ -327,15 +693,55 @@ def _align_tokens_dp(
     return out
 
 
-def align_chunk_with_whisper(
+def detect_silence_valleys(audio_path: Path) -> List[float]:
+    """Return midpoints (seconds) of acoustic silence valleys via FFmpeg silencedetect."""
+    try:
+        res = subprocess.run(
+            ["ffmpeg", "-i", str(audio_path), "-af", "silencedetect=noise=-38dB:d=0.14", "-f", "null", "-"],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        mids: List[float] = []
+        last_start: Optional[float] = None
+        for line in res.stderr.splitlines():
+            m_st = re.search(r"silence_start:\s*([0-9.]+)", line)
+            if m_st:
+                last_start = float(m_st.group(1))
+            m_en = re.search(r"silence_end:\s*([0-9.]+)", line)
+            if m_en and last_start is not None:
+                en = float(m_en.group(1))
+                mids.append((last_start + en) / 2.0)
+                last_start = None
+        return mids
+    except Exception:
+        return []
+
+
+def align_batch_with_whisper(
     whisper_model: Any,
-    script_text: str,
+    beat_texts: List[Tuple[int, str]],
     audio_path: Path,
     total_dur: float,
-) -> List[Dict[str, Any]]:
-    tokens = [t for t in script_text.split() if t]
+) -> Tuple[List[Dict[str, Any]], List[float]]:
+    """
+    Align an unchopped multi-beat paragraph WAV via Whisper (language='hi' when Devanagari)
+    + DP token matching + silence-valley boundary snapping.
+    Returns (word_entries, per_beat_start_secs_relative_to_batch).
+    """
+    tagged_tokens: List[Tuple[int, str]] = []
+    for b_idx, txt in beat_texts:
+        for tok in txt.split():
+            if tok.strip():
+                tagged_tokens.append((b_idx, tok))
+
+    tokens = [t for _, t in tagged_tokens]
     if not tokens:
-        return []
+        return [], [0.0 for _ in beat_texts]
+
+    has_devanagari = any(re.search(r"[\u0900-\u097F]", t) for _, t in beat_texts)
+    words: Optional[List[Dict[str, Any]]] = None
+
     if whisper_model is not None:
         try:
             import numpy as np  # type: ignore
@@ -348,12 +754,14 @@ def align_chunk_with_whisper(
             with wave.open(str(wav16), "rb") as wf:
                 raw_pcm = wf.readframes(wf.getnframes())
             audio_arr = np.frombuffer(raw_pcm, dtype=np.int16).astype(np.float32) / 32768.0
-            segs, _ = whisper_model.transcribe(
-                audio_arr,
-                word_timestamps=True,
-                vad_filter=True,
-                beam_size=1,
-            )
+            kwargs: Dict[str, Any] = {
+                "word_timestamps": True,
+                "vad_filter": True,
+                "beam_size": 1,
+            }
+            if has_devanagari:
+                kwargs["language"] = "hi"
+            segs, _ = whisper_model.transcribe(audio_arr, **kwargs)
             asr_words: List[Tuple[str, float, float]] = []
             for seg in segs:
                 for w in (seg.words or []):
@@ -361,20 +769,55 @@ def align_chunk_with_whisper(
                     if w_txt:
                         asr_words.append((w_txt, float(w.start), float(w.end)))
             if asr_words:
-                return _align_tokens_dp(tokens, asr_words, total_dur)
+                words = _align_tokens_dp(tokens, asr_words, total_dur)
         except Exception as exc:
-            print(f"[whisper] Chunk align fallback ({exc})", file=sys.stderr)
+            print(f"[whisper] Batch align fallback ({exc})", file=sys.stderr)
 
-    # Proportional fallback
-    weights = _token_weights(tokens)
-    w_sum = sum(weights) or 1.0
-    cur = 0.0
-    out: List[Dict[str, Any]] = []
-    for tok, wt in zip(tokens, weights):
-        dur = (wt / w_sum) * total_dur
-        out.append({"text": tok, "startSec": round(cur, 3), "endSec": round(cur + max(dur, 0.05), 3)})
-        cur += dur
-    return out
+    if words is None:
+        weights = _token_weights(tokens)
+        w_sum = sum(weights) or 1.0
+        cur = 0.0
+        words = []
+        for tok, wt in zip(tokens, weights):
+            dur = (wt / w_sum) * total_dur
+            words.append({"text": tok, "startSec": round(cur, 3), "endSec": round(cur + max(dur, 0.05), 3)})
+            cur += dur
+
+    # Map beat boundaries & snap to nearest acoustic silence valley
+    valleys = detect_silence_valleys(audio_path)
+    first_word_idx_for_beat: Dict[int, int] = {}
+    last_word_idx_for_beat: Dict[int, int] = {}
+    for w_idx, (b_idx, _) in enumerate(tagged_tokens):
+        if b_idx not in first_word_idx_for_beat:
+            first_word_idx_for_beat[b_idx] = w_idx
+        last_word_idx_for_beat[b_idx] = w_idx
+
+    beat_starts: List[float] = [0.0]
+    for pos in range(1, len(beat_texts)):
+        prev_b = beat_texts[pos - 1][0]
+        cur_b = beat_texts[pos][0]
+        prev_w_idx = last_word_idx_for_beat.get(prev_b)
+        cur_w_idx = first_word_idx_for_beat.get(cur_b)
+        min_step = min(0.35, total_dur / max(1.0, len(beat_texts) * 2.0))
+        if prev_w_idx is not None and cur_w_idx is not None:
+            t_mid = (words[prev_w_idx]["endSec"] + words[cur_w_idx]["startSec"]) / 2.0
+            # Snap to silence valley within +-0.45s
+            best_v = None
+            best_dist = 0.45
+            for v in valleys:
+                d = abs(v - t_mid)
+                if d < best_dist and v > beat_starts[-1] + min_step and v < total_dur - min_step:
+                    best_dist = d
+                    best_v = v
+            raw_bound = best_v if best_v is not None else t_mid
+        else:
+            raw_bound = (pos / len(beat_texts)) * total_dur
+
+        upper_bound = max(beat_starts[-1] + min_step, total_dur - min_step * (len(beat_texts) - pos))
+        bound = max(beat_starts[-1] + min_step, min(upper_bound, raw_bound))
+        beat_starts.append(round(bound, 3))
+
+    return words, beat_starts
 
 
 def _srt_ts(sec: float) -> str:
@@ -397,20 +840,54 @@ def write_srt(words: List[Dict[str, Any]], out_srt: Path, chunk_size: int = 6) -
         sl = words[i : i + chunk_size]
         if not sl:
             continue
-        t0 = _srt_ts(sl[0]["startSec"])
-        t1 = _srt_ts(sl[-1]["endSec"])
-        txt = " ".join(w["text"] for w in sl)
-        blocks.append(f"{idx}\n{t0} --> {t1}\n{txt}\n")
+        blocks.append(
+            f"{idx}\n{_srt_ts(sl[0]['startSec'])} --> {_srt_ts(sl[-1]['endSec'])}\n"
+            f"{' '.join(w['text'] for w in sl)}\n"
+        )
         idx += 1
     out_srt.write_text("\n".join(blocks), encoding="utf-8")
 
 
 # ---------------------------------------------------------------------------
-# 3. Pixabay 1080p B-Roll + Real Photo Fetch + rembg Torn-Paper Cutouts
+# 3. Quota-Safe Metadata Blocklist + Single-Call Multi-Thumbnail Vision + Smart rembg
 # ---------------------------------------------------------------------------
 
+METADATA_BLOCKLIST = {
+    "bitcoin",
+    "crypto",
+    "cryptocurrency",
+    "blockchain",
+    "ethereum",
+    "btc",
+    "nft",
+    "deutsche",
+    "euro",
+    "eur",
+    "dollar",
+    "usd",
+    "casino",
+    "gambling",
+    "poker",
+    "cartoon",
+    "clipart",
+    "vector",
+    "3d render",
+}
+
+
+def is_metadata_blocked(meta_text: str, allowed_context: str) -> Optional[str]:
+    low_meta = f" {(meta_text or '').lower()} "
+    low_ctx = (allowed_context or "").lower()
+    for term in METADATA_BLOCKLIST:
+        if " " in term:
+            if term in low_meta and term not in low_ctx:
+                return term
+        elif re.search(rf"\b{re.escape(term)}\b", low_meta) and term not in low_ctx:
+            return term
+    return None
+
+
 def build_query_variants(query: str) -> List[str]:
-    """Generate full -> 3-word -> 2-word fallback queries so stock APIs always return hits."""
     clean = re.sub(r"[^\w\s-]", " ", query or "").strip()
     words = [w for w in clean.split() if w]
     if not words:
@@ -464,6 +941,28 @@ def _valid_payload_for_kind(data: bytes, content_type: str, expected_kind: Optio
     return True
 
 
+def fetch_bytes(
+    url: str,
+    min_bytes: int = 1000,
+    referer: Optional[str] = None,
+    expected_kind: Optional[str] = None,
+    user_agent: str = BROWSER_USER_AGENT,
+) -> Optional[bytes]:
+    headers = {"User-Agent": user_agent, "Accept": "*/*"}
+    if referer:
+        headers["Referer"] = referer
+    req = urllib.request.Request(url, headers=headers)
+    try:
+        with urllib.request.urlopen(req, timeout=30) as resp:
+            ct = resp.headers.get("Content-Type", "")
+            data = resp.read()
+        if len(data) < min_bytes or not _valid_payload_for_kind(data, ct, expected_kind):
+            return None
+        return data
+    except Exception:
+        return None
+
+
 def download_file(
     url: str,
     dest: Path,
@@ -472,25 +971,12 @@ def download_file(
     expected_kind: Optional[str] = None,
     user_agent: str = BROWSER_USER_AGENT,
 ) -> bool:
-    dest.parent.mkdir(parents=True, exist_ok=True)
-    headers = {"User-Agent": user_agent, "Accept": "*/*"}
-    if referer:
-        headers["Referer"] = referer
-    req = urllib.request.Request(url, headers=headers)
-    try:
-        with urllib.request.urlopen(req, timeout=45) as resp:
-            ct = resp.headers.get("Content-Type", "")
-            data = resp.read()
-        if len(data) < min_bytes:
-            return False
-        if not _valid_payload_for_kind(data, ct, expected_kind):
-            print(f"[dl-reject] {url.split('?')[0]} invalid CT={ct!r} bytes={len(data)}", file=sys.stderr)
-            return False
-        dest.write_bytes(data)
-        return True
-    except Exception as exc:
-        print(f"[dl-err] {url.split('?')[0]}: {exc}", file=sys.stderr)
+    data = fetch_bytes(url, min_bytes=min_bytes, referer=referer, expected_kind=expected_kind, user_agent=user_agent)
+    if data is None:
         return False
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    dest.write_bytes(data)
+    return True
 
 
 def _save_webp_from_file(src_path: Path, out_webp: Path) -> bool:
@@ -507,7 +993,7 @@ def _save_webp_from_file(src_path: Path, out_webp: Path) -> bool:
         return False
 
 
-def fetch_pixabay_1080p_broll(query: str, out_mp4: Path, pixabay_keys: List[str]) -> Optional[Dict[str, str]]:
+def fetch_pixabay_1080p_broll(query: str, out_mp4: Path, pixabay_keys: List[str], allowed_ctx: str) -> Optional[Dict[str, str]]:
     if not pixabay_keys or not query:
         return None
     for q_var in build_query_variants(query):
@@ -518,6 +1004,8 @@ def fetch_pixabay_1080p_broll(query: str, out_mp4: Path, pixabay_keys: List[str]
             if not data or not data.get("hits"):
                 continue
             for hit in data["hits"]:
+                if is_metadata_blocked(f"{hit.get('tags', '')} {hit.get('pageURL', '')}", allowed_ctx):
+                    continue
                 videos = hit.get("videos") or {}
                 candidates = []
                 for tier in ("medium", "large", "small"):
@@ -529,13 +1017,7 @@ def fetch_pixabay_1080p_broll(query: str, out_mp4: Path, pixabay_keys: List[str]
                 candidates.sort()
                 for _, _, vurl in candidates:
                     raw_dl = TMP_DIR / f"{out_mp4.stem}_raw.mp4"
-                    if not download_file(
-                        vurl,
-                        raw_dl,
-                        min_bytes=50_000,
-                        referer="https://pixabay.com/",
-                        expected_kind="video",
-                    ):
+                    if not download_file(vurl, raw_dl, min_bytes=50_000, referer="https://pixabay.com/", expected_kind="video"):
                         raw_dl.unlink(missing_ok=True)
                         continue
                     try:
@@ -561,102 +1043,245 @@ def fetch_pixabay_1080p_broll(query: str, out_mp4: Path, pixabay_keys: List[str]
     return None
 
 
-def fetch_pixabay_photo(query: str, out_webp: Path, pixabay_keys: List[str]) -> Optional[Dict[str, str]]:
-    if not pixabay_keys or not query:
-        return None
+def gather_photo_candidates(
+    query: str,
+    pixabay_keys: List[str],
+    allowed_ctx: str,
+    max_candidates: int = 4,
+) -> List[Dict[str, str]]:
+    """Gather up to 4 clean non-blocklisted photo candidates with small preview URLs for Vision scoring."""
+    candidates: List[Dict[str, str]] = []
+    seen_urls: set[str] = set()
+
+    def add_cand(c: Dict[str, str]) -> bool:
+        if len(candidates) >= max_candidates:
+            return False
+        full_u = c["full_url"]
+        if full_u in seen_urls:
+            return True
+        blocked = is_metadata_blocked(f"{c.get('meta', '')} {full_u}", allowed_ctx)
+        if blocked:
+            print(f"[blocklist] Rejected '{query}' candidate ({blocked}): {c.get('meta', '')[:60]}")
+            return True
+        seen_urls.add(full_u)
+        candidates.append(c)
+        return len(candidates) < max_candidates
+
     for q_var in build_query_variants(query):
+        if len(candidates) >= max_candidates:
+            break
         q = urllib.parse.quote_plus(q_var)
+
+        # 1. Pixabay Photos
         for key in pixabay_keys:
+            if len(candidates) >= max_candidates:
+                break
             url = (
                 f"https://pixabay.com/api/?key={urllib.parse.quote(key)}&q={q}"
                 "&image_type=photo&orientation=horizontal&per_page=8&safesearch=true&min_width=800"
             )
             data = http_get_json(url, referer="https://pixabay.com/")
-            if not data or not data.get("hits"):
-                continue
-            for hit in data["hits"]:
-                img_url = hit.get("largeImageURL") or hit.get("webformatURL")
-                if not img_url:
+            for hit in (data or {}).get("hits", []):
+                full_u = hit.get("largeImageURL") or hit.get("webformatURL")
+                thumb_u = hit.get("webformatURL") or hit.get("previewURL") or full_u
+                if not full_u:
                     continue
-                tmp_img = TMP_DIR / f"{out_webp.stem}_px_raw"
-                if download_file(
-                    img_url,
-                    tmp_img,
-                    min_bytes=15_000,
-                    referer="https://pixabay.com/",
-                    expected_kind="image",
-                ):
-                    ok_img = _save_webp_from_file(tmp_img, out_webp)
-                    tmp_img.unlink(missing_ok=True)
-                    if ok_img:
-                        return {
-                            "source": "Pixabay Photo",
-                            "author": str(hit.get("user") or "Pixabay Creator"),
-                            "url": str(hit.get("pageURL") or "https://pixabay.com/"),
-                            "license": "Pixabay Content License (Free for commercial use, no attribution required)",
-                        }
-                tmp_img.unlink(missing_ok=True)
-    return None
+                if not add_cand({
+                    "full_url": full_u,
+                    "thumb_url": thumb_u,
+                    "referer": "https://pixabay.com/",
+                    "ua": BROWSER_USER_AGENT,
+                    "meta": str(hit.get("tags") or ""),
+                    "source": "Pixabay Photo",
+                    "author": str(hit.get("user") or "Pixabay Creator"),
+                    "url": str(hit.get("pageURL") or "https://pixabay.com/"),
+                    "license": "Pixabay Content License (Free for commercial use, no attribution required)",
+                }):
+                    break
 
-
-def fetch_wikimedia_or_openverse_photo(query: str, out_webp: Path) -> Optional[Dict[str, str]]:
-    if not query:
-        return None
-    for q_var in build_query_variants(query):
-        q = urllib.parse.quote_plus(q_var)
-        # Try Openverse first (clean CC licensing)
-        ov = http_get_json(f"https://api.openverse.org/v1/images/?q={q}&page_size=6&mature=false")
-        if ov and ov.get("results"):
-            for item in ov["results"]:
-                img_url = item.get("url")
-                if not img_url or img_url.lower().endswith(".svg"):
+        # 2. Openverse
+        if len(candidates) < max_candidates:
+            ov = http_get_json(f"https://api.openverse.org/v1/images/?q={q}&page_size=6&mature=false")
+            for item in (ov or {}).get("results", []):
+                full_u = item.get("url")
+                if not full_u or full_u.lower().endswith(".svg"):
                     continue
-                tmp_img = TMP_DIR / f"{out_webp.stem}_raw"
-                if download_file(img_url, tmp_img, min_bytes=15_000, expected_kind="image"):
-                    ok_img = _save_webp_from_file(tmp_img, out_webp)
-                    tmp_img.unlink(missing_ok=True)
-                    if ok_img:
-                        return {
-                            "source": "Openverse",
-                            "author": str(item.get("creator") or "Unknown"),
-                            "url": str(item.get("foreign_landing_url") or img_url),
-                            "license": str(item.get("license") or "CC").upper(),
-                        }
-                tmp_img.unlink(missing_ok=True)
+                thumb_u = item.get("thumbnail") or full_u
+                if not add_cand({
+                    "full_url": full_u,
+                    "thumb_url": thumb_u,
+                    "referer": "",
+                    "ua": BROWSER_USER_AGENT,
+                    "meta": f"{item.get('title', '')} {' '.join(t.get('name', '') for t in (item.get('tags') or []))}",
+                    "source": "Openverse",
+                    "author": str(item.get("creator") or "Unknown"),
+                    "url": str(item.get("foreign_landing_url") or full_u),
+                    "license": str(item.get("license") or "CC").upper(),
+                }):
+                    break
 
-        # Fallback Wikimedia Commons
-        wm_url = (
-            "https://commons.wikimedia.org/w/api.php?action=query&generator=search"
-            f"&gsrnamespace=6&gsrsearch={q}&gsrlimit=6&prop=imageinfo&iiprop=url|extmetadata&format=json"
+        # 3. Wikimedia Commons
+        if len(candidates) < max_candidates:
+            wm_url = (
+                "https://commons.wikimedia.org/w/api.php?action=query&generator=search"
+                f"&gsrnamespace=6&gsrsearch={q}&gsrlimit=6&prop=imageinfo&iiprop=url|extmetadata&iiurlwidth=480&format=json"
+            )
+            wm = http_get_json(wm_url, user_agent=USER_AGENT)
+            pages = (wm or {}).get("query", {}).get("pages", {})
+            for pg in pages.values():
+                infos = pg.get("imageinfo") or []
+                if not infos:
+                    continue
+                full_u = infos[0].get("url")
+                if not full_u or full_u.lower().endswith(".svg"):
+                    continue
+                thumb_u = infos[0].get("thumburl") or full_u
+                meta = infos[0].get("extmetadata") or {}
+                lic = (meta.get("LicenseShortName") or {}).get("value", "CC BY-SA / Public Domain")
+                art = re.sub(r"<[^>]+>", "", (meta.get("Artist") or {}).get("value", "Wikimedia Contributor"))
+                desc = re.sub(r"<[^>]+>", "", (meta.get("ImageDescription") or {}).get("value", ""))
+                if not add_cand({
+                    "full_url": full_u,
+                    "thumb_url": thumb_u,
+                    "referer": "",
+                    "ua": USER_AGENT,
+                    "meta": f"{pg.get('title', '')} {desc[:160]}",
+                    "source": "Wikimedia Commons",
+                    "author": art.strip(),
+                    "url": full_u,
+                    "license": str(lic),
+                }):
+                    break
+
+    return candidates
+
+
+def score_candidates_with_vision(
+    candidates: List[Dict[str, str]],
+    doc_title: str,
+    beat_narration: str,
+    query: str,
+    gemini_keys: List[str],
+) -> Tuple[Optional[int], bool]:
+    """
+    One single multimodal Gemini Flash call scoring up to 4 small preview thumbnails.
+    Returns (chosen_index_or_None, allow_cutout).
+    """
+    if not candidates:
+        return None, False
+
+    thumb_parts: List[Tuple[int, str, str]] = []  # (orig_idx, mime, b64)
+    for idx, c in enumerate(candidates):
+        raw = fetch_bytes(c["thumb_url"], min_bytes=1000, referer=c["referer"] or None, expected_kind="image", user_agent=c["ua"])
+        if not raw:
+            continue
+        mime = "image/png" if raw[:4] == b"\x89PNG" else "image/jpeg"
+        thumb_parts.append((idx, mime, base64.b64encode(raw).decode("ascii")))
+
+    if not thumb_parts or not gemini_keys:
+        return 0, False
+
+    prompt = (
+        f"You are selecting 1 photo for an investigative documentary frame.\n"
+        f"Episode: {doc_title}\n"
+        f"Narration: {beat_narration}\n"
+        f"Search query: {query}\n"
+        f"Evaluate the {len(thumb_parts)} candidate images (0-indexed in order). Reject any with watermarks, "
+        f"crypto/bitcoin coins, unrelated foreign bank cards, cartoons, or off-topic subjects.\n"
+        f"Set allow_cutout=true ONLY if the best image shows a single cleanly separable foreground subject "
+        f"(person, smartphone, payment terminal, card) — NEVER true for skylines, crowds, harbors, or street scenes.\n"
+        f'Return STRICT JSON only: {{"best_index": <int 0..{len(thumb_parts)-1} or -1>, "relevance_score": <0-10>, "allow_cutout": <bool>, "reason": "<short>"}}'
+    )
+    parts: List[Dict[str, Any]] = [{"text": prompt}]
+    for _, mime, b64 in thumb_parts:
+        parts.append({"inlineData": {"mimeType": mime, "data": b64}})
+
+    payload = {
+        "contents": [{"parts": parts}],
+        "generationConfig": {"responseMimeType": "application/json", "temperature": 0.1},
+    }
+
+    for key in gemini_keys[:3]:
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key={key}"
+        req = urllib.request.Request(
+            url,
+            data=json.dumps(payload).encode("utf-8"),
+            headers={"Content-Type": "application/json"},
+            method="POST",
         )
-        wm = http_get_json(wm_url, user_agent=USER_AGENT)
-        pages = (wm or {}).get("query", {}).get("pages", {})
-        for pg in pages.values():
-            infos = pg.get("imageinfo") or []
-            if not infos:
-                continue
-            iurl = infos[0].get("url")
-            if not iurl or iurl.lower().endswith(".svg"):
-                continue
-            tmp_img = TMP_DIR / f"{out_webp.stem}_wm"
-            if download_file(iurl, tmp_img, min_bytes=15_000, expected_kind="image"):
-                ok_img = _save_webp_from_file(tmp_img, out_webp)
-                tmp_img.unlink(missing_ok=True)
-                if ok_img:
-                    meta = infos[0].get("extmetadata") or {}
-                    lic = (meta.get("LicenseShortName") or {}).get("value", "CC BY-SA / Public Domain")
-                    art = re.sub(r"<[^>]+>", "", (meta.get("Artist") or {}).get("value", "Wikimedia Contributor"))
-                    return {"source": "Wikimedia Commons", "author": art.strip(), "url": iurl, "license": str(lic)}
+        try:
+            with urllib.request.urlopen(req, timeout=25) as resp:
+                body = json.loads(resp.read().decode("utf-8"))
+            txt = body["candidates"][0]["content"]["parts"][0]["text"].strip()
+            if txt.startswith("```"):
+                txt = re.sub(r"^```(?:json)?\s*|\s*```$", "", txt, flags=re.IGNORECASE | re.DOTALL).strip()
+            parsed = json.loads(txt)
+            if isinstance(parsed, list):
+                parsed = parsed[0] if parsed and isinstance(parsed[0], dict) else {}
+            if not isinstance(parsed, dict):
+                raise ValueError("Vision JSON payload is not an object")
+            raw_idx = parsed.get("best_index")
+            raw_score = parsed.get("relevance_score")
+            rel_idx = int(raw_idx) if raw_idx is not None else -1
+            score = int(raw_score) if raw_score is not None else 0
+            allow_cut = bool(parsed.get("allow_cutout", False))
+            print(f"[vision] query='{query}' score={score} idx={rel_idx} cutout={allow_cut} ({parsed.get('reason', '')})")
+            if rel_idx < 0 or rel_idx >= len(thumb_parts) or score < 6:
+                return None, False
+            return thumb_parts[rel_idx][0], allow_cut
+        except Exception as exc:
+            print(f"[vision] fallback warning ({type(exc).__name__})", file=sys.stderr)
+            continue
+
+    # Heuristic fallback if Vision API pool is rate-limited
+    q_words = [w.lower() for w in query.split() if len(w) >= 3]
+    best_i = 0
+    best_hits = -1
+    for i, c in enumerate(candidates):
+        hits = sum(1 for w in q_words if w in c.get("meta", "").lower())
+        if hits > best_hits:
+            best_hits = hits
+            best_i = i
+    return best_i, False
+
+
+def fetch_photo_with_vision(
+    query: str,
+    out_webp: Path,
+    pixabay_keys: List[str],
+    gemini_keys: List[str],
+    doc_title: str,
+    beat_narration: str,
+    allowed_ctx: str,
+) -> Tuple[Optional[Dict[str, str]], bool]:
+    candidates = gather_photo_candidates(query, pixabay_keys, allowed_ctx, max_candidates=4)
+    if not candidates:
+        return None, False
+    chosen_idx, allow_cutout = score_candidates_with_vision(
+        candidates, doc_title, beat_narration, query, gemini_keys
+    )
+    if chosen_idx is None:
+        return None, False
+
+    order = [chosen_idx] + [i for i in range(len(candidates)) if i != chosen_idx]
+    for i in order:
+        c = candidates[i]
+        tmp_img = TMP_DIR / f"{out_webp.stem}_cand_{i}"
+        if download_file(c["full_url"], tmp_img, min_bytes=10_000, referer=c["referer"] or None, expected_kind="image", user_agent=c["ua"]):
+            ok_img = _save_webp_from_file(tmp_img, out_webp)
             tmp_img.unlink(missing_ok=True)
-    return None
-
-
-def fetch_photo_with_fallbacks(query: str, out_webp: Path, pixabay_keys: List[str]) -> Optional[Dict[str, str]]:
-    return fetch_pixabay_photo(query, out_webp, pixabay_keys) or fetch_wikimedia_or_openverse_photo(query, out_webp)
+            if ok_img:
+                return {
+                    "source": c["source"],
+                    "author": c["author"],
+                    "url": c["url"],
+                    "license": c["license"],
+                }, (allow_cutout if i == chosen_idx else False)
+        tmp_img.unlink(missing_ok=True)
+    return None, False
 
 
 def make_torn_paper_cutout(photo_path: Path, cutout_png: Path, rembg_session: Any) -> bool:
-    """Use rembg to isolate subject and wrap in a crisp white torn-paper outline + soft drop shadow."""
     if not photo_path.exists():
         return False
     try:
@@ -665,7 +1290,6 @@ def make_torn_paper_cutout(photo_path: Path, cutout_png: Path, rembg_session: An
         with Image.open(photo_path) as src:
             fg = remove(src.convert("RGBA"), session=rembg_session)
         alpha = fg.split()[-1]
-        # Skip if foreground mask is nearly empty
         if alpha.getbbox() is None:
             return False
 
@@ -675,7 +1299,6 @@ def make_torn_paper_cutout(photo_path: Path, cutout_png: Path, rembg_session: An
         a_pad = Image.new("L", canvas.size, 0)
         a_pad.paste(alpha, (pad, pad))
 
-        # Thick white paper rim + subtle drop shadow
         rim_mask = a_pad.filter(ImageFilter.MaxFilter(25))
         shadow_mask = rim_mask.filter(ImageFilter.GaussianBlur(8))
         shadow = Image.new("RGBA", canvas.size, (17, 24, 39, 0))
@@ -712,7 +1335,6 @@ def resolve_vault_dir() -> Optional[Path]:
 
 
 def resolve_vault_audio(candidate: Path, vault: Optional[Path]) -> Optional[Path]:
-    """Resolve symlinks and Windows/Git plain-text symlink stubs in studio-vault-private."""
     p = candidate
     for _ in range(3):
         if not p.exists():
@@ -723,14 +1345,13 @@ def resolve_vault_audio(candidate: Path, vault: Optional[Path]) -> Optional[Path
         sz = p.stat().st_size
         if sz >= 1024:
             return p
-        # Broken git symlink stored as short plain-text relative path
         try:
             rel_target = p.read_text(encoding="utf-8", errors="ignore").strip()
         except Exception:
             return None
         if not rel_target or "\n" in rel_target or len(rel_target) > 260:
             return None
-        nxt = (p.parent / rel_target)
+        nxt = p.parent / rel_target
         if not nxt.exists() and vault:
             nxt = vault / rel_target
         p = nxt
@@ -745,8 +1366,7 @@ def pick_vault_bgm(vault: Optional[Path], catalog: dict, mood_key: str) -> Optio
         resolved = resolve_vault_audio(vault / rel, vault)
         if resolved:
             return resolved
-    all_bgm = catalog.get("bgm") or []
-    for rel in all_bgm:
+    for rel in (catalog.get("bgm") or []):
         resolved = resolve_vault_audio(vault / rel, vault)
         if resolved:
             return resolved
@@ -754,7 +1374,6 @@ def pick_vault_bgm(vault: Optional[Path], catalog: dict, mood_key: str) -> Optio
 
 
 def build_4mood_bgm(vault: Optional[Path], catalog: dict, total_sec: float, out_bgm_wav: Path) -> List[float]:
-    """Crossfade 4 narrative mood BGMs across episode duration and return librosa beat peaks."""
     dur = max(total_sec + 0.8, 2.0)
     act_keys = ["hook_mystery", "rise_corporate", "suspense_crime_tension", "climax_outro"]
     tracks = [pick_vault_bgm(vault, catalog, k) for k in act_keys]
@@ -775,7 +1394,6 @@ def build_4mood_bgm(vault: Optional[Path], catalog: dict, total_sec: float, out_
                 parts.append(seg_wav)
 
             if seg_dur > 1.5:
-                # Smooth 1.0s crossfades across 4 acts (afade merged into filter_complex; never mix with -af)
                 fade_out_st = max(dur - 0.8, 0.2)
                 run_cmd([
                     "ffmpeg", "-y",
@@ -802,7 +1420,6 @@ def build_4mood_bgm(vault: Optional[Path], catalog: dict, total_sec: float, out_
         print(f"[bgm] WARNING: Missing vault tracks (vault={vault}, tracks={tracks})", file=sys.stderr)
 
     if not built_vault:
-        # Clean atmospheric drone fallback
         run_cmd([
             "ffmpeg", "-y",
             "-f", "lavfi", "-i", f"sine=frequency=55:sample_rate=48000:duration={dur}",
@@ -812,7 +1429,6 @@ def build_4mood_bgm(vault: Optional[Path], catalog: dict, total_sec: float, out_
             "-map", "[out]", "-ac", "2", str(out_bgm_wav),
         ])
 
-    # Extract librosa beat peaks
     peaks: List[float] = []
     try:
         import librosa  # type: ignore
@@ -830,7 +1446,6 @@ def build_4mood_bgm(vault: Optional[Path], catalog: dict, total_sec: float, out_
 
 
 def build_sfx_lookup(vault: Optional[Path], catalog: dict) -> Dict[str, Path]:
-    """Map semantic foley names -> best matching WAV/MP3 in vault (with local public/vault_audio fallback)."""
     all_sfx: List[Path] = []
     if vault:
         for rel in (catalog.get("sfx") or []):
@@ -899,6 +1514,55 @@ STYLE_DEFAULT_FOLEY = {
 FALLBACK_ROTATION = ["whoosh", "paper_slap", "data_tally_ticks", "marker_scritch", "map_ping", "pop"]
 
 
+async def synthesize_all_batches(
+    batches: List[List[int]],
+    beats: List[Dict[str, Any]],
+    gemini_keys: List[str],
+    gemini_voice: str,
+    edge_voice: str,
+    edge_rate: str,
+) -> Tuple[List[Path], str]:
+    """
+    Generate paragraph-batch WAVs with Strict Whole-Episode Single-Voice Lock.
+    Never mixes Gemini Achird and Edge-TTS in the same episode.
+    """
+    batch_wavs: List[Path] = []
+    sticky_key_idx = 0
+    gemini_ok = bool(gemini_keys)
+
+    if gemini_ok:
+        for b_i, beat_indices in enumerate(batches):
+            para = join_batch_narration([beats[idx]["narration"] for idx in beat_indices])
+            wav_p = TMP_DIR / f"batch_gem_{b_i:03d}.wav"
+            ok, sticky_key_idx = generate_gemini_tts_with_backoff(
+                para, wav_p, gemini_keys, sticky_key_idx, gemini_voice
+            )
+            if ok:
+                batch_wavs.append(wav_p)
+            else:
+                print(
+                    f"[TTS] Gemini key pool exhausted at batch {b_i + 1}/{len(batches)}. "
+                    "Discarding partial Gemini audio and switching ENTIRE episode to edge-tts for single-voice lock.",
+                    file=sys.stderr,
+                )
+                for old in batch_wavs:
+                    old.unlink(missing_ok=True)
+                batch_wavs = []
+                gemini_ok = False
+                break
+
+    if gemini_ok and len(batch_wavs) == len(batches):
+        return batch_wavs, f"gemini:{gemini_voice}"
+
+    batch_wavs = []
+    for b_i, beat_indices in enumerate(batches):
+        para = join_batch_narration([beats[idx]["narration"] for idx in beat_indices])
+        wav_p = TMP_DIR / f"batch_edge_{b_i:03d}.wav"
+        await generate_edge_tts_wav(para, wav_p, edge_voice, edge_rate)
+        batch_wavs.append(wav_p)
+    return batch_wavs, f"edge-tts:{edge_voice}"
+
+
 async def run_pipeline() -> None:
     load_dotenv(ROOT / ".env")
     TMP_DIR.mkdir(parents=True, exist_ok=True)
@@ -918,13 +1582,15 @@ async def run_pipeline() -> None:
         print("[cloud_preprocess] beats.json has 0 beats (Idle slate). Exiting cleanly.")
         return
 
+    for beat in beats:
+        beat["narration"] = sanitize_spoken_text(beat.get("narration", ""))
+
     gemini_keys = parse_key_pool("GEMINI_API_KEYS", "GEMINI_API_KEY")
     pixabay_keys = parse_key_pool("PIXABAY_API_KEYS", "PIXABAY_API_KEY")
     gemini_voice = os.environ.get("GEMINI_TTS_VOICE", "Achird").strip() or "Achird"
     edge_voice = os.environ.get("EDGE_TTS_VOICE", "hi-IN-MadhurNeural").strip() or "hi-IN-MadhurNeural"
     edge_rate = os.environ.get("EDGE_TTS_RATE", "+3%").strip() or "+3%"
 
-    # Load faster-whisper once
     whisper_model = None
     try:
         from faster_whisper import WhisperModel  # type: ignore
@@ -934,83 +1600,60 @@ async def run_pipeline() -> None:
     except Exception as exc:
         print(f"[whisper] Unavailable ({exc}), will use DP proportional fallback", file=sys.stderr)
 
-    # 1 & 2: Voiceover + Exact Whisper DP Alignment
-    sticky_idx = 0
-    chunk_files: List[Path] = []
-    chunk_durs: List[float] = []
+    # 1 & 2: Paragraph-Batch TTS + Hindi Whisper + Silence-Valley Boundary Snap (Intact Concat)
+    batches = group_beats_into_batches(beats, min_beats=3, max_beats=5, max_chars=540)
+    batch_wavs, active_voice_label = await synthesize_all_batches(
+        batches, beats, gemini_keys, gemini_voice, edge_voice, edge_rate
+    )
+    print(f"[TTS] Synthesized {len(batches)} paragraph batches with unified voice: {active_voice_label}")
+
     all_words: List[Dict[str, Any]] = []
+    beat_start_secs: List[float] = [0.0] * len(beats)
     cursor_sec = 0.0
 
-    for idx, beat in enumerate(beats):
-        clean_text = sanitize_spoken_text(beat.get("narration", ""))
-        beat["narration"] = clean_text
-        chunk_mp3 = TMP_DIR / f"voice_{idx:03d}.mp3"
-
-        used_gemini = False
-        while sticky_idx < len(gemini_keys):
-            if generate_gemini_tts_chunk(clean_text, chunk_mp3, gemini_keys[sticky_idx], gemini_voice):
-                used_gemini = True
-                break
-            sticky_idx += 1
-
-        if not used_gemini:
-            await generate_edge_tts_chunk(clean_text, chunk_mp3, edge_voice, edge_rate)
-
-        dur = ffprobe_duration(chunk_mp3)
-        chunk_files.append(chunk_mp3)
-        chunk_durs.append(dur)
-
-        words = align_chunk_with_whisper(whisper_model, clean_text, chunk_mp3, dur)
-        for w in words:
+    for beat_indices, batch_wav in zip(batches, batch_wavs):
+        b_dur = ffprobe_duration(batch_wav)
+        beat_texts = [(b_idx, beats[b_idx]["narration"]) for b_idx in beat_indices]
+        b_words, rel_starts = align_batch_with_whisper(whisper_model, beat_texts, batch_wav, b_dur)
+        for b_idx, r_st in zip(beat_indices, rel_starts):
+            beat_start_secs[b_idx] = round(cursor_sec + r_st, 3)
+        for w in b_words:
             all_words.append({
                 "text": w["text"],
                 "startSec": round(cursor_sec + w["startSec"], 3),
                 "endSec": round(cursor_sec + w["endSec"], 3),
             })
-        cursor_sec += dur
+        cursor_sec += b_dur
 
     concat_txt = TMP_DIR / "voice_concat.txt"
-    concat_txt.write_text("\n".join(f"file '{p.as_posix()}'" for p in chunk_files) + "\n", encoding="utf-8")
+    concat_txt.write_text("\n".join(f"file '{p.as_posix()}'" for p in batch_wavs) + "\n", encoding="utf-8")
     voice_raw = TMP_DIR / "voice_raw.wav"
     run_cmd(["ffmpeg", "-y", "-f", "concat", "-safe", "0", "-i", str(concat_txt), "-ar", "48000", "-ac", "2", str(voice_raw)])
 
+    # Broadcast Vocal Chain (no dynaudnorm pumping)
     voice_norm = TMP_DIR / "voice_norm.wav"
     run_cmd([
         "ffmpeg", "-y", "-i", str(voice_raw),
-        "-af", "dynaudnorm=f=150:g=15,loudnorm=I=-14:TP=-1.5:LRA=11",
+        "-af", "highpass=f=75,acompressor=threshold=-18dB:ratio=2.5:attack=15:release=250,loudnorm=I=-14:TP=-1.5:LRA=11",
         "-ar", "48000", "-ac", "2", str(voice_norm),
     ])
     total_audio_sec = ffprobe_duration(voice_norm)
 
-    # Sync exact frame counts for 12-frame overlap InfiniteWorldCanvas & Gate 5 (0ms A/V sync drift)
-    n_beats = len(beats)
-    overlap = max(0, n_beats - 1) * transition_frames
-    total_frames = math.ceil(total_audio_sec * fps)
+    if cursor_sec > 0 and abs(total_audio_sec - cursor_sec) > 0.02:
+        ratio = total_audio_sec / cursor_sec
+        beat_start_secs = [round(s * ratio, 3) for s in beat_start_secs]
+        for w in all_words:
+            w["startSec"] = round(w["startSec"] * ratio, 3)
+            w["endSec"] = round(w["endSec"] * ratio, 3)
 
-    beat_start_secs: List[float] = []
-    acc_sec = 0.0
-    for d in chunk_durs:
-        beat_start_secs.append(acc_sec)
-        acc_sec += d
-
-    start_frames = [round(s * fps) for s in beat_start_secs]
-    if start_frames:
-        start_frames[0] = 0
-
-    raw_frames: List[int] = []
-    for idx in range(n_beats):
-        if idx < n_beats - 1:
-            dur_f = (start_frames[idx + 1] - start_frames[idx]) + transition_frames
-        else:
-            dur_f = total_frames - start_frames[idx]
-        raw_frames.append(max(1, int(dur_f)))
-
-    diff = (total_frames + overlap) - sum(raw_frames)
-    if raw_frames and diff != 0:
-        raw_frames[-1] = max(1, raw_frames[-1] + diff)
-
-    for beat, f_len in zip(beats, raw_frames):
-        beat["durationInFrames"] = int(f_len)
+    # Exact transitionUtils.ts mirror -> per-beat transitionMode / transitionFramesOut / durationInFrames
+    total_frames, modes, overlaps, durations = compute_synced_beat_frames(
+        beats, beat_start_secs, total_audio_sec, fps, transition_frames
+    )
+    for idx, beat in enumerate(beats):
+        beat["transitionMode"] = modes[idx]
+        beat["transitionFramesOut"] = overlaps[idx]
+        beat["durationInFrames"] = durations[idx]
 
     doc["audioDurationSec"] = round(total_audio_sec, 3)
     doc["totalFrames"] = int(total_frames)
@@ -1020,9 +1663,9 @@ async def run_pipeline() -> None:
     WORD_TS_PATH.write_text(json.dumps(all_words, ensure_ascii=False, indent=2), encoding="utf-8")
     write_srt(all_words, SRT_PATH)
 
-    # 3: Smart Real Media + Pixabay 1080p B-Roll (15-20% cap) + rembg Cutouts + CREDITS.md
+    # 3: Quota-Safe Vision Asset Intelligence + 35% B-Roll Cap + Smart rembg + CREDITS.md
     credits: List[Dict[str, str]] = []
-    max_broll = max(1, math.floor(len(beats) * 0.20))
+    max_broll = max(1, math.floor(len(beats) * 0.35))
     broll_used = 0
     videos_requested = 0
     videos_resolved = 0
@@ -1040,16 +1683,16 @@ async def run_pipeline() -> None:
     except Exception as exc:
         print(f"[rembg] Session unavailable ({exc})", file=sys.stderr)
 
+    doc_title = str(doc.get("title") or "")
     for idx, beat in enumerate(beats):
         ra = beat.setdefault("resolvedAssets", {})
         bid = beat.get("id", f"beat_{idx:02d}")
+        allowed_ctx = f"{doc_title} {beat.get('hero', '')} {beat.get('narration', '')} {beat.get('imageQuery', '')} {beat.get('videoQuery', '')}"
 
-        # Fetch entity brand logos (SimpleIcons + XML &amp; sanitizer) if not yet resolved
         entities = beat.get("entities") or []
         if entities and not ra.get("logos"):
             ra["logos"] = [{"slug": str(ent), "path": fetch_entity_logo_svg(str(ent))} for ent in entities[:4]]
 
-        # Cap Pixabay 1080p B-roll strictly to <=20% atmospheric beats
         v_query = beat.get("videoQuery")
         if v_query:
             videos_requested += 1
@@ -1057,42 +1700,51 @@ async def run_pipeline() -> None:
                 videos_resolved += 1
             elif broll_used < max_broll:
                 out_mp4 = VIDEOS_DIR / f"{bid}_broll.mp4"
-                cred = fetch_pixabay_1080p_broll(v_query, out_mp4, pixabay_keys)
+                cred = fetch_pixabay_1080p_broll(v_query, out_mp4, pixabay_keys, allowed_ctx)
                 if cred:
                     ra["video"] = f"assets/videos/{out_mp4.name}"
                     broll_used += 1
                     videos_resolved += 1
                     credits.append({"beat": bid, "asset": ra["video"], **cred})
                 else:
-                    print(f"[media-ERROR] Beat '{bid}' videoQuery failed: {v_query!r}", file=sys.stderr)
+                    print(f"[media-WARN] Beat '{bid}' videoQuery skipped/failed: {v_query!r}", file=sys.stderr)
 
-        # Fetch real photo (Pixabay Photos -> Openverse -> Wikimedia) if missing and beat has imageQuery
         i_query = beat.get("imageQuery")
+        vision_cutout_ok = False
         if i_query:
             photos_requested += 1
             if ra.get("photo") and (PUBLIC_DIR / ra["photo"]).exists():
                 photos_resolved += 1
             else:
                 out_webp = PHOTOS_DIR / f"{bid}.webp"
-                cred = fetch_photo_with_fallbacks(i_query, out_webp, pixabay_keys)
+                cred, vision_cutout_ok = fetch_photo_with_vision(
+                    i_query, out_webp, pixabay_keys, gemini_keys, doc_title, beat.get("narration", ""), allowed_ctx
+                )
                 if cred:
                     ra["photo"] = f"assets/photos/{out_webp.name}"
                     photos_resolved += 1
                     credits.append({"beat": bid, "asset": ra["photo"], **cred})
                 else:
-                    print(f"[media-ERROR] Beat '{bid}' imageQuery failed: {i_query!r}", file=sys.stderr)
+                    print(f"[media-WARN] Beat '{bid}' imageQuery rejected/unavailable: {i_query!r}", file=sys.stderr)
 
-        # Run rembg transparent Vox cutout on hero cutout-friendly beats
-        if beat.get("style") in {"2.5d", "dossier", "rivalry", "evidence"} and (i_query or ra.get("photo")):
+        # Smart rembg Gate: only cut out verified foreground subjects on cutout-appropriate beats
+        wants_cutout = (
+            beat.get("allowCutout") is not False
+            and (beat.get("style") == "2.5d" or beat.get("allowCutout") is True)
+            and (vision_cutout_ok or beat.get("allowCutout") is True)
+        )
+        if wants_cutout and ra.get("photo"):
             cutouts_eligible += 1
             if ra.get("cutout") and (PUBLIC_DIR / ra["cutout"]).exists():
                 cutouts_resolved += 1
-            elif rembg_session is not None and ra.get("photo"):
+            elif rembg_session is not None:
                 src_photo = PUBLIC_DIR / ra["photo"]
                 out_cut = CUTOUTS_DIR / f"{bid}_cutout.png"
                 if make_torn_paper_cutout(src_photo, out_cut, rembg_session):
                     ra["cutout"] = f"assets/cutouts/{out_cut.name}"
                     cutouts_resolved += 1
+        elif ra.get("cutout") and not wants_cutout:
+            ra.pop("cutout", None)
 
     print(
         f"[media] Summary -> Photos: {photos_resolved}/{photos_requested} | "
@@ -1102,14 +1754,10 @@ async def run_pipeline() -> None:
     if (
         (photos_requested > 0 and photos_resolved == 0)
         or (videos_requested > 0 and videos_resolved == 0)
-        or (rembg_session is not None and cutouts_eligible > 0 and cutouts_resolved == 0)
     ):
         raise RuntimeError(
             "[MEDIA HARD CHECK FAIL] Zero real media resolved! "
-            f"photos={photos_resolved}/{photos_requested}, "
-            f"cutouts={cutouts_resolved}/{cutouts_eligible}, "
-            f"videos={videos_resolved}/{videos_requested}. "
-            f"pixabay_keys_count={len(pixabay_keys)}"
+            f"photos={photos_resolved}/{photos_requested}, videos={videos_resolved}/{videos_requested}."
         )
 
     if any(b.get("style") in {"geomap", "satellite-briefing", "map-explainer", "transit-map", "dark-documentary"} for b in beats):
@@ -1143,11 +1791,15 @@ async def run_pipeline() -> None:
 
     sfx_lookup = build_sfx_lookup(vault, catalog)
 
-    # Twist / Silence Drop windows (3s tension riser + heartbeat -> 0.45s silence drop -> sub_bass_boom)
+    beat_durs = [
+        (beat_start_secs[i + 1] - beat_start_secs[i]) if i < len(beats) - 1 else max(0.2, total_audio_sec - beat_start_secs[i])
+        for i in range(len(beats))
+    ]
+
     silence_filters: List[str] = []
-    twist_times: List[float] = []
-    t_cur = 0.0
+    twist_indices: set[int] = set()
     for idx, beat in enumerate(beats):
+        t_cur = beat_start_secs[idx]
         is_twist = idx > 0 and (
             beat.get("style") in {"chapter", "candlestick", "evidence"}
             or beat.get("reactionMood") in {"shock", "warning"}
@@ -1156,8 +1808,7 @@ async def run_pipeline() -> None:
             s0 = max(0.0, t_cur - 0.45)
             s1 = t_cur
             silence_filters.append(f"volume=enable='between(t,{s0:.3f},{s1:.3f})':volume=0.02")
-            twist_times.append(t_cur)
-        t_cur += chunk_durs[idx]
+            twist_indices.add(idx)
 
     bgm_chain = ",".join(silence_filters) + "," if silence_filters else ""
     ffmpeg_inputs = ["-i", str(voice_norm), "-i", str(bgm_wav)]
@@ -1168,8 +1819,8 @@ async def run_pipeline() -> None:
 
     in_idx = 2
     last_sfx = ""
-    t_cur = 0.0
     for idx, beat in enumerate(beats):
+        t_cur = beat_start_secs[idx]
         if idx > 0:
             wanted = beat.get("sfx") or STYLE_DEFAULT_FOLEY.get(beat.get("style", "2d"), "whoosh")
             if wanted == last_sfx or wanted not in sfx_lookup:
@@ -1186,8 +1837,7 @@ async def run_pipeline() -> None:
                 mix_labels.append(lbl)
                 in_idx += 1
 
-        # Twist riser + heartbeat + boom
-        if t_cur in twist_times:
+        if idx in twist_indices:
             if "tension_riser" in sfx_lookup:
                 ffmpeg_inputs.extend(["-i", str(sfx_lookup["tension_riser"])])
                 r_ms = max(0, int((t_cur - 3.0) * 1000))
@@ -1203,8 +1853,6 @@ async def run_pipeline() -> None:
                 mix_labels.append(lbl)
                 in_idx += 1
 
-        t_cur += chunk_durs[idx]
-
     filter_parts.append(
         f"{''.join(mix_labels)}amix=inputs={len(mix_labels)}:normalize=0,loudnorm=I=-14:TP=-1.5:LRA=11[master]"
     )
@@ -1215,7 +1863,10 @@ async def run_pipeline() -> None:
     ])
 
     BEATS_PATH.write_text(json.dumps(doc, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    print(f"[cloud_preprocess] Done: {total_audio_sec:.2f}s ({total_frames} frames), {len(all_words)} words, {len(beat_peaks)} beat peaks.")
+    print(
+        f"[cloud_preprocess] Done ({active_voice_label}): {total_audio_sec:.2f}s ({total_frames} frames), "
+        f"{len(all_words)} words, {len(beat_peaks)} beat peaks, {len(beat_durs)} beats synced."
+    )
 
 
 if __name__ == "__main__":

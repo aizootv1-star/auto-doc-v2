@@ -66,6 +66,16 @@ export type BeatStyle = LegacyBeatStyle | OpuscarStyle;
 
 export type ZoneMode = 'paper' | 'blueprint' | 'atlas' | 'noir';
 export type ChannelId = 'business' | 'geopolitics' | 'science' | 'mystery' | 'wealth';
+export type ShellMode = 'fullbleed' | 'editorial' | 'dark-cinema';
+export type TransitionMode = 'hard-cut' | 'zoom-in' | 'pan';
+export type ChartMode = 'area-trend' | 'candles';
+export type EpisodeMode = 'full' | 'short-test' | 'shorts-9x16';
+
+export interface SubBeatCue {
+  atRatio: number;
+  focus: string;
+  zoom?: number;
+}
 
 export interface WorldPos {
   x: number;
@@ -139,6 +149,13 @@ export interface Beat {
   id: string;
   style: BeatStyle;
   zone?: ZoneMode;
+  shellMode?: ShellMode;
+  transitionMode?: TransitionMode;
+  transitionFramesOut?: number;
+  chartMode?: ChartMode;
+  allowCutout?: boolean;
+  showCaptions?: boolean;
+  subBeats?: SubBeatCue[];
   worldPos?: WorldPos;
   hero: string;
   narration: string;
@@ -169,10 +186,12 @@ export interface WordTimestamp {
 export interface BeatsDocument {
   title: string;
   channel?: ChannelId;
+  episodeMode?: EpisodeMode;
   fps: number;
   width: number;
   height: number;
   transitionFrames: number;
+  showBurnedSubtitles?: boolean;
   audioDurationSec: number;
   totalFrames: number;
   beats: Beat[];

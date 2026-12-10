@@ -1,5 +1,5 @@
-import React from 'react';
-import { AbsoluteFill, Audio, staticFile } from 'remotion';
+import React, { useMemo } from 'react';
+import { AbsoluteFill, Audio, staticFile, useCurrentFrame } from 'remotion';
 import type { Beat, BeatsDocument, OpuscarStyle } from './types';
 import { Hero2DData } from './engine/Hero2DData';
 import { Hero25DVox } from './engine/Hero25DVox';
@@ -21,10 +21,11 @@ import { HeroTimelineScroll } from './engine/HeroTimelineScroll';
 import { HeroUnitEconomics } from './engine/HeroUnitEconomics';
 import { HeroSaasFlythrough } from './engine/HeroSaasFlythrough';
 import { MotionPoster, STYLE_TO_FAMILY } from './engine/families';
-import { BeatGridContext } from './engine/SceneShell';
+import { BeatGridContext, SubtitleSafeContext } from './engine/SceneShell';
 import { InfiniteWorldCanvas } from './engine/InfiniteWorldCanvas';
 import { GlobalAtmosphere } from './engine/GlobalAtmosphere';
 import { SubtitleOverlay } from './engine/SubtitleOverlay';
+import { buildDeterministicTimeline } from './engine/transitionUtils';
 import { FONT_FACE_CSS } from './theme/editorialTheme';
 
 const renderBeatScene = (beat: Beat): React.ReactNode => {
@@ -34,6 +35,7 @@ const renderBeatScene = (beat: Beat): React.ReactNode => {
         <Hero2DData
           heroTitle={beat.hero}
           zone={beat.zone}
+          shellMode={beat.shellMode}
           assets={beat.resolvedAssets}
           reactionMood={beat.reactionMood}
           sourceCitation={beat.sourceCitation}
@@ -45,6 +47,8 @@ const renderBeatScene = (beat: Beat): React.ReactNode => {
         <Hero25DVox
           heroTitle={beat.hero}
           zone={beat.zone}
+          shellMode={beat.shellMode}
+          allowCutout={beat.allowCutout}
           assets={beat.resolvedAssets}
           reactionMood={beat.reactionMood}
           sourceCitation={beat.sourceCitation}
@@ -67,6 +71,7 @@ const renderBeatScene = (beat: Beat): React.ReactNode => {
         <Hero3DScene
           heroTitle={beat.hero}
           zone={beat.zone}
+          shellMode={beat.shellMode}
           assets={beat.resolvedAssets}
           reactionMood={beat.reactionMood}
           sourceCitation={beat.sourceCitation}
@@ -88,6 +93,8 @@ const renderBeatScene = (beat: Beat): React.ReactNode => {
         <HeroDossierCard
           heroTitle={beat.hero}
           zone={beat.zone}
+          shellMode={beat.shellMode}
+          allowCutout={beat.allowCutout}
           assets={beat.resolvedAssets}
           sourceCitation={beat.sourceCitation}
           data={beat.sceneData}
@@ -98,6 +105,8 @@ const renderBeatScene = (beat: Beat): React.ReactNode => {
         <HeroCandlestickWipe
           heroTitle={beat.hero}
           zone={beat.zone}
+          shellMode={beat.shellMode}
+          chartMode={beat.chartMode}
           assets={beat.resolvedAssets}
           sourceCitation={beat.sourceCitation}
           data={beat.sceneData}
@@ -118,6 +127,8 @@ const renderBeatScene = (beat: Beat): React.ReactNode => {
         <HeroEvidenceBoard
           heroTitle={beat.hero}
           zone={beat.zone}
+          shellMode={beat.shellMode}
+          allowCutout={beat.allowCutout}
           assets={beat.resolvedAssets}
           sourceCitation={beat.sourceCitation}
           data={beat.sceneData}
@@ -128,6 +139,7 @@ const renderBeatScene = (beat: Beat): React.ReactNode => {
         <HeroGeoMap
           heroTitle={beat.hero}
           zone={beat.zone}
+          shellMode={beat.shellMode}
           assets={beat.resolvedAssets}
           sourceCitation={beat.sourceCitation}
           data={beat.sceneData}
@@ -158,6 +170,8 @@ const renderBeatScene = (beat: Beat): React.ReactNode => {
         <HeroSplitRivalry
           heroTitle={beat.hero}
           zone={beat.zone}
+          shellMode={beat.shellMode}
+          allowCutout={beat.allowCutout}
           assets={beat.resolvedAssets}
           sourceCitation={beat.sourceCitation}
           data={beat.sceneData}
@@ -168,6 +182,7 @@ const renderBeatScene = (beat: Beat): React.ReactNode => {
         <HeroArchivalVideo
           heroTitle={beat.hero}
           zone={beat.zone}
+          shellMode={beat.shellMode}
           assets={beat.resolvedAssets}
           sourceCitation={beat.sourceCitation}
           data={beat.sceneData}
@@ -178,6 +193,7 @@ const renderBeatScene = (beat: Beat): React.ReactNode => {
         <HeroNewsWall
           heroTitle={beat.hero}
           zone={beat.zone}
+          shellMode={beat.shellMode}
           assets={beat.resolvedAssets}
           sourceCitation={beat.sourceCitation}
           data={beat.sceneData}
@@ -208,6 +224,7 @@ const renderBeatScene = (beat: Beat): React.ReactNode => {
         <HeroUnitEconomics
           heroTitle={beat.hero}
           zone={beat.zone}
+          shellMode={beat.shellMode}
           assets={beat.resolvedAssets}
           sourceCitation={beat.sourceCitation}
           data={beat.sceneData}
@@ -242,23 +259,39 @@ const renderBeatScene = (beat: Beat): React.ReactNode => {
 };
 
 export const Main: React.FC<{ doc: BeatsDocument }> = ({ doc }) => {
+  const frame = useCurrentFrame();
   const captions =
     doc.wordTimestamps && doc.wordTimestamps.length > 0
       ? doc.wordTimestamps
       : doc.captions;
   const beatGrid = doc.beatGrid ?? [];
 
+  const timeline = useMemo(
+    () => buildDeterministicTimeline(doc.beats, Math.max(0, doc.transitionFrames ?? 12)),
+    [doc.beats, doc.transitionFrames]
+  );
+
+  const activeBeat = useMemo(() => {
+    const seg = timeline.find((s) => frame >= s.start && frame < s.end);
+    return seg?.beat ?? timeline[timeline.length - 1]?.beat;
+  }, [frame, timeline]);
+
+  const showSubtitlesNow =
+    doc.showBurnedSubtitles === true || activeBeat?.showCaptions === true;
+
   return (
     <BeatGridContext.Provider value={beatGrid}>
-      <AbsoluteFill style={{ backgroundColor: '#F6F4EE' }}>
-        <style>{FONT_FACE_CSS}</style>
-        <Audio src={staticFile('master_audio.mp3')} />
+      <SubtitleSafeContext.Provider value={showSubtitlesNow}>
+        <AbsoluteFill style={{ backgroundColor: '#F6F4EE' }}>
+          <style>{FONT_FACE_CSS}</style>
+          <Audio src={staticFile('master_audio.mp3')} />
 
-        <InfiniteWorldCanvas doc={doc} renderBeat={renderBeatScene} />
+          <InfiniteWorldCanvas doc={doc} renderBeat={renderBeatScene} />
 
-        <GlobalAtmosphere />
-        <SubtitleOverlay captions={captions} />
-      </AbsoluteFill>
+          <GlobalAtmosphere />
+          {showSubtitlesNow && <SubtitleOverlay captions={captions} />}
+        </AbsoluteFill>
+      </SubtitleSafeContext.Provider>
     </BeatGridContext.Provider>
   );
 };

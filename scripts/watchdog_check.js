@@ -91,6 +91,68 @@ if (!isIdleSlate && (!Array.isArray(doc.beats) || doc.beats.length === 0)) {
   fail('Gate 2 (Beats)', 'beats.json has no beats.');
 }
 
+// Exact mirror of src/engine/transitionUtils.ts & scripts/cloud_preprocess.py (0ms A/V Drift Lock)
+const HARD_CUT_STYLES = new Set([
+  'archival',
+  'evidence',
+  'chapter',
+  'candlestick',
+  'quote',
+  'text-flash-cuts',
+  'news-package',
+]);
+
+const ZOOM_IN_STYLES = new Set([
+  'geomap',
+  'dossier',
+  'newswall',
+  'terminal',
+  'satellite-briefing',
+  'archive-lighttable',
+  'visual-investigation',
+]);
+
+function baseTransitionForBeat(beat) {
+  if (
+    beat.transitionMode === 'hard-cut' ||
+    beat.transitionMode === 'zoom-in' ||
+    beat.transitionMode === 'pan'
+  ) {
+    return beat.transitionMode;
+  }
+  if (HARD_CUT_STYLES.has(beat.style)) return 'hard-cut';
+  if (ZOOM_IN_STYLES.has(beat.style)) return 'zoom-in';
+  return 'pan';
+}
+
+function resolveBeatTransitionModes(beatList) {
+  const modes = [];
+  let consecutivePans = 0;
+  for (let i = 0; i < beatList.length; i++) {
+    let mode = baseTransitionForBeat(beatList[i]);
+    const isExplicit =
+      beatList[i].transitionMode === 'hard-cut' ||
+      beatList[i].transitionMode === 'zoom-in' ||
+      beatList[i].transitionMode === 'pan';
+    if (!isExplicit && mode === 'pan' && consecutivePans >= 2) {
+      mode = i % 2 === 0 ? 'zoom-in' : 'hard-cut';
+    }
+    consecutivePans = mode === 'pan' ? consecutivePans + 1 : 0;
+    modes.push(mode);
+  }
+  return modes;
+}
+
+function getBeatTransitionFramesOut(beat, idx, modes, defaultOverlap = 12) {
+  if (idx >= modes.length - 1) return 0;
+  const mode = modes[idx] ?? 'pan';
+  if (mode === 'hard-cut') return 0;
+  if (typeof beat.transitionFramesOut === 'number' && Number.isFinite(beat.transitionFramesOut)) {
+    return Math.max(0, Math.round(beat.transitionFramesOut));
+  }
+  return Math.max(0, Math.round(defaultOverlap));
+}
+
 const beats = Array.isArray(doc.beats) ? doc.beats : [];
 for (const beat of beats) {
   if (!validStyles.has(beat.style)) {
@@ -185,8 +247,11 @@ for (const file of srcFiles) {
 }
 ok('Gate 4 (Determinism)', 'Zero useFrame() or Math.random() in src/.');
 
-// Gate 5: Exact Frame & TransitionSeries Sync
+// Gate 5: Exact Frame & Per-Beat Transition Overlap Sync (0ms A/V Drift Lock)
 const fps = doc.fps || 60;
+const defaultTransitionFrames = doc.transitionFrames ?? 12;
+const resolvedModes = resolveBeatTransitionModes(beats);
+
 if (!PRE_CLOUD && !isIdleSlate) {
   const expectedTotalFrames = Math.ceil(audioDuration * fps);
   if (doc.totalFrames !== expectedTotalFrames) {
@@ -195,40 +260,199 @@ if (!PRE_CLOUD && !isIdleSlate) {
       `doc.totalFrames (${doc.totalFrames}) !== Math.ceil(${audioDuration} * ${fps}) (${expectedTotalFrames})`
     );
   }
-  const transitionFrames = doc.transitionFrames ?? 12;
-  const overlap = Math.max(0, beats.length - 1) * transitionFrames;
+  let totalOverlap = 0;
+  for (let idx = 0; idx < beats.length; idx++) {
+    const b = beats[idx];
+    const dur = Math.max(1, b.durationInFrames || 0);
+    const expectedRawOv = getBeatTransitionFramesOut(b, idx, resolvedModes, defaultTransitionFrames);
+    if (typeof b.transitionFramesOut === 'number' && idx < beats.length - 1 && b.transitionFramesOut !== expectedRawOv) {
+      fail(
+        'Gate 5 (Frame Sync)',
+        `Beat "${b.id}" transitionFramesOut (${b.transitionFramesOut}) !== resolved (${expectedRawOv}) for mode "${resolvedModes[idx]}".`
+      );
+    }
+    const stepOverlap = idx < beats.length - 1 ? Math.min(expectedRawOv, Math.max(0, dur - 1)) : 0;
+    totalOverlap += stepOverlap;
+  }
   const seqSum = beats.reduce((acc, b) => acc + (b.durationInFrames || 0), 0);
-  const effectiveFrames = seqSum - overlap;
+  const effectiveFrames = seqSum - totalOverlap;
   if (effectiveFrames !== doc.totalFrames) {
     fail(
       'Gate 5 (Frame Sync)',
-      `TransitionSeries effectiveFrames (${effectiveFrames}) !== totalFrames (${doc.totalFrames}).`
+      `Per-beat Transition effectiveFrames (${effectiveFrames} = ${seqSum} - ${totalOverlap}) !== totalFrames (${doc.totalFrames}).`
     );
   }
-  ok('Gate 5 (Frame Sync)', `Exact match: ${doc.totalFrames} frames (${fps}fps).`);
+  ok('Gate 5 (Frame Sync)', `Exact match: ${doc.totalFrames} frames (${fps}fps, per-beat overlap=${totalOverlap}f).`);
 } else {
   skip('Gate 5 (Frame Sync)', 'Deferred until Cloud Job 1 TTS alignment.');
 }
 
-// Gate 6: Anti-Slideshow Pacing Gate
-for (const beat of beats) {
-  const sec = (beat.durationInFrames || 0) / fps;
-  if (sec > 3.5) {
-    const hasSubMotion =
-      Boolean(beat.reactionMood) ||
-      (Array.isArray(beat.entities) && beat.entities.length > 0) ||
-      Boolean(beat.imageQuery) ||
-      validStyles.has(beat.style);
-    if (!hasSubMotion) {
-      fail(
-        'Gate 6 (Pacing)',
-        `Beat "${beat.id}" is ${sec.toFixed(1)}s (>3.5s) without motion/assets.`
+// Gate 6: Anti-Slideshow Pacing, Editorial Rhythm & Documentary Mode Locks
+if (!isIdleSlate) {
+  const editorialFailures = [];
+  const docWidth = Number(doc.width || 1920);
+  const docHeight = Number(doc.height || 1080);
+  const isVerticalCanvas = docHeight > docWidth;
+  const episodeMode = doc.episodeMode || 'full';
+
+  if (!['full', 'short-test', 'shorts-9x16'].includes(episodeMode)) {
+    editorialFailures.push(
+      `Invalid episodeMode "${episodeMode}". Allowed: "full", "short-test", "shorts-9x16".`
+    );
+  } else if (isVerticalCanvas && episodeMode !== 'shorts-9x16') {
+    editorialFailures.push(
+      `Vertical ${docWidth}x${docHeight} canvas requires episodeMode: "shorts-9x16" (found "${episodeMode}").`
+    );
+  } else if (episodeMode === 'shorts-9x16') {
+    if (!isVerticalCanvas) {
+      editorialFailures.push(`episodeMode "shorts-9x16" requires vertical height > width (found ${docWidth}x${docHeight}).`);
+    }
+    if (beats.length < 8) {
+      editorialFailures.push(`episodeMode "shorts-9x16" requires >= 8 beats (found ${beats.length}).`);
+    }
+    if (!PRE_CLOUD && audioDuration > 90) {
+      editorialFailures.push(`episodeMode "shorts-9x16" must be <= 90s (found ${audioDuration.toFixed(1)}s).`);
+    }
+  } else if (episodeMode === 'short-test') {
+    if (beats.length < 10) {
+      editorialFailures.push(`episodeMode "short-test" requires >= 10 beats (found ${beats.length}).`);
+    }
+  } else {
+    // Default 'full' documentary (16:9, 8–12 min, >= 70 beats)
+    const seqEst = beats.reduce((acc, b) => acc + (b.durationInFrames || 0), 0);
+    let estOverlap = 0;
+    for (let idx = 0; idx < beats.length - 1; idx++) {
+      estOverlap += getBeatTransitionFramesOut(beats[idx], idx, resolvedModes, defaultTransitionFrames);
+    }
+    const plannedSec = PRE_CLOUD
+      ? Math.max(doc.totalFrames || 0, seqEst - estOverlap) / fps
+      : audioDuration;
+    if (beats.length < 70 || plannedSec < 480) {
+      editorialFailures.push(
+        `episodeMode defaults to "full" (>= 70 beats & >= 480s / 8-12 min for 16:9), but found ${beats.length} beats (${plannedSec.toFixed(1)}s). Set "episodeMode": "short-test" explicitly for short engine QA.`
       );
     }
   }
+
+  let consecExplicitPan = 0;
+  let consecResolvedPan = 0;
+  for (let i = 0; i < beats.length; i++) {
+    const beat = beats[i];
+    const mode = resolvedModes[i];
+    consecExplicitPan = beat.transitionMode === 'pan' ? consecExplicitPan + 1 : 0;
+    consecResolvedPan = mode === 'pan' ? consecResolvedPan + 1 : 0;
+    if (consecExplicitPan > 2 || consecResolvedPan > 2) {
+      editorialFailures.push(
+        `More than 2 consecutive "pan" transitions ending at beat "${beat.id}". Break runs with "hard-cut" or "zoom-in".`
+      );
+    }
+    if (i > 0 && beat.style === beats[i - 1].style) {
+      editorialFailures.push(
+        `Consecutive duplicate style "${beat.style}" on beats "${beats[i - 1].id}" -> "${beat.id}".`
+      );
+    }
+
+    const sec = (beat.durationInFrames || 0) / fps;
+    const sd = beat.sceneData || {};
+    const hasStructuredMotion =
+      (Array.isArray(beat.subBeats) && beat.subBeats.length > 0) ||
+      Boolean(beat.reactionMood) ||
+      (Array.isArray(beat.entities) && beat.entities.length > 0) ||
+      Boolean(beat.imageQuery) ||
+      Boolean(beat.videoQuery) ||
+      (Array.isArray(sd.facts) && sd.facts.length >= 2) ||
+      (Array.isArray(sd.steps) && sd.steps.length >= 2) ||
+      (Array.isArray(sd.candles) && sd.candles.length >= 2) ||
+      (Array.isArray(sd.headlines) && sd.headlines.length >= 2) ||
+      (Array.isArray(sd.nodes) && sd.nodes.length >= 2) ||
+      (Array.isArray(sd.rows) && sd.rows.length >= 2) ||
+      (Array.isArray(sd.events) && sd.events.length >= 2) ||
+      (Array.isArray(sd.milestones) && sd.milestones.length >= 2) ||
+      (Array.isArray(sd.destinations) && sd.destinations.length >= 1) ||
+      (Array.isArray(beat.data2d?.items) && beat.data2d.items.length >= 2) ||
+      (Array.isArray(beat.data3d?.bars) && beat.data3d.bars.length >= 2);
+    if (sec > 3.5 && !hasStructuredMotion) {
+      editorialFailures.push(
+        `Beat "${beat.id}" is ${sec.toFixed(1)}s (>3.5s) without real sub-motion (needs subBeats/reactionMood/entities/media/multi-item chart).`
+      );
+    }
+
+    if (beat.style === 'candlestick') {
+      const pctBlob = [
+        beat.hero,
+        beat.displayText,
+        beat.narration,
+        sd.ticker,
+        sd.dropStat,
+        sd.unit,
+        sd.valueSuffix,
+      ]
+        .filter(Boolean)
+        .join(' ');
+      if (/(%|percent|प्रतिशत|\bshare\b|हिस्सा)/i.test(pctBlob) && beat.chartMode !== 'area-trend') {
+        editorialFailures.push(
+          `Beat "${beat.id}" uses style "candlestick" for %/share data without chartMode: "area-trend".`
+        );
+      }
+    }
+
+    const normTxt = (v) => String(v || '').trim().replace(/\s+/g, ' ').toUpperCase();
+    const hNorm = normTxt(beat.hero);
+    const dNorm = normTxt(beat.displayText);
+    const subNorms = [
+      normTxt(beat.data25d?.subtext),
+      normTxt(beat.data25d?.highlightText),
+      normTxt(sd.subtext),
+      normTxt(sd.summary),
+      normTxt(sd.caption),
+    ].filter(Boolean);
+    if (hNorm && dNorm && hNorm === dNorm) {
+      editorialFailures.push(`Beat "${beat.id}" duplicates focal text: hero === displayText ("${beat.hero}").`);
+    }
+    if (dNorm && subNorms.includes(dNorm)) {
+      editorialFailures.push(`Beat "${beat.id}" duplicates focal text: displayText matches subtext/caption ("${beat.displayText}").`);
+    }
+    if (dNorm && normTxt(beat.data25d?.headline) === dNorm) {
+      editorialFailures.push(`Beat "${beat.id}" duplicates focal text: displayText === data25d.headline ("${beat.displayText}").`);
+    }
+  }
+
+  if (beats.length >= 8) {
+    const wordCounts = beats.map((b) =>
+      String(b.narration || '').trim().split(/\s+/).filter(Boolean).length
+    );
+    const mean = wordCounts.reduce((a, b) => a + b, 0) / wordCounts.length;
+    const variance = wordCounts.reduce((a, w) => a + (w - mean) ** 2, 0) / wordCounts.length;
+    const stdDev = Math.sqrt(variance);
+    if (stdDev < 2.5) {
+      editorialFailures.push(
+        `Robotic pacing detected: narration word-count stdDev=${stdDev.toFixed(2)} (< 2.5 across ${beats.length} beats; counts=[${wordCounts.join(',')}]). Mix 1.8s punch beats with deeper 6s+ evidence beats.`
+      );
+    }
+    for (let i = 0; i <= wordCounts.length - 3; i++) {
+      const window3 = wordCounts.slice(i, i + 3);
+      if (Math.max(...window3) - Math.min(...window3) <= 2) {
+        editorialFailures.push(
+          `Robotic cloned pacing: 3 consecutive beats (${beats[i].id}..${beats[i + 2].id}) stay within +-1 word band ([${window3.join(', ')}]).`
+        );
+        break;
+      }
+    }
+  }
+
+  if (editorialFailures.length > 0) {
+    fail(
+      'Gate 6 (Pacing & Quality Locks)',
+      `${editorialFailures.length} quality defect(s) detected:\n  - ${editorialFailures.join('\n  - ')}`
+    );
+  }
+  ok(
+    'Gate 6 (Anti-Slideshow Pacing & Quality)',
+    `Mode="${episodeMode}" (${beats.length} beats), asymmetric narration rhythm, chart modes, unique focal copy & transitions verified.`
+  );
+} else {
+  skip('Gate 6 (Pacing)', 'Idle slate.');
 }
-if (isIdleSlate) skip('Gate 6 (Pacing)', 'Idle slate.');
-else ok('Gate 6 (Anti-Slideshow Pacing)', 'All beats > 3.5s have sub-beat motion & visual assets.');
 
 // Gate 7: TypeScript Check
 try {

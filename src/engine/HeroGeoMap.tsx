@@ -1,106 +1,257 @@
 import React from 'react';
-import { interpolate, useCurrentFrame } from 'remotion';
+import { interpolate, useCurrentFrame, useVideoConfig } from 'remotion';
 import { CITY_COORDS, MAP_HEIGHT, MAP_WIDTH, WORLD_LAND_PATHS, projectLonLat } from '../data/worldLandPaths';
 import { EDITORIAL_FONTS } from '../theme/editorialTheme';
-import type { ResolvedAssets, ZoneMode } from '../types';
-import { SceneShell, useWordReveal } from './SceneShell';
+import type { ResolvedAssets, ShellMode, ZoneMode } from '../types';
+import { SceneShell, useCaptionsVisible, useWordReveal } from './SceneShell';
 
 function resolveCity(name: string | undefined, fallback: [number, number]): [number, number] {
   if (!name) return projectLonLat(fallback[0], fallback[1]);
   const key = name.trim().toUpperCase();
-  const ll = CITY_COORDS[key] ?? CITY_COORDS[key.replace(/\s+/g, '_')] ?? fallback;
+  const ll =
+    CITY_COORDS[key] ??
+    CITY_COORDS[key.replace(/\s+/g, '_')] ??
+    CITY_COORDS[key.replace(/_/g, ' ')] ??
+    fallback;
   return projectLonLat(ll[0], ll[1]);
+}
+
+function computeRegionalViewBox(points: Array<[number, number]>): {
+  vbX: number;
+  vbY: number;
+  vbW: number;
+  vbH: number;
+} {
+  const xs = points.map((p) => p[0]);
+  const ys = points.map((p) => p[1]);
+  const minX = Math.min(...xs);
+  const maxX = Math.max(...xs);
+  const minY = Math.min(...ys);
+  const maxY = Math.max(...ys);
+
+  const cx = (minX + maxX) / 2;
+  const cy = (minY + maxY) / 2;
+  const spanX = Math.max(220, (maxX - minX) * 2.35);
+  const spanY = Math.max(160, (maxY - minY) * 2.55);
+
+  const aspect = 16 / 9;
+  let vbW = Math.max(spanX, spanY * aspect);
+  vbW = Math.min(MAP_WIDTH, Math.max(580, vbW));
+  let vbH = vbW / aspect;
+  if (vbH > MAP_HEIGHT) {
+    vbH = MAP_HEIGHT;
+    vbW = Math.min(MAP_WIDTH, vbH * aspect);
+  }
+
+  const vbX = Math.max(0, Math.min(MAP_WIDTH - vbW, cx - vbW / 2));
+  const vbY = Math.max(0, Math.min(MAP_HEIGHT - vbH, cy - vbH / 2));
+  return { vbX, vbY, vbW, vbH };
 }
 
 export const HeroGeoMap: React.FC<{
   heroTitle: string;
   zone?: ZoneMode;
+  shellMode?: ShellMode;
   assets?: ResolvedAssets;
   sourceCitation?: string;
   data?: {
     origin?: string;
     destination?: string;
+    destinations?: string[];
     metric?: string;
   };
-}> = ({ heroTitle, zone, assets, sourceCitation, data }) => {
+}> = ({ heroTitle, zone, shellMode, assets, sourceCitation, data }) => {
   const frame = useCurrentFrame();
+  const { durationInFrames } = useVideoConfig();
+  const captionsVisible = useCaptionsVisible();
+
   const arcProgress = interpolate(frame, [8, 48], [0, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
-  const metricRev = useWordReveal(data?.metric ?? 'CORRIDOR', 0.55);
+  const pulseCycle = (frame % 45) / 45;
+  const metricRev = useWordReveal(data?.metric ?? 'CORRIDOR', 0.45);
 
-  const [x1, y1] = resolveCity(data?.origin, [77.59, 12.97]); // Bengaluru default
-  const [x2, y2] = resolveCity(data?.destination, [-75.53, 39.16]); // Delaware default
-  const cx = (x1 + x2) / 2;
-  const cy = Math.min(y1, y2) - Math.max(90, Math.abs(x2 - x1) * 0.22);
+  const originName = data?.origin ?? 'MUMBAI';
+  const originPt = resolveCity(originName, [72.88, 19.08]);
 
-  // Subtle camera pan/zoom onto the active corridor
-  const zoom = interpolate(frame, [0, 60], [1.05, 1.28], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
-  const focusX = interpolate(arcProgress, [0, 1], [x1, cx]);
-  const focusY = interpolate(arcProgress, [0, 1], [y1, (y1 + y2) / 2]);
+  const destNames: string[] =
+    Array.isArray(data?.destinations) && data.destinations.length > 0
+      ? data.destinations
+      : [data?.destination ?? 'SINGAPORE'];
+
+  const destItems = destNames.map((name, idx) => ({
+    name,
+    pt: resolveCity(name, idx === 0 ? [103.82, 1.35] : [55.27, 25.2]),
+  }));
+
+  const { vbX, vbY, vbW, vbH } = computeRegionalViewBox([originPt, ...destItems.map((d) => d.pt)]);
+  const sf = vbW / MAP_WIDTH; // Scale stroke/pin sizes proportionally inside regional zoom
+  const camZoom = interpolate(frame, [0, Math.max(1, durationInFrames)], [1.0, 1.07], {
+    extrapolateLeft: 'clamp',
+    extrapolateRight: 'clamp',
+  });
+
+  const labelStr = `${originName} -> ${destNames.join(' • ')}`;
 
   return (
     <SceneShell
       style="geomap"
       zone={zone}
+      shellMode={shellMode ?? 'fullbleed'}
       heroTitle={heroTitle}
       badgeText="GEO CORRIDOR"
       sourceCitation={sourceCitation ?? 'Natural Earth 110m (Public Domain)'}
       assets={assets}
+      hideHeader
       fullBleedStage
     >
-      <div style={{ width: '100%', height: '100%', position: 'relative', overflow: 'hidden' }}>
+      <div style={{ width: '100%', height: '100%', position: 'relative', overflow: 'hidden', backgroundColor: '#081D38' }}>
         <div
           style={{
-            width: MAP_WIDTH,
-            height: MAP_HEIGHT,
-            transformOrigin: `${focusX}px ${focusY}px`,
-            transform: `scale(${zoom})`,
+            width: '100%',
+            height: '100%',
+            transform: `scale(${camZoom})`,
+            transformOrigin: '50% 50%',
           }}
         >
-          <svg width={MAP_WIDTH} height={MAP_HEIGHT} viewBox={`0 0 ${MAP_WIDTH} ${MAP_HEIGHT}`} style={{ width: '100%', height: '100%' }}>
-            {/* Lat/Lon Graticule */}
-            {Array.from({ length: 12 }).map((_, i) => (
-              <line key={`lon-${i}`} x1={i * 160} y1={0} x2={i * 160} y2={MAP_HEIGHT} stroke="rgba(56, 189, 248, 0.12)" strokeWidth={1.2} />
+          <svg
+            width={1920}
+            height={1080}
+            viewBox={`${vbX} ${vbY} ${vbW} ${vbH}`}
+            preserveAspectRatio="xMidYMid slice"
+            style={{ width: '100%', height: '100%' }}
+          >
+            {/* Subtle Latitude/Longitude Graticule */}
+            {Array.from({ length: 24 }).map((_, i) => (
+              <line
+                key={`lon-${i}`}
+                x1={i * 80}
+                y1={0}
+                x2={i * 80}
+                y2={MAP_HEIGHT}
+                stroke="rgba(56, 189, 248, 0.14)"
+                strokeWidth={1.2 * sf}
+              />
             ))}
-            {Array.from({ length: 6 }).map((_, i) => (
-              <line key={`lat-${i}`} x1={0} y1={i * 140} x2={MAP_WIDTH} y2={i * 140} stroke="rgba(56, 189, 248, 0.12)" strokeWidth={1.2} />
+            {Array.from({ length: 12 }).map((_, i) => (
+              <line
+                key={`lat-${i}`}
+                x1={0}
+                y1={i * 70}
+                x2={MAP_WIDTH}
+                y2={i * 70}
+                stroke="rgba(56, 189, 248, 0.14)"
+                strokeWidth={1.2 * sf}
+              />
             ))}
 
-            {/* Real Natural Earth Coastlines */}
+            {/* Natural Earth 110m Coastlines */}
             {WORLD_LAND_PATHS.map((d, idx) => (
               <path
                 key={idx}
                 d={d}
-                fill="rgba(30, 64, 115, 0.72)"
-                stroke="rgba(125, 211, 252, 0.55)"
-                strokeWidth={1.6}
+                fill="rgba(30, 64, 115, 0.78)"
+                stroke="rgba(125, 211, 252, 0.62)"
+                strokeWidth={1.8 * sf}
               />
             ))}
 
-            {/* Corridor Great-Circle Arc */}
-            <path
-              d={`M ${x1} ${y1} Q ${cx} ${cy} ${x2} ${y2}`}
+            {/* Curved Corridor Arcs to ALL Destinations */}
+            {destItems.map((dest, idx) => {
+              const [x1, y1] = originPt;
+              const [x2, y2] = dest.pt;
+              const cx = (x1 + x2) / 2;
+              const cy = Math.min(y1, y2) - Math.max(42 * sf, Math.hypot(x2 - x1, y2 - y1) * 0.24);
+              return (
+                <g key={idx}>
+                  <path
+                    d={`M ${x1} ${y1} Q ${cx} ${cy} ${x2} ${y2}`}
+                    fill="none"
+                    stroke="#F59E0B"
+                    strokeWidth={4.5 * sf}
+                    strokeDasharray={2200 * sf}
+                    strokeDashoffset={2200 * sf * (1 - arcProgress)}
+                  />
+                  {/* Radar pulse ring + crisp 5px destination pin */}
+                  <circle
+                    cx={x2}
+                    cy={y2}
+                    r={(7 + pulseCycle * 16) * sf}
+                    fill="none"
+                    stroke="#EF4444"
+                    strokeWidth={2 * sf}
+                    opacity={(1 - pulseCycle) * 0.85}
+                  />
+                  <circle cx={x2} cy={y2} r={5.5 * sf} fill="#EF4444" stroke="#FFFFFF" strokeWidth={2 * sf} />
+                  <text
+                    x={x2}
+                    y={y2 + 20 * sf}
+                    textAnchor="middle"
+                    fill="#F8FAFC"
+                    fontSize={16 * sf}
+                    fontWeight={800}
+                    fontFamily={EDITORIAL_FONTS.mono}
+                  >
+                    {dest.name.toUpperCase()}
+                  </text>
+                </g>
+              );
+            })}
+
+            {/* Crisp Origin Pin + Radar Pulse */}
+            <circle
+              cx={originPt[0]}
+              cy={originPt[1]}
+              r={(8 + pulseCycle * 18) * sf}
               fill="none"
-              stroke="#F59E0B"
-              strokeWidth={6}
-              strokeDasharray={2200}
-              strokeDashoffset={2200 * (1 - arcProgress)}
+              stroke="#38BDF8"
+              strokeWidth={2 * sf}
+              opacity={(1 - pulseCycle) * 0.85}
             />
-            <circle cx={x1} cy={y1} r={14} fill="#38BDF8" stroke="#FFFFFF" strokeWidth={3} />
-            <circle cx={x2} cy={y2} r={14} fill="#EF4444" stroke="#FFFFFF" strokeWidth={3} />
+            <circle
+              cx={originPt[0]}
+              cy={originPt[1]}
+              r={6 * sf}
+              fill="#38BDF8"
+              stroke="#FFFFFF"
+              strokeWidth={2.2 * sf}
+            />
+            <text
+              x={originPt[0]}
+              y={originPt[1] - 14 * sf}
+              textAnchor="middle"
+              fill="#38BDF8"
+              fontSize={17 * sf}
+              fontWeight={900}
+              fontFamily={EDITORIAL_FONTS.mono}
+            >
+              {originName.toUpperCase()}
+            </text>
           </svg>
         </div>
 
-        <div style={{ position: 'absolute', left: 84, bottom: 180, fontFamily: EDITORIAL_FONTS.poster, fontSize: 56, color: '#38BDF8' }}>
-          {data?.origin ?? 'BENGALURU'} → {data?.destination ?? 'DELAWARE'}
+        {/* Single Focal Top-Left Title + Top-Right Metric + Bottom Route Label */}
+        <div style={{ position: 'absolute', left: 72, top: 44, maxWidth: 920 }}>
+          <div
+            style={{
+              fontFamily: EDITORIAL_FONTS.poster,
+              fontSize: 72,
+              lineHeight: 0.96,
+              color: '#F8FAFC',
+              textTransform: 'uppercase',
+              textShadow: '0 8px 24px rgba(0,0,0,0.65)',
+            }}
+          >
+            {heroTitle}
+          </div>
         </div>
+
         {data?.metric && (
           <div
             style={{
               position: 'absolute',
-              right: 84,
-              top: 110,
+              right: 72,
+              top: 44,
               fontFamily: EDITORIAL_FONTS.poster,
-              fontSize: 104,
+              fontSize: 88,
               color: '#F59E0B',
               opacity: metricRev,
               textShadow: '0 10px 28px rgba(0,0,0,0.65)',
@@ -109,6 +260,23 @@ export const HeroGeoMap: React.FC<{
             {data.metric}
           </div>
         )}
+
+        <div
+          style={{
+            position: 'absolute',
+            left: 72,
+            bottom: captionsVisible ? 186 : 64,
+            fontFamily: EDITORIAL_FONTS.poster,
+            fontSize: 48,
+            color: '#38BDF8',
+            backgroundColor: 'rgba(8, 29, 56, 0.78)',
+            padding: '10px 22px',
+            borderRadius: 10,
+            border: '1.5px solid rgba(56, 189, 248, 0.35)',
+          }}
+        >
+          {labelStr}
+        </div>
       </div>
     </SceneShell>
   );

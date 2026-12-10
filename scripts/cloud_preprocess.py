@@ -798,7 +798,7 @@ def align_batch_with_whisper(
     ]
     cw_sum = sum(beat_char_weights) or float(len(beat_texts))
     est_durs = [(cw / cw_sum) * total_dur for cw in beat_char_weights]
-    min_durs = [max(0.85, d * 0.55) for d in est_durs]
+    min_durs = [max(1.70, d * 0.72) for d in est_durs]
     min_sum = sum(min_durs)
     if min_sum > total_dur * 0.90 and min_sum > 0:
         scale_m = (total_dur * 0.90) / min_sum
@@ -1236,7 +1236,7 @@ def score_candidates_with_vision(
     }
 
     for key in gemini_keys[:3]:
-        url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key={key}"
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key={key}"
         req = urllib.request.Request(
             url,
             data=json.dumps(payload).encode("utf-8"),

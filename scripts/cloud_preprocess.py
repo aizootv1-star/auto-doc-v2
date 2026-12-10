@@ -797,6 +797,16 @@ async def run_pipeline() -> None:
             if make_torn_paper_cutout(src_photo, out_cut, rembg_session):
                 ra["cutout"] = f"assets/cutouts/{out_cut.name}"
 
+    if any(b.get("style") in {"geomap", "satellite-briefing", "map-explainer", "transit-map", "dark-documentary"} for b in beats):
+        credits.append({
+            "beat": "maps",
+            "asset": "src/data/worldLandPaths.ts",
+            "source": "Natural Earth 110m Land Vectors",
+            "author": "Natural Earth",
+            "license": "Public Domain (CC0)",
+            "url": "https://www.naturalearthdata.com/",
+        })
+
     if credits:
         lines = ["# Third-Party Media Credits\n"]
         for c in credits:

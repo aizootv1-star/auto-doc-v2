@@ -1,5 +1,6 @@
 import React from 'react';
 import { Img, interpolate, staticFile, useCurrentFrame } from 'remotion';
+import { MAP_HEIGHT, MAP_WIDTH, WORLD_LAND_PATHS } from '../../data/worldLandPaths';
 import { EDITORIAL_FONTS } from '../../theme/editorialTheme';
 import { SceneShell, useWordReveal } from '../SceneShell';
 import type { FamilyProps } from './familyUtils';
@@ -36,6 +37,17 @@ export const InstrumentScan: React.FC<FamilyProps> = ({
     >
       <div style={{ width: '100%', height: '100%', backgroundColor: bg, position: 'relative', padding: '72px 84px 160px' }}>
         <svg width={1920} height={880} viewBox="0 0 1920 880" style={{ position: 'absolute', inset: 0, opacity: 0.65 }}>
+          {(variant === 'satellite-briefing' || variant === 'dark-documentary') &&
+            WORLD_LAND_PATHS.map((d, idx) => (
+              <path
+                key={`land-${idx}`}
+                d={d}
+                fill="rgba(16, 185, 129, 0.14)"
+                stroke="rgba(52, 211, 153, 0.35)"
+                strokeWidth={1.2}
+                transform={`scale(${1920 / MAP_WIDTH} ${880 / MAP_HEIGHT})`}
+              />
+            ))}
           <circle cx={1420} cy={420} r={280} fill="none" stroke={accent} strokeWidth={3} strokeDasharray="8 8" />
           <circle cx={1420} cy={420} r={170} fill="none" stroke={accent} strokeWidth={2} opacity={0.6} />
           <line

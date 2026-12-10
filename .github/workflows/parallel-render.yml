@@ -228,6 +228,14 @@ jobs:
           # Playback continuity gate (must decode cleanly with zero errors)
           ffmpeg -v error -i out/final_video.mp4 -f null -
 
+          # Black-frame / dropped-shard detector (fails if any >0.6s pure-black gap appears)
+          BLACK_HITS=$(ffmpeg -i out/final_video.mp4 -vf "blackdetect=d=0.6:pix_th=0.05" -an -f null - 2>&1 | grep "black_duration" || true)
+          if [ -n "$BLACK_HITS" ]; then
+            echo "::error::Black/blank frame block detected (>0.6s):"
+            echo "$BLACK_HITS"
+            exit 1
+          fi
+
           # Smart 720p Preview: <= 2 min full 720p (-crf 26); > 2 min crisp 45s multi-scene highlight (< 12MB)
           DUR=$(ffprobe -v error -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 out/final_video.mp4)
           IS_LONG=$(awk "BEGIN { print ($DUR > 120.0 ? 1 : 0) }")

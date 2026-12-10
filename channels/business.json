@@ -1,0 +1,10 @@
+{
+  "id": "business",
+  "name": "Business & Corporate Forensics",
+  "palette": { "bg": "#F6F4EE", "accent": "#D97706", "danger": "#DC2626", "ink": "#111827" },
+  "fonts": { "hammer": "Anton", "editorial": "Playfair Display", "mono": "JetBrains Mono" },
+  "bgmMood": "rise_corporate",
+  "brollCap": 0.2,
+  "preferredFamilies": ["MotionPoster", "TechnicalDiagram", "PrintCraft", "Miniature3D"],
+  "defaultStyles": ["2.5d", "dossier", "spreadsheet", "candlestick", "rivalry", "unitecon", "newswall", "swiss-motion"]
+}

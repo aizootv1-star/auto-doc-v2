@@ -2,26 +2,32 @@
 """
 Dynamic YouTube Thumbnail Studio (PIL) + Upload Kit Generator.
 Generates THUMB_A.png, THUMB_B.png, THUMB_C.png (1280x720 16:9) + YOUTUBE_UPLOAD_KIT.md
-dynamically from beats.json into output/ and /sdcard/Download/Yt final video/.
+(preferring rembg transparent cutouts when present, and embedding CREDITS.md + SRT status).
 """
 
 import json
+import os
 import re
 from pathlib import Path
-from typing import List
+from typing import List, Optional
 
 from PIL import Image, ImageDraw, ImageFont
 
 ROOT = Path(__file__).resolve().parent.parent
 BEATS_PATH = ROOT / "beats.json"
 OUT_DIR = ROOT / "output"
+CREDITS_PATH = OUT_DIR / "CREDITS.md"
+SRT_PATH = OUT_DIR / "subtitles.srt"
 SDCARD_DIR = Path("/sdcard/Download/Yt final video")
 
 
 def load_font(size: int) -> ImageFont.FreeTypeFont | ImageFont.ImageFont:
     candidates = [
+        str(ROOT / "public" / "vault_fonts" / "Anton-Regular.ttf"),
+        str(ROOT / "public" / "vault_fonts" / "SpaceGrotesk-700.ttf"),
+        str(ROOT / "public" / "vault_fonts" / "Inter-900.ttf"),
+        "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
         "/system/fonts/Roboto-Bold.ttf",
-        "/system/fonts/DroidSans-Bold.ttf",
         "/data/user/0/ai.antigem/files/usr/share/fonts/TTF/DejaVuSans-Bold.ttf",
     ]
     for p in candidates:
@@ -40,36 +46,48 @@ def make_thumbnail(
     headline: str,
     sub_tag: str,
     stat_text: str,
-    photo_path: Path | None = None,
+    photo_path: Optional[Path] = None,
+    cutout_path: Optional[Path] = None,
 ) -> None:
     w, h = 1280, 720
-    img = Image.new("RGB", (w, h), bg_color)
+    img = Image.new("RGBA", (w, h), (*bg_color, 255))
     draw = ImageDraw.Draw(img)
 
-    # Subtle editorial grid
-    grid_col = (42, 46, 54) if bg_color[0] < 80 else (216, 211, 197)
+    grid_col = (42, 46, 54, 255) if bg_color[0] < 80 else (216, 211, 197, 255)
     for x in range(0, w, 40):
         draw.line([(x, 0), (x, h)], fill=grid_col, width=1)
     for y in range(0, h, 40):
         draw.line([(0, y), (w, y)], fill=grid_col, width=1)
 
-    if photo_path and photo_path.exists() and photo_path.suffix.lower() in {".jpg", ".jpeg", ".png", ".webp"}:
+    # Prefer transparent rembg cutout on glowing accent backdrop; fallback to rectangular photo
+    if cutout_path and cutout_path.exists():
+        try:
+            draw.ellipse([700, 90, 1210, 620], fill=(*accent_color, 235))
+            with Image.open(cutout_path) as cut:
+                cut = cut.convert("RGBA")
+                cut.thumbnail((560, 600), Image.Resampling.LANCZOS)
+                cx = 955 - cut.width // 2
+                cy = 370 - cut.height // 2
+                img.alpha_composite(cut, (cx, cy))
+        except Exception:
+            pass
+    elif photo_path and photo_path.exists() and photo_path.suffix.lower() in {".jpg", ".jpeg", ".png", ".webp"}:
         try:
             with Image.open(photo_path) as ph:
-                ph = ph.convert("RGB").resize((540, 560), Image.Resampling.LANCZOS)
-                draw.rectangle([682, 74, 1234, 646], fill=accent_color)
+                ph = ph.convert("RGBA").resize((540, 560), Image.Resampling.LANCZOS)
+                draw.rectangle([682, 74, 1234, 646], fill=(*accent_color, 255))
                 img.paste(ph, (690, 82))
         except Exception:
             pass
 
     f_tag = load_font(30)
     f_head = load_font(68)
-    f_stat = load_font(76)
+    f_stat = load_font(72)
 
-    draw.rounded_rectangle([60, 70, 440, 128], radius=12, fill=accent_color)
-    draw.text((84, 82), sub_tag[:22], fill=(255, 255, 255), font=f_tag)
+    draw.rounded_rectangle([60, 70, 440, 128], radius=12, fill=(*accent_color, 255))
+    draw.text((84, 82), sub_tag[:22], fill=(255, 255, 255, 255), font=f_tag)
 
-    ink = (248, 250, 252) if bg_color[0] < 80 else (17, 24, 39)
+    ink = (248, 250, 252, 255) if bg_color[0] < 80 else (17, 24, 39, 255)
     words = headline.upper().split()
     lines: List[str] = []
     cur = ""
@@ -87,10 +105,10 @@ def make_thumbnail(
         draw.text((60, y_cursor), ln, fill=ink, font=f_head)
         y_cursor += 82
 
-    draw.rounded_rectangle([60, 538, 630, 650], radius=16, fill=(220, 38, 38))
-    draw.text((88, 554), stat_text[:18], fill=(255, 255, 255), font=f_stat)
+    draw.rounded_rectangle([60, 538, 630, 650], radius=16, fill=(220, 38, 38, 255))
+    draw.text((88, 554), stat_text[:18], fill=(255, 255, 255, 255), font=f_stat)
 
-    img.save(out_path, format="PNG")
+    img.convert("RGB").save(out_path, format="PNG")
 
 
 def format_ts(sec: float) -> str:
@@ -113,21 +131,27 @@ def extract_stat_badge(beats: List[dict]) -> str:
 
 def main() -> None:
     OUT_DIR.mkdir(parents=True, exist_ok=True)
-    SDCARD_DIR.mkdir(parents=True, exist_ok=True)
+    use_sdcard = Path("/sdcard/Download").exists() and os.access("/sdcard/Download", os.W_OK)
+    if use_sdcard:
+        SDCARD_DIR.mkdir(parents=True, exist_ok=True)
 
     doc = json.loads(BEATS_PATH.read_text(encoding="utf-8"))
     title = doc.get("title", "Indian Business Case Study")
     beats = doc.get("beats", [])
     fps = int(doc.get("fps", 60))
 
-    first_photo: Path | None = None
+    first_photo: Optional[Path] = None
+    first_cutout: Optional[Path] = None
     for b in beats:
-        p = b.get("resolvedAssets", {}).get("photo")
-        if p and not p.endswith(".svg"):
-            cand = ROOT / "public" / p
-            if cand.exists():
-                first_photo = cand
-                break
+        ra = b.get("resolvedAssets", {})
+        if not first_cutout and ra.get("cutout"):
+            cand_c = ROOT / "public" / ra["cutout"]
+            if cand_c.exists():
+                first_cutout = cand_c
+        if not first_photo and ra.get("photo") and not str(ra["photo"]).endswith(".svg"):
+            cand_p = ROOT / "public" / ra["photo"]
+            if cand_p.exists():
+                first_photo = cand_p
 
     hook_hero = (beats[0].get("hero") if beats else None) or title
     short_title = title.split(":")[0][:36]
@@ -141,14 +165,18 @@ def main() -> None:
     ]
     for fname, bg, acc, head, tag, stat in specs:
         p1 = OUT_DIR / fname
-        make_thumbnail(p1, bg, acc, head, tag, stat, first_photo)
-        (SDCARD_DIR / fname).write_bytes(p1.read_bytes())
+        make_thumbnail(p1, bg, acc, head, tag, stat, first_photo, first_cutout)
+        if use_sdcard:
+            (SDCARD_DIR / fname).write_bytes(p1.read_bytes())
 
     chapters: List[str] = []
     cursor_sec = 0.0
     for b in beats:
         chapters.append(f"{format_ts(cursor_sec)} {b.get('hero', b.get('id'))}")
         cursor_sec += float(b.get("durationInFrames", 240)) / fps
+
+    credits_block = CREDITS_PATH.read_text(encoding="utf-8").strip() if CREDITS_PATH.exists() else "No third-party assets."
+    srt_note = "Included (`subtitles.srt`)" if SRT_PATH.exists() else "Burned-in captions only"
 
     kit = f"""# YouTube Upload Kit — {title}
 
@@ -163,12 +191,19 @@ Is investigative business documentary mein humne verified financial filings, sto
 ### Chapters
 {chr(10).join(chapters)}
 
+### Subtitles
+{srt_note}
+
+### Media Attribution & Credits
+{credits_block}
+
 ## Pinned Comment
 Is case study ka sabse smart business move aapko kaunsa laga? Comments mein zaroor batayein!
 """
     (OUT_DIR / "YOUTUBE_UPLOAD_KIT.md").write_text(kit, encoding="utf-8")
-    (SDCARD_DIR / "YOUTUBE_UPLOAD_KIT.md").write_text(kit, encoding="utf-8")
-    print("[package_youtube] Generated dynamic THUMB_A/B/C.png + YOUTUBE_UPLOAD_KIT.md")
+    if use_sdcard:
+        (SDCARD_DIR / "YOUTUBE_UPLOAD_KIT.md").write_text(kit, encoding="utf-8")
+    print("[package_youtube] Generated THUMB_A/B/C.png + YOUTUBE_UPLOAD_KIT.md")
 
 
 if __name__ == "__main__":

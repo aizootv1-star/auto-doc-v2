@@ -1,7 +1,82 @@
-import React from 'react';
-import { AbsoluteFill, interpolate, spring, useCurrentFrame, useVideoConfig } from 'remotion';
+import React, { createContext, useContext } from 'react';
+import {
+  AbsoluteFill,
+  Img,
+  OffthreadVideo,
+  interpolate,
+  spring,
+  staticFile,
+  useCurrentFrame,
+  useVideoConfig,
+} from 'remotion';
 import { EDITORIAL_FONTS, EDITORIAL_ZONES, resolveBeatZone } from '../theme/editorialTheme';
-import type { BeatStyle, ZoneMode } from '../types';
+import type { BeatStyle, ResolvedAssets, WordTimestamp, ZoneMode } from '../types';
+
+export const BeatGridContext = createContext<number[]>([]);
+
+export interface WordSyncValue {
+  words: WordTimestamp[];
+  beatStartSec: number;
+}
+
+export const WordSyncContext = createContext<WordSyncValue>({
+  words: [],
+  beatStartSec: 0,
+});
+
+/** Deterministic 0..1 pulse peaking on nearby librosa audio beat_grid timestamps. */
+export function useBeatGridPulse(windowSec = 0.14): number {
+  const frame = useCurrentFrame();
+  const { fps } = useVideoConfig();
+  const peaks = useContext(BeatGridContext);
+  if (!peaks || peaks.length === 0) return 0;
+  const now = frame / fps;
+  let best = 0;
+  for (let i = 0; i < peaks.length; i++) {
+    const d = Math.abs(now - peaks[i]);
+    if (d <= windowSec) {
+      const p = 1 - d / windowSec;
+      if (p > best) best = p;
+    }
+  }
+  return best;
+}
+
+/**
+ * Millisecond-exact reveal locked to spoken word_timestamps.json inside the active beat.
+ * Prevents number/metric spoilers before the narrator speaks the corresponding token.
+ */
+export function useWordReveal(targetText?: string, fallbackSec = 0.45): number {
+  const frame = useCurrentFrame();
+  const { fps, durationInFrames } = useVideoConfig();
+  const { words, beatStartSec } = useContext(WordSyncContext);
+
+  let triggerFrame = Math.round(fallbackSec * fps);
+  if (targetText && words.length > 0) {
+    const cleanTarget = targetText.toLowerCase().replace(/[^a-z0-9\u0900-\u097f]/g, '');
+    const tokens = targetText
+      .toLowerCase()
+      .split(/[^a-z0-9\u0900-\u097f]+/)
+      .filter((t) => t.length >= 2);
+    const beatEndSec = beatStartSec + durationInFrames / fps;
+    const match = words.find((w) => {
+      if (w.startSec < beatStartSec - 0.1 || w.startSec > beatEndSec + 0.1) return false;
+      const cw = w.text.toLowerCase().replace(/[^a-z0-9\u0900-\u097f]/g, '');
+      if (!cw) return false;
+      if (cleanTarget && cw.includes(cleanTarget)) return true;
+      return tokens.some((tok) => cw.includes(tok) || tok.includes(cw));
+    });
+    if (match) {
+      triggerFrame = Math.max(0, Math.round((match.startSec - beatStartSec) * fps));
+    }
+  }
+
+  return spring({
+    frame: Math.max(0, frame - triggerFrame),
+    fps,
+    config: { damping: 14, stiffness: 145 },
+  });
+}
 
 /** Quantizes 60fps frame to tactile 12fps stop-motion steps (lemo-opuscar on-twos rule). */
 export function useTactileFrame(stepFps = 12): number {
@@ -11,14 +86,14 @@ export function useTactileFrame(stepFps = 12): number {
   return Math.floor(frame / step) * step;
 }
 
-/** Deterministic SVG paper & rough-edge displacement defs (from deenukhan/animation-styles). */
+/** Deterministic SVG paper & rough-edge displacement defs. */
 export const PaperRoughDefs: React.FC<{ id?: string }> = ({ id = 'vox-rough' }) => (
   <svg width={0} height={0} style={{ position: 'absolute', pointerEvents: 'none' }}>
     <defs>
       <filter id={id} x="-5%" y="-5%" width="110%" height="110%">
         <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves={2} seed={7} result="n" />
         <feDisplacementMap in="SourceGraphic" in2="n" scale={2.8} xChannelSelector="R" yChannelSelector="G" result="d" />
-        <feDropShadow in="d" dx={4} dy={8} stdDeviation={4} floodColor="#111827" floodOpacity={0.14} />
+        <feDropShadow in="d" dx={4} dy={8} stdDeviation={4} floodColor="#111827" floodOpacity={0.18} />
       </filter>
     </defs>
   </svg>
@@ -30,6 +105,9 @@ interface SceneShellProps {
   heroTitle: string;
   badgeText?: string;
   sourceCitation?: string;
+  assets?: ResolvedAssets;
+  hideHeader?: boolean;
+  fullBleedStage?: boolean;
   children: React.ReactNode;
 }
 
@@ -39,11 +117,15 @@ export const SceneShell: React.FC<SceneShellProps> = ({
   heroTitle,
   badgeText,
   sourceCitation,
+  assets,
+  hideHeader = false,
+  fullBleedStage = false,
   children,
 }) => {
   const frame = useCurrentFrame();
   const { fps, durationInFrames } = useVideoConfig();
   const palette = EDITORIAL_ZONES[resolveBeatZone(zone, style)];
+  const beatPulse = useBeatGridPulse();
 
   const headerEnter = spring({
     frame,
@@ -51,7 +133,7 @@ export const SceneShell: React.FC<SceneShellProps> = ({
     config: { damping: 18, stiffness: 120 },
   });
 
-  const citationOpacity = interpolate(frame, [16, 30], [0, 1], {
+  const citationOpacity = interpolate(frame, [12, 26], [0, 1], {
     extrapolateLeft: 'clamp',
     extrapolateRight: 'clamp',
   });
@@ -59,96 +141,190 @@ export const SceneShell: React.FC<SceneShellProps> = ({
     extrapolateLeft: 'clamp',
     extrapolateRight: 'clamp',
   });
+  const bgScale = interpolate(frame, [0, Math.max(1, durationInFrames)], [1.0, 1.07], {
+    extrapolateLeft: 'clamp',
+    extrapolateRight: 'clamp',
+  });
 
   return (
     <AbsoluteFill
       style={{
-        padding: '44px 76px 150px',
-        display: 'flex',
-        flexDirection: 'column',
-        justifyContent: 'space-between',
+        backgroundColor: palette.bg,
         fontFamily: EDITORIAL_FONTS.body,
         color: palette.ink,
+        overflow: 'hidden',
       }}
     >
       <PaperRoughDefs />
 
-      {/* Top Editorial Header (multi-property staggered entrance) */}
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          transform: `translateY(${interpolate(headerEnter, [0, 1], [-18, 0])}px) scale(${interpolate(headerEnter, [0, 1], [0.97, 1])})`,
-          opacity: headerEnter,
-        }}
-      >
-        <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
-          <div
+      {/* LAYER (a): Full-Bleed Graded Backdrop (Video B-Roll / Graded Photo / Procedural Editorial Texture) */}
+      <AbsoluteFill style={{ pointerEvents: 'none' }}>
+        {assets?.video ? (
+          <OffthreadVideo
+            src={staticFile(assets.video)}
+            muted
             style={{
-              width: 10,
-              height: 36,
-              borderRadius: 4,
-              backgroundColor: palette.accent,
+              width: '100%',
+              height: '100%',
+              objectFit: 'cover',
+              filter: palette.isDark
+                ? 'contrast(1.12) brightness(0.45) saturate(0.85)'
+                : 'contrast(1.06) brightness(0.95) saturate(0.55) opacity(0.24)',
             }}
           />
+        ) : assets?.photo ? (
+          <Img
+            src={staticFile(assets.photo)}
+            style={{
+              width: '100%',
+              height: '100%',
+              objectFit: 'cover',
+              transform: `scale(${bgScale})`,
+              filter: palette.isDark
+                ? 'grayscale(0.65) contrast(1.18) brightness(0.32)'
+                : 'grayscale(0.7) contrast(1.08) opacity(0.18)',
+            }}
+          />
+        ) : (
+          <svg width={1920} height={1080} viewBox="0 0 1920 1080" style={{ width: '100%', height: '100%' }}>
+            <rect width={1920} height={1080} fill={palette.bg} />
+            {/* Procedural architectural / cartographic full-bleed grid & latitude bands */}
+            {Array.from({ length: 12 }).map((_, i) => (
+              <line
+                key={`v-${i}`}
+                x1={i * 160}
+                y1={0}
+                x2={i * 160}
+                y2={1080}
+                stroke={palette.gridLineColor}
+                strokeWidth={1.5}
+              />
+            ))}
+            {Array.from({ length: 7 }).map((_, i) => (
+              <line
+                key={`h-${i}`}
+                x1={0}
+                y1={i * 160}
+                x2={1920}
+                y2={i * 160}
+                stroke={palette.gridLineColor}
+                strokeWidth={1.5}
+              />
+            ))}
+            <circle
+              cx={960}
+              cy={540}
+              r={460}
+              fill="none"
+              stroke={palette.gridLineColor}
+              strokeWidth={2}
+              strokeDasharray="10 10"
+            />
+          </svg>
+        )}
+        <AbsoluteFill style={{ background: palette.bgGradient }} />
+      </AbsoluteFill>
+
+      {/* LAYER (b) + (c): Full-Frame Stage & Hammer Typography */}
+      <AbsoluteFill
+        style={{
+          padding: fullBleedStage ? 0 : '36px 72px 152px',
+          display: 'flex',
+          flexDirection: 'column',
+          justifyContent: 'space-between',
+        }}
+      >
+        {!hideHeader && (
           <div
             style={{
-              fontFamily: EDITORIAL_FONTS.display,
-              fontSize: 34,
-              fontWeight: 800,
-              letterSpacing: '-0.02em',
-              color: palette.ink,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              padding: fullBleedStage ? '36px 72px 0' : 0,
+              zIndex: 8,
+              transform: `translateY(${interpolate(headerEnter, [0, 1], [-18, 0])}px)`,
+              opacity: headerEnter,
             }}
           >
-            {heroTitle}
-          </div>
-        </div>
-        {badgeText && (
-          <div
-            style={{
-              fontFamily: EDITORIAL_FONTS.mono,
-              fontSize: 16,
-              fontWeight: 700,
-              letterSpacing: '0.08em',
-              textTransform: 'uppercase',
-              padding: '8px 16px',
-              borderRadius: 8,
-              backgroundColor: palette.isDark ? 'rgba(255,255,255,0.08)' : 'rgba(17,24,39,0.06)',
-              border: `1.5px solid ${palette.cardBorder}`,
-              color: palette.accent,
-            }}
-          >
-            {badgeText}
+            <div style={{ display: 'flex', alignItems: 'center', gap: 18 }}>
+              <div
+                style={{
+                  width: 12,
+                  height: 68,
+                  borderRadius: 4,
+                  backgroundColor: palette.accent,
+                  transform: `scaleY(${1 + beatPulse * 0.18})`,
+                }}
+              />
+              <div
+                style={{
+                  fontFamily: EDITORIAL_FONTS.poster,
+                  fontSize: 72,
+                  lineHeight: 0.98,
+                  fontWeight: 800,
+                  letterSpacing: '0.01em',
+                  textTransform: 'uppercase',
+                  color: palette.ink,
+                }}
+              >
+                {heroTitle}
+              </div>
+            </div>
+            {badgeText && (
+              <div
+                style={{
+                  fontFamily: EDITORIAL_FONTS.mono,
+                  fontSize: 18,
+                  fontWeight: 800,
+                  letterSpacing: '0.1em',
+                  textTransform: 'uppercase',
+                  padding: '10px 18px',
+                  borderRadius: 6,
+                  backgroundColor: palette.isDark ? 'rgba(0,0,0,0.65)' : 'rgba(17,24,39,0.08)',
+                  border: `2px solid ${palette.accent}`,
+                  color: palette.accent,
+                }}
+              >
+                {badgeText}
+              </div>
+            )}
           </div>
         )}
-      </div>
 
-      {/* Main Stage */}
-      <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', position: 'relative' }}>
-        {children}
-      </div>
+        <div
+          style={{
+            flex: 1,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            position: 'relative',
+          }}
+        >
+          {children}
+        </div>
+      </AbsoluteFill>
 
-      {/* Source Citation Footer with Progress Underline (from explainer-data-cards) */}
+      {/* SOURCE: Attribution Tag (strictly above 150px subtitle safe-zone) */}
       {sourceCitation && (
         <div
           style={{
             position: 'absolute',
-            right: 76,
-            bottom: 128,
+            right: 72,
+            bottom: 136,
+            zIndex: 12,
             opacity: citationOpacity,
             fontFamily: EDITORIAL_FONTS.mono,
-            fontSize: 14,
-            fontWeight: 600,
-            padding: '6px 14px 8px',
+            fontSize: 15,
+            fontWeight: 700,
+            padding: '7px 14px 9px',
             borderRadius: 6,
-            backgroundColor: palette.isDark ? 'rgba(0,0,0,0.62)' : 'rgba(255,255,255,0.9)',
-            border: `1px solid ${palette.cardBorder}`,
+            backgroundColor: palette.isDark ? 'rgba(0,0,0,0.74)' : 'rgba(255,255,255,0.94)',
+            border: `1.5px solid ${palette.cardBorder}`,
             color: palette.mutedInk,
             overflow: 'hidden',
           }}
         >
-          <div>SOURCE / {sourceCitation}</div>
+          <div>SOURCE: {sourceCitation}</div>
           <div
             style={{
               position: 'absolute',

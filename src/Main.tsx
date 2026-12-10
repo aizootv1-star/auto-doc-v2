@@ -1,6 +1,6 @@
 import React from 'react';
 import { AbsoluteFill, Audio, staticFile } from 'remotion';
-import type { Beat, BeatsDocument } from './types';
+import type { Beat, BeatsDocument, OpuscarStyle } from './types';
 import { Hero2DData } from './engine/Hero2DData';
 import { Hero25DVox } from './engine/Hero25DVox';
 import { Hero3DScene } from './engine/Hero3DScene';
@@ -20,6 +20,8 @@ import { HeroChapterCard } from './engine/HeroChapterCard';
 import { HeroTimelineScroll } from './engine/HeroTimelineScroll';
 import { HeroUnitEconomics } from './engine/HeroUnitEconomics';
 import { HeroSaasFlythrough } from './engine/HeroSaasFlythrough';
+import { MotionPoster, STYLE_TO_FAMILY } from './engine/families';
+import { BeatGridContext } from './engine/SceneShell';
 import { InfiniteWorldCanvas } from './engine/InfiniteWorldCanvas';
 import { GlobalAtmosphere } from './engine/GlobalAtmosphere';
 import { SubtitleOverlay } from './engine/SubtitleOverlay';
@@ -34,6 +36,7 @@ const renderBeatScene = (beat: Beat): React.ReactNode => {
           zone={beat.zone}
           assets={beat.resolvedAssets}
           reactionMood={beat.reactionMood}
+          sourceCitation={beat.sourceCitation}
           data={beat.data2d ?? { variant: 'counter', label: beat.hero, value: 100 }}
         />
       );
@@ -44,6 +47,7 @@ const renderBeatScene = (beat: Beat): React.ReactNode => {
           zone={beat.zone}
           assets={beat.resolvedAssets}
           reactionMood={beat.reactionMood}
+          sourceCitation={beat.sourceCitation}
           data={beat.data25d ?? { headline: beat.hero }}
         />
       );
@@ -54,6 +58,7 @@ const renderBeatScene = (beat: Beat): React.ReactNode => {
           zone={beat.zone}
           assets={beat.resolvedAssets}
           reactionMood={beat.reactionMood}
+          sourceCitation={beat.sourceCitation}
           data={beat.dataNetwork ?? { title: beat.hero }}
         />
       );
@@ -64,6 +69,7 @@ const renderBeatScene = (beat: Beat): React.ReactNode => {
           zone={beat.zone}
           assets={beat.resolvedAssets}
           reactionMood={beat.reactionMood}
+          sourceCitation={beat.sourceCitation}
           data={beat.data3d ?? { variant: 'globe', title: beat.hero }}
         />
       );
@@ -72,6 +78,8 @@ const renderBeatScene = (beat: Beat): React.ReactNode => {
         <HeroKineticQuote
           heroTitle={beat.hero}
           zone={beat.zone}
+          assets={beat.resolvedAssets}
+          sourceCitation={beat.sourceCitation}
           data={beat.dataQuote ?? { quote: beat.narration }}
         />
       );
@@ -90,6 +98,7 @@ const renderBeatScene = (beat: Beat): React.ReactNode => {
         <HeroCandlestickWipe
           heroTitle={beat.hero}
           zone={beat.zone}
+          assets={beat.resolvedAssets}
           sourceCitation={beat.sourceCitation}
           data={beat.sceneData}
         />
@@ -99,6 +108,7 @@ const renderBeatScene = (beat: Beat): React.ReactNode => {
         <HeroForensicSheet
           heroTitle={beat.hero}
           zone={beat.zone}
+          assets={beat.resolvedAssets}
           sourceCitation={beat.sourceCitation}
           data={beat.sceneData}
         />
@@ -118,6 +128,7 @@ const renderBeatScene = (beat: Beat): React.ReactNode => {
         <HeroGeoMap
           heroTitle={beat.hero}
           zone={beat.zone}
+          assets={beat.resolvedAssets}
           sourceCitation={beat.sourceCitation}
           data={beat.sceneData}
         />
@@ -127,6 +138,7 @@ const renderBeatScene = (beat: Beat): React.ReactNode => {
         <HeroTerminalUI
           heroTitle={beat.hero}
           zone={beat.zone}
+          assets={beat.resolvedAssets}
           sourceCitation={beat.sourceCitation}
           data={beat.sceneData}
         />
@@ -136,6 +148,7 @@ const renderBeatScene = (beat: Beat): React.ReactNode => {
         <HeroIsometricCutaway
           heroTitle={beat.hero}
           zone={beat.zone}
+          assets={beat.resolvedAssets}
           sourceCitation={beat.sourceCitation}
           data={beat.sceneData}
         />
@@ -165,17 +178,27 @@ const renderBeatScene = (beat: Beat): React.ReactNode => {
         <HeroNewsWall
           heroTitle={beat.hero}
           zone={beat.zone}
+          assets={beat.resolvedAssets}
           sourceCitation={beat.sourceCitation}
           data={beat.sceneData}
         />
       );
     case 'chapter':
-      return <HeroChapterCard heroTitle={beat.hero} zone={beat.zone} data={beat.sceneData} />;
+      return (
+        <HeroChapterCard
+          heroTitle={beat.hero}
+          zone={beat.zone}
+          assets={beat.resolvedAssets}
+          sourceCitation={beat.sourceCitation}
+          data={beat.sceneData}
+        />
+      );
     case 'timeline':
       return (
         <HeroTimelineScroll
           heroTitle={beat.hero}
           zone={beat.zone}
+          assets={beat.resolvedAssets}
           sourceCitation={beat.sourceCitation}
           data={beat.sceneData}
         />
@@ -185,6 +208,7 @@ const renderBeatScene = (beat: Beat): React.ReactNode => {
         <HeroUnitEconomics
           heroTitle={beat.hero}
           zone={beat.zone}
+          assets={beat.resolvedAssets}
           sourceCitation={beat.sourceCitation}
           data={beat.sceneData}
         />
@@ -194,23 +218,47 @@ const renderBeatScene = (beat: Beat): React.ReactNode => {
         <HeroSaasFlythrough
           heroTitle={beat.hero}
           zone={beat.zone}
+          assets={beat.resolvedAssets}
           sourceCitation={beat.sourceCitation}
           data={beat.sceneData}
         />
       );
+    default: {
+      const FamilyComp = STYLE_TO_FAMILY[beat.style as OpuscarStyle] ?? MotionPoster;
+      return (
+        <FamilyComp
+          variant={beat.style}
+          heroTitle={beat.hero}
+          displayText={beat.displayText}
+          narration={beat.narration}
+          zone={beat.zone}
+          assets={beat.resolvedAssets}
+          sourceCitation={beat.sourceCitation}
+          data={beat.familyData ?? beat.sceneData}
+        />
+      );
+    }
   }
 };
 
 export const Main: React.FC<{ doc: BeatsDocument }> = ({ doc }) => {
+  const captions =
+    doc.wordTimestamps && doc.wordTimestamps.length > 0
+      ? doc.wordTimestamps
+      : doc.captions;
+  const beatGrid = doc.beatGrid ?? [];
+
   return (
-    <AbsoluteFill style={{ backgroundColor: '#F6F4EE' }}>
-      <style>{FONT_FACE_CSS}</style>
-      <Audio src={staticFile('master_audio.mp3')} />
+    <BeatGridContext.Provider value={beatGrid}>
+      <AbsoluteFill style={{ backgroundColor: '#F6F4EE' }}>
+        <style>{FONT_FACE_CSS}</style>
+        <Audio src={staticFile('master_audio.mp3')} />
 
-      <InfiniteWorldCanvas doc={doc} renderBeat={renderBeatScene} />
+        <InfiniteWorldCanvas doc={doc} renderBeat={renderBeatScene} />
 
-      <GlobalAtmosphere />
-      <SubtitleOverlay captions={doc.captions} />
-    </AbsoluteFill>
+        <GlobalAtmosphere />
+        <SubtitleOverlay captions={captions} />
+      </AbsoluteFill>
+    </BeatGridContext.Provider>
   );
 };

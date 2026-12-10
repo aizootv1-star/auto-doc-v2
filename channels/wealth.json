@@ -1,0 +1,10 @@
+{
+  "id": "wealth",
+  "name": "Macro Economics, Markets & Wealth",
+  "palette": { "bg": "#FAF7F0", "accent": "#059669", "danger": "#DC2626", "ink": "#111827" },
+  "fonts": { "hammer": "Anton", "editorial": "Playfair Display", "mono": "JetBrains Mono" },
+  "bgmMood": "climax_outro",
+  "brollCap": 0.18,
+  "preferredFamilies": ["MotionPoster", "Miniature3D", "CanvasArt", "PrintCraft"],
+  "defaultStyles": ["dataviz", "candlestick", "unitecon", "data-physical", "pip-simulation", "timeline", "art-deco", "risograph"]
+}

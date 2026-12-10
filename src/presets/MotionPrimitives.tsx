@@ -152,10 +152,10 @@ const REACTION_VISUALS: Record<
   { bg: string; ring: string; ink: string; caption: string; glyph: string }
 > = {
   shock: { bg: '#FEF2F2', ring: '#DC2626', ink: '#991B1B', caption: '4X SURGE', glyph: '!' },
-  secret: { bg: '#FFFBEB', ring: '#D97706', ink: '#111827', caption: 'DEEP AUDIT', glyph: '◎' },
-  boom: { bg: '#ECFDF5', ring: '#059669', ink: '#065F46', caption: 'HYPER SCALE', glyph: '▲' },
-  tech: { bg: '#EFF6FF', ring: '#0284C7', ink: '#0C4A6E', caption: 'LIVE ROUTING', glyph: '⚡' },
-  warning: { bg: '#FEF2F2', ring: '#B91C1C', ink: '#7F1D1D', caption: 'BOTTLENECK', glyph: '⚠' },
+  secret: { bg: '#FFFBEB', ring: '#D97706', ink: '#111827', caption: 'DEEP AUDIT', glyph: 'I' },
+  boom: { bg: '#ECFDF5', ring: '#059669', ink: '#065F46', caption: 'HYPER SCALE', glyph: '+' },
+  tech: { bg: '#EFF6FF', ring: '#0284C7', ink: '#0C4A6E', caption: 'LIVE ROUTING', glyph: '*' },
+  warning: { bg: '#FEF2F2', ring: '#B91C1C', ink: '#7F1D1D', caption: 'BOTTLENECK', glyph: '!' },
 };
 
 export const ExpressiveReactionPop: React.FC<{

@@ -1,4 +1,4 @@
-export type BeatStyle =
+export type LegacyBeatStyle =
   | '2d'
   | '2.5d'
   | '3d'
@@ -19,7 +19,53 @@ export type BeatStyle =
   | 'unitecon'
   | 'saas';
 
+export type OpuscarStyle =
+  // Edit & Documentary (8)
+  | 'caption-news' | 'newsreel' | 'countdown' | 'city-symphony'
+  | 'visual-investigation' | 'kino-montage' | 'telestrator' | 'news-package'
+  // Painting & Illustration (5)
+  | 'crayon-book' | 'watercolor' | 'impasto' | 'urban-sketch' | 'colored-pencil'
+  // Sketch & Board (7)
+  | 'one-line' | 'whiteboard' | 'chalkboard' | 'sketchnote'
+  | 'stick-explainer' | 'ipad-sketch' | 'marker-paper'
+  // Traditional Crafts (7)
+  | 'ink-wash' | 'shadow-puppet' | 'ukiyoe' | 'papercut-red'
+  | 'paper-lantern' | 'stained-glass' | 'gilded-illumination'
+  // Print & Printmaking (8)
+  | 'risograph' | 'halftone-dossier' | 'woodcut' | 'engraving'
+  | 'silkscreen-poster' | 'printed-long-take' | 'pop-art' | 'vintage-collage'
+  // Graphic & Type (8)
+  | 'swiss-motion' | 'spy-titles' | 'art-deco' | 'pictogram-motion'
+  | 'bauhaus-shapes' | 'flat-space-explainer' | 'text-flash-cuts' | 'silhouette-rhythm'
+  // Line Diagrams (8)
+  | 'blueprint' | 'iso-infographic' | 'teardown' | 'hardcore-info'
+  | 'precise-mechanism' | 'instruction-manual' | 'pen-plotter' | 'assembly-line-diagram'
+  // Cartoons (6)
+  | 'rubber-hose' | 'cel-anime-80s' | 'scifi-toon' | 'midcentury-toon'
+  | 'comic-history' | 'manga-panels'
+  // Games (4)
+  | 'pixel-rpg' | 'hd-2d' | 'microgame' | 'game-show'
+  // Film & Tape (5)
+  | 'ascii-crt' | 'silent-film' | 'backrooms' | 'scratch-film' | 'double-exposure'
+  // Screens & Interfaces (6)
+  | 'dark-keynote' | 'living-screencast' | 'hologram-hud' | 'desktop-flythrough'
+  | 'spreadsheet-film' | 'one-bit-dither'
+  // Light & Lines (5)
+  | 'circuit-board' | 'firefly-pointillism' | 'flow-field' | 'oscilloscope-math' | 'neon-tubes'
+  // 3D & Miniature (8)
+  | 'brick-toy' | 'paper-popup' | 'tilt-shift' | 'lowpoly-island'
+  | 'glass-product' | 'memphis-diorama' | 'isometric-picture-book' | 'crayon-world'
+  // Instruments & Evidence (8)
+  | 'satellite-briefing' | 'briefing-board' | 'lidar-survey' | 'microscope'
+  | 'archive-lighttable' | 'security-xray' | 'dark-documentary' | 'thermal-camera'
+  // Data & Maps (6)
+  | 'dataviz' | 'white-model' | 'data-physical' | 'transit-map'
+  | 'map-explainer' | 'pip-simulation';
+
+export type BeatStyle = LegacyBeatStyle | OpuscarStyle;
+
 export type ZoneMode = 'paper' | 'blueprint' | 'atlas' | 'noir';
+export type ChannelId = 'business' | 'geopolitics' | 'science' | 'mystery' | 'wealth';
 
 export interface WorldPos {
   x: number;
@@ -39,6 +85,7 @@ export interface ResolvedLogo {
 export interface ResolvedAssets {
   logos?: ResolvedLogo[];
   photo?: string;
+  cutout?: string;
   video?: string;
   reaction?: string;
 }
@@ -97,7 +144,7 @@ export interface Beat {
   narration: string;
   displayText?: string;
   sourceCitation?: string;
-  sfx?: 'none' | 'whoosh' | 'paper' | 'tick' | 'riser';
+  sfx?: string;
   durationInFrames: number;
   entities?: string[];
   imageQuery?: string;
@@ -110,6 +157,7 @@ export interface Beat {
   dataNetwork?: BeatNetworkData;
   dataQuote?: BeatQuote;
   sceneData?: Record<string, any>;
+  familyData?: Record<string, any>;
 }
 
 export interface WordTimestamp {
@@ -120,6 +168,7 @@ export interface WordTimestamp {
 
 export interface BeatsDocument {
   title: string;
+  channel?: ChannelId;
   fps: number;
   width: number;
   height: number;
@@ -128,4 +177,6 @@ export interface BeatsDocument {
   totalFrames: number;
   beats: Beat[];
   captions: WordTimestamp[];
+  wordTimestamps?: WordTimestamp[];
+  beatGrid?: number[];
 }

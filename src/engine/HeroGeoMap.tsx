@@ -1,95 +1,71 @@
 import React from 'react';
-import { interpolate, spring, useCurrentFrame, useVideoConfig } from 'remotion';
+import { interpolate, useCurrentFrame } from 'remotion';
 import { EDITORIAL_FONTS } from '../theme/editorialTheme';
-import type { ZoneMode } from '../types';
-import { SceneShell } from './SceneShell';
+import type { ResolvedAssets, ZoneMode } from '../types';
+import { SceneShell, useWordReveal } from './SceneShell';
 
 export const HeroGeoMap: React.FC<{
   heroTitle: string;
   zone?: ZoneMode;
+  assets?: ResolvedAssets;
   sourceCitation?: string;
   data?: {
     origin?: string;
     destination?: string;
     metric?: string;
   };
-}> = ({ heroTitle, zone, sourceCitation, data }) => {
+}> = ({ heroTitle, zone, assets, sourceCitation, data }) => {
   const frame = useCurrentFrame();
-  const { fps } = useVideoConfig();
-  const arcProgress = interpolate(frame, [10, 50], [0, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
-  const pinPop = spring({ frame, fps, config: { damping: 14, stiffness: 120 } });
+  const arcProgress = interpolate(frame, [8, 48], [0, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
+  const metricRev = useWordReveal(data?.metric ?? 'CORRIDOR', 0.55);
 
   return (
     <SceneShell
       style="geomap"
       zone={zone}
       heroTitle={heroTitle}
-      badgeText="GEO CORRIDOR FLYOVER"
+      badgeText="GEO CORRIDOR"
       sourceCitation={sourceCitation}
+      assets={assets}
+      fullBleedStage
     >
-      <div
-        style={{
-          width: '100%',
-          maxWidth: 1500,
-          height: 580,
-          borderRadius: 24,
-          backgroundColor: 'rgba(15, 42, 78, 0.85)',
-          border: '2px solid rgba(56, 189, 248, 0.35)',
-          position: 'relative',
-          overflow: 'hidden',
-        }}
-      >
-        <svg width={1500} height={580} viewBox="0 0 1500 580">
-          {/* Latitude/Longitude Grid */}
-          {[1, 2, 3, 4].map((i) => (
-            <line key={`h-${i}`} x1={0} y1={i * 116} x2={1500} y2={i * 116} stroke="rgba(56,189,248,0.14)" />
-          ))}
-          {[1, 2, 3, 4, 5].map((i) => (
-            <line key={`v-${i}`} x1={i * 250} y1={0} x2={i * 250} y2={580} stroke="rgba(56,189,248,0.14)" />
-          ))}
-
-          {/* Flight / Capital Flow Arc */}
+      <div style={{ width: '100%', height: '100%', position: 'relative' }}>
+        {/* Full-Bleed Vector Map Dots + Flight Corridor Arc */}
+        <svg width={1920} height={820} viewBox="0 0 1920 820" style={{ width: '100%', height: '100%' }}>
+          {Array.from({ length: 56 }).map((_, i) => {
+            const x = 140 + ((i * 137) % 1640);
+            const y = 90 + ((i * 89) % 600);
+            return <circle key={i} cx={x} cy={y} r={5 + (i % 3) * 2} fill="rgba(56, 189, 248, 0.28)" />;
+          })}
           <path
-            d="M 300 400 Q 750 80 1200 260"
+            d="M 360 540 Q 960 120 1560 440"
             fill="none"
             stroke="#F59E0B"
-            strokeWidth={6}
-            strokeDasharray="980"
-            strokeDashoffset={980 * (1 - arcProgress)}
-            strokeLinecap="round"
+            strokeWidth={7}
+            strokeDasharray={1600}
+            strokeDashoffset={1600 * (1 - arcProgress)}
           />
-
-          {/* Origin & Destination Pins */}
-          <g transform={`translate(300, 400) scale(${pinPop})`}>
-            <circle r={18} fill="#38BDF8" />
-            <circle r={34} fill="none" stroke="#38BDF8" strokeWidth={3} opacity={0.45} />
-            <text x={0} y={56} textAnchor="middle" fill="#F8FAFC" fontSize={24} fontFamily={EDITORIAL_FONTS.display} fontWeight={800}>
-              {data?.origin ?? 'BENGALURU HQ'}
-            </text>
-          </g>
-          <g transform={`translate(1200, 260) scale(${pinPop})`}>
-            <circle r={18} fill="#F59E0B" />
-            <circle r={34} fill="none" stroke="#F59E0B" strokeWidth={3} opacity={0.45} />
-            <text x={0} y={56} textAnchor="middle" fill="#F8FAFC" fontSize={24} fontFamily={EDITORIAL_FONTS.display} fontWeight={800}>
-              {data?.destination ?? 'GLOBAL / US ENTITIES'}
-            </text>
-          </g>
+          <circle cx={360} cy={540} r={22} fill="#38BDF8" />
+          <circle cx={1560} cy={440} r={22} fill="#EF4444" />
         </svg>
 
+        <div style={{ position: 'absolute', left: 260, bottom: 180, fontFamily: EDITORIAL_FONTS.poster, fontSize: 58, color: '#F8FAFC' }}>
+          {data?.origin ?? 'BENGALURU'}
+        </div>
+        <div style={{ position: 'absolute', right: 240, bottom: 260, fontFamily: EDITORIAL_FONTS.poster, fontSize: 58, color: '#F8FAFC' }}>
+          {data?.destination ?? 'DELAWARE'}
+        </div>
         {data?.metric && (
           <div
             style={{
               position: 'absolute',
-              left: 44,
-              top: 36,
-              padding: '12px 22px',
-              borderRadius: 12,
-              backgroundColor: 'rgba(11, 37, 69, 0.92)',
-              border: '1.5px solid #38BDF8',
-              fontFamily: EDITORIAL_FONTS.mono,
-              fontSize: 22,
-              color: '#38BDF8',
-              fontWeight: 700,
+              left: '50%',
+              top: 110,
+              transform: 'translateX(-50%)',
+              fontFamily: EDITORIAL_FONTS.poster,
+              fontSize: 108,
+              color: '#F59E0B',
+              opacity: metricRev,
             }}
           >
             {data.metric}

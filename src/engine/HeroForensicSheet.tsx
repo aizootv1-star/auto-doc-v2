@@ -1,16 +1,13 @@
 import React from 'react';
 import { interpolate, spring, useCurrentFrame, useVideoConfig } from 'remotion';
 import { EDITORIAL_FONTS, EDITORIAL_ZONES, resolveBeatZone } from '../theme/editorialTheme';
-import type { ZoneMode } from '../types';
-import { SceneShell } from './SceneShell';
+import type { ResolvedAssets, ZoneMode } from '../types';
+import { SceneShell, useWordReveal } from './SceneShell';
 
-/**
- * Upgraded from lemo-opuscar/spreadsheet:
- * Generic office shell + formula bar typing (=SUM / =AUDIT) + column letters A/B/C/D + hidden column #### reveal.
- */
 export const HeroForensicSheet: React.FC<{
   heroTitle: string;
   zone?: ZoneMode;
+  assets?: ResolvedAssets;
   sourceCitation?: string;
   data?: {
     columns?: string[];
@@ -19,7 +16,7 @@ export const HeroForensicSheet: React.FC<{
     flaggedNote?: string;
     formula?: string;
   };
-}> = ({ heroTitle, zone, sourceCitation, data }) => {
+}> = ({ heroTitle, zone, assets, sourceCitation, data }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const palette = EDITORIAL_ZONES[resolveBeatZone(zone, 'spreadsheet')];
@@ -32,171 +29,100 @@ export const HeroForensicSheet: React.FC<{
   ];
   const flaggedCol = data?.flaggedCol ?? cols.length - 1;
   const formulaStr = data?.formula ?? '=AUDIT_FLAG(D2:D4, "MCA_FILING")';
-  const typedLen = Math.floor(interpolate(frame, [4, 34], [0, formulaStr.length], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' }));
-  const unhideProgress = spring({ frame: Math.max(0, frame - 32), fps, config: { damping: 14, stiffness: 135 } });
-  const flashOpacity = frame >= 34 && frame <= 41 ? interpolate(frame, [34, 41], [0.85, 0]) : 0;
+  const typedLen = Math.floor(interpolate(frame, [4, 30], [0, formulaStr.length], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' }));
+  const unhideRev = useWordReveal(rows[rows.length - 1]?.[flaggedCol] ?? 'FLAG', 0.55);
 
   return (
     <SceneShell
       style="spreadsheet"
       zone={zone}
       heroTitle={heroTitle}
-      badgeText="FORENSIC SPREADSHEET"
+      badgeText="LEDGER AUDIT"
       sourceCitation={sourceCitation}
+      assets={assets}
+      fullBleedStage
     >
-      <div
-        style={{
-          width: '100%',
-          maxWidth: 1520,
-          backgroundColor: '#FFFFFF',
-          border: '2px solid #C8C6BE',
-          borderRadius: 16,
-          overflow: 'hidden',
-          boxShadow: palette.cardShadow,
-        }}
-      >
-        {/* Formula Bar Chrome */}
+      <div style={{ width: '100%', padding: '0 72px', display: 'flex', flexDirection: 'column', gap: 18 }}>
+        {/* Formula Bar */}
         <div
           style={{
             display: 'flex',
             alignItems: 'center',
-            gap: 16,
-            padding: '12px 20px',
-            backgroundColor: '#F1F0EB',
-            borderBottom: '1.5px solid #D4D2CA',
+            gap: 18,
+            backgroundColor: '#FFFFFF',
+            border: '2px solid #CBD5E1',
+            borderRadius: 10,
+            padding: '14px 24px',
             fontFamily: EDITORIAL_FONTS.mono,
-            fontSize: 18,
+            fontSize: 26,
+            fontWeight: 800,
           }}
         >
-          <div style={{ padding: '4px 12px', backgroundColor: '#FFFFFF', border: '1px solid #C8C6BE', borderRadius: 6, fontWeight: 800, color: '#17120A' }}>
-            D2:D4
-          </div>
-          <div style={{ color: '#64748B', fontWeight: 800 }}>fx</div>
-          <div style={{ flex: 1, padding: '6px 14px', backgroundColor: '#FFFFFF', border: '1px solid #C8C6BE', borderRadius: 6, color: '#0F172A', fontWeight: 700 }}>
-            {formulaStr.slice(0, typedLen)}
-            {frame % 16 < 8 && typedLen < formulaStr.length ? '|' : ''}
-          </div>
+          <span style={{ color: palette.danger, fontStyle: 'italic' }}>fx</span>
+          <span style={{ color: '#0F172A' }}>{formulaStr.slice(0, typedLen)}</span>
         </div>
 
-        {/* Column Letters Bar (A, B, C, D) */}
+        {/* Full-Width Forensic Table */}
         <div
           style={{
-            display: 'grid',
-            gridTemplateColumns: `64px repeat(${cols.length}, 1fr)`,
-            backgroundColor: '#E5E4DE',
-            borderBottom: '1px solid #C8C6BE',
-            fontFamily: EDITORIAL_FONTS.mono,
-            fontSize: 15,
-            fontWeight: 700,
-            color: '#475569',
-            textAlign: 'center',
+            width: '100%',
+            backgroundColor: '#FFFFFF',
+            border: '3px solid #0F172A',
+            borderRadius: 12,
+            overflow: 'hidden',
+            boxShadow: palette.cardShadow,
           }}
         >
-          <div style={{ padding: '8px 0', borderRight: '1px solid #C8C6BE' }} />
-          {cols.map((_, ci) => (
-            <div key={ci} style={{ padding: '8px 0', borderRight: '1px solid #C8C6BE' }}>
-              {String.fromCharCode(65 + ci)}
-            </div>
-          ))}
-        </div>
-
-        {/* Header Row */}
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: `64px repeat(${cols.length}, 1fr)`,
-            backgroundColor: '#0F172A',
-            color: '#F8FAFC',
-            fontFamily: EDITORIAL_FONTS.mono,
-            fontSize: 19,
-            fontWeight: 700,
-          }}
-        >
-          <div style={{ padding: '18px 0', textAlign: 'center', backgroundColor: '#1E293B', borderRight: '1px solid rgba(255,255,255,0.12)' }}>1</div>
-          {cols.map((col, ci) => (
-            <div
-              key={ci}
-              style={{
-                padding: '18px 22px',
-                borderRight: '1px solid rgba(255,255,255,0.12)',
-                backgroundColor: ci === flaggedCol ? '#DC2626' : 'transparent',
-              }}
-            >
-              {col}
-            </div>
-          ))}
-        </div>
-
-        {/* Data Rows */}
-        {rows.map((row, ri) => {
-          const rowEnter = spring({ frame: Math.max(0, frame - (8 + ri * 6)), fps, config: { damping: 16, stiffness: 120 } });
-          return (
-            <div
-              key={ri}
-              style={{
-                display: 'grid',
-                gridTemplateColumns: `64px repeat(${cols.length}, 1fr)`,
-                borderBottom: '1px solid #DAD9D3',
-                backgroundColor: ri % 2 === 0 ? '#FFFFFF' : '#F8FAFC',
-                opacity: rowEnter,
-                transform: `translateY(${interpolate(rowEnter, [0, 1], [14, 0])}px)`,
-              }}
-            >
-              <div
-                style={{
-                  padding: '22px 0',
-                  textAlign: 'center',
-                  backgroundColor: '#F1F0EB',
-                  borderRight: '1px solid #DAD9D3',
-                  fontFamily: EDITORIAL_FONTS.mono,
-                  fontSize: 16,
-                  fontWeight: 700,
-                  color: '#64748B',
-                }}
-              >
-                {ri + 2}
-              </div>
-              {row.map((cell, ci) => {
-                const isFlagged = ci === flaggedCol;
-                const displayCell = isFlagged && unhideProgress < 0.35 ? '#####' : cell;
-                return (
-                  <div
-                    key={ci}
-                    style={{
-                      padding: '22px',
-                      fontFamily: isFlagged ? EDITORIAL_FONTS.mono : EDITORIAL_FONTS.display,
-                      fontSize: 27,
-                      fontWeight: isFlagged ? 900 : 700,
-                      borderRight: '1px solid #DAD9D3',
-                      color: isFlagged ? '#DC2626' : '#0F172A',
-                      backgroundColor: isFlagged
-                        ? `rgba(254, 226, 226, ${Math.min(1, unhideProgress + flashOpacity * 0.4)})`
-                        : 'transparent',
-                      outline: isFlagged && unhideProgress > 0.5 ? '3px solid #17120A' : 'none',
-                      outlineOffset: -3,
-                    }}
-                  >
-                    {displayCell}
-                  </div>
-                );
-              })}
-            </div>
-          );
-        })}
-
-        {data?.flaggedNote && (
           <div
             style={{
-              padding: '15px 24px',
-              backgroundColor: '#FEF2F2',
-              color: '#B91C1C',
+              display: 'grid',
+              gridTemplateColumns: `repeat(${cols.length}, 1fr)`,
+              backgroundColor: '#0F172A',
+              color: '#F8FAFC',
+              padding: '18px 24px',
               fontFamily: EDITORIAL_FONTS.mono,
-              fontSize: 18,
-              fontWeight: 700,
-              opacity: unhideProgress,
+              fontSize: 22,
+              fontWeight: 800,
             }}
           >
-            ⚠ AUDIT NOTE: {data.flaggedNote}
+            {cols.map((c, i) => (
+              <div key={i}>{c}</div>
+            ))}
+          </div>
+          {rows.map((r, ri) => {
+            const rowEnter = spring({ frame: Math.max(0, frame - ri * 6), fps, config: { damping: 16, stiffness: 120 } });
+            return (
+              <div
+                key={ri}
+                style={{
+                  display: 'grid',
+                  gridTemplateColumns: `repeat(${cols.length}, 1fr)`,
+                  padding: '24px 24px',
+                  borderTop: '2px solid #E2E8F0',
+                  fontFamily: EDITORIAL_FONTS.display,
+                  fontSize: 32,
+                  fontWeight: 800,
+                  opacity: rowEnter,
+                  backgroundColor: ri === rows.length - 1 ? '#FEF2F2' : '#FFFFFF',
+                }}
+              >
+                {r.map((cell, ci) => {
+                  const isFlagged = ci === flaggedCol;
+                  const val = isFlagged && unhideRev < 0.35 ? '######' : cell;
+                  return (
+                    <div key={ci} style={{ color: isFlagged ? '#DC2626' : '#0F172A' }}>
+                      {val}
+                    </div>
+                  );
+                })}
+              </div>
+            );
+          })}
+        </div>
+
+        {data?.flaggedNote && (
+          <div style={{ fontFamily: EDITORIAL_FONTS.mono, fontSize: 22, fontWeight: 800, color: palette.danger }}>
+            AUDIT FLAG: {data.flaggedNote}
           </div>
         )}
       </div>

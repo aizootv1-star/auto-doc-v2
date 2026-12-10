@@ -1,0 +1,10 @@
+{
+  "id": "science",
+  "name": "Science, Engineering & Deep Explain",
+  "palette": { "bg": "#EEF3F9", "accent": "#0284C7", "danger": "#DC2626", "ink": "#0F172A" },
+  "fonts": { "hammer": "Space Grotesk", "editorial": "Playfair Display", "mono": "JetBrains Mono" },
+  "bgmMood": "hook_mystery",
+  "brollCap": 0.15,
+  "preferredFamilies": ["TechnicalDiagram", "BoardSketch", "LightSignal", "InstrumentScan", "Miniature3D"],
+  "defaultStyles": ["blueprint", "teardown", "hardcore-info", "oscilloscope-math", "flow-field", "microscope", "lidar-survey", "chalkboard"]
+}

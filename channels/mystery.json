@@ -1,0 +1,10 @@
+{
+  "id": "mystery",
+  "name": "True Crime & Investigative Mystery",
+  "palette": { "bg": "#141619", "accent": "#EF4444", "danger": "#FF4A2E", "ink": "#F8FAFC" },
+  "fonts": { "hammer": "Anton", "editorial": "Playfair Display", "mono": "JetBrains Mono" },
+  "bgmMood": "suspense_crime_tension",
+  "brollCap": 0.2,
+  "preferredFamilies": ["RetroTape", "PrintCraft", "InstrumentScan", "ToonComic"],
+  "defaultStyles": ["evidence", "visual-investigation", "backrooms", "ascii-crt", "silent-film", "security-xray", "thermal-camera", "halftone-dossier"]
+}

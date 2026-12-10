@@ -1,72 +1,67 @@
 import React from 'react';
-import { AbsoluteFill, interpolate, spring, useCurrentFrame, useVideoConfig } from 'remotion';
+import { interpolate, spring, useCurrentFrame, useVideoConfig } from 'remotion';
 import { EDITORIAL_FONTS, EDITORIAL_ZONES, resolveBeatZone } from '../theme/editorialTheme';
-import type { ZoneMode } from '../types';
+import type { ResolvedAssets, ZoneMode } from '../types';
+import { SceneShell } from './SceneShell';
 
 export const HeroChapterCard: React.FC<{
   heroTitle: string;
   zone?: ZoneMode;
+  assets?: ResolvedAssets;
+  sourceCitation?: string;
   data?: {
     actNumber?: string;
     subtitle?: string;
   };
-}> = ({ heroTitle, zone, data }) => {
+}> = ({ heroTitle, zone, assets, sourceCitation, data }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const palette = EDITORIAL_ZONES[resolveBeatZone(zone, 'chapter')];
-
   const enter = spring({ frame, fps, config: { damping: 16, stiffness: 110 } });
-  const barWidth = interpolate(frame, [10, 36], [0, 420], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
+  const barWidth = interpolate(frame, [8, 32], [0, 560], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
 
   return (
-    <AbsoluteFill
-      style={{
-        justifyContent: 'center',
-        alignItems: 'center',
-        padding: '80px 120px 140px',
-        textAlign: 'center',
-      }}
+    <SceneShell
+      style="chapter"
+      zone={zone}
+      heroTitle={heroTitle}
+      sourceCitation={sourceCitation}
+      assets={assets}
+      hideHeader
     >
-      <div style={{ transform: `scale(${interpolate(enter, [0, 1], [0.92, 1])})`, opacity: enter }}>
+      <div style={{ textAlign: 'center', transform: `scale(${interpolate(enter, [0, 1], [0.9, 1])})`, opacity: enter }}>
         <div
           style={{
             fontFamily: EDITORIAL_FONTS.mono,
-            fontSize: 22,
+            fontSize: 26,
             fontWeight: 800,
-            letterSpacing: '0.2em',
+            letterSpacing: 6,
             color: palette.accent,
-            marginBottom: 18,
+            textTransform: 'uppercase',
+            marginBottom: 20,
           }}
         >
-          {data?.actNumber ?? 'CHAPTER 01'}
+          {data?.actNumber ?? 'CHAPTER'}
         </div>
         <div
           style={{
-            fontFamily: EDITORIAL_FONTS.display,
-            fontSize: 78,
+            fontFamily: EDITORIAL_FONTS.poster,
+            fontSize: 132,
             fontWeight: 900,
-            letterSpacing: '-0.03em',
-            lineHeight: 1.08,
             color: palette.ink,
+            lineHeight: 0.94,
+            textTransform: 'uppercase',
           }}
         >
           {heroTitle}
         </div>
-        <div
-          style={{
-            width: barWidth,
-            height: 8,
-            borderRadius: 4,
-            backgroundColor: palette.accent,
-            margin: '26px auto',
-          }}
-        />
+        <div style={{ width: barWidth, height: 8, backgroundColor: palette.accent, margin: '30px auto' }} />
         {data?.subtitle && (
-          <div style={{ fontFamily: EDITORIAL_FONTS.body, fontSize: 30, color: palette.mutedInk, fontWeight: 500 }}>
+          <div style={{ fontFamily: EDITORIAL_FONTS.editorial, fontSize: 38, color: palette.mutedInk, fontWeight: 700 }}>
             {data.subtitle}
           </div>
         )}
       </div>
-    </AbsoluteFill>
+    </SceneShell>
   );
 };

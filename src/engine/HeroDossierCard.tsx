@@ -2,7 +2,7 @@ import React from 'react';
 import { Img, interpolate, spring, staticFile, useCurrentFrame, useVideoConfig } from 'remotion';
 import { EDITORIAL_FONTS, EDITORIAL_ZONES, resolveBeatZone } from '../theme/editorialTheme';
 import type { ResolvedAssets, ZoneMode } from '../types';
-import { SceneShell, useTactileFrame } from './SceneShell';
+import { SceneShell, useTactileFrame, useWordReveal } from './SceneShell';
 
 interface DossierFact {
   label: string;
@@ -28,8 +28,7 @@ export const HeroDossierCard: React.FC<{
   const palette = EDITORIAL_ZONES[resolveBeatZone(zone, 'dossier')];
 
   const cardEnter = spring({ frame: tactile, fps, config: { damping: 14, stiffness: 110 } });
-  const stampScale = spring({ frame: Math.max(0, frame - 22), fps, config: { damping: 10, stiffness: 160 } });
-
+  const stampScale = spring({ frame: Math.max(0, frame - 18), fps, config: { damping: 10, stiffness: 160 } });
   const facts: DossierFact[] = data?.facts?.length
     ? data.facts
     : [
@@ -38,103 +37,81 @@ export const HeroDossierCard: React.FC<{
         { label: 'PERIOD', value: 'FY 2019 — 2024' },
       ];
 
+  const cutoutOrPhoto = assets?.cutout ?? assets?.photo;
+
   return (
     <SceneShell
       style="dossier"
       zone={zone}
       heroTitle={heroTitle}
-      badgeText={data?.caseId ?? 'CASE FILE #01'}
+      badgeText={data?.caseId ?? 'CASE FILE'}
       sourceCitation={sourceCitation}
+      assets={assets}
     >
       <div
         style={{
           width: '100%',
-          maxWidth: 1560,
           display: 'grid',
-          gridTemplateColumns: assets?.photo ? '1.35fr 0.85fr' : '1fr',
-          gap: 36,
+          gridTemplateColumns: cutoutOrPhoto ? '1.25fr 0.75fr' : '1fr',
+          gap: 44,
           alignItems: 'center',
         }}
       >
-        {/* Cream Ruled Dossier Card */}
         <div
           style={{
-            backgroundColor: '#FAF7EF',
-            backgroundImage: 'repeating-linear-gradient(transparent, transparent 43px, rgba(59, 130, 246, 0.14) 44px)',
-            border: '2px solid #D6CFC0',
-            borderRadius: 18,
-            padding: '38px 44px',
-            boxShadow: '0 24px 50px rgba(17, 24, 39, 0.12)',
+            backgroundColor: 'rgba(250, 247, 239, 0.96)',
+            backgroundImage: 'repeating-linear-gradient(transparent, transparent 48px, rgba(59, 130, 246, 0.14) 49px)',
+            border: '2.5px solid #D6CFC0',
+            borderRadius: 12,
+            padding: '44px 48px',
+            boxShadow: palette.cardShadow,
             position: 'relative',
-            transform: `translateY(${interpolate(cardEnter, [0, 1], [40, 0])}px) rotate(${interpolate(cardEnter, [0, 1], [-1.5, -0.4])}deg)`,
-            opacity: cardEnter,
+            transform: `scale(${cardEnter})`,
           }}
         >
-          {/* Red Margin Line */}
-          <div
-            style={{
-              position: 'absolute',
-              left: 28,
-              top: 0,
-              bottom: 0,
-              width: 2,
-              backgroundColor: 'rgba(220, 38, 38, 0.32)',
-            }}
-          />
+          {data?.stamp && (
+            <div
+              style={{
+                position: 'absolute',
+                right: 36,
+                top: 26,
+                padding: '10px 22px',
+                border: '5px solid #DC2626',
+                color: '#DC2626',
+                fontFamily: EDITORIAL_FONTS.poster,
+                fontSize: 36,
+                letterSpacing: 3,
+                transform: `rotate(-8deg) scale(${stampScale})`,
+              }}
+            >
+              {data.stamp}
+            </div>
+          )}
 
-          {/* Stamp */}
-          <div
-            style={{
-              position: 'absolute',
-              right: 32,
-              top: 18,
-              border: `4px solid ${palette.danger}`,
-              color: palette.danger,
-              fontFamily: EDITORIAL_FONTS.mono,
-              fontSize: 20,
-              fontWeight: 900,
-              padding: '5px 14px',
-              borderRadius: 8,
-              letterSpacing: '0.1em',
-              transform: `rotate(-6deg) scale(${stampScale})`,
-              opacity: stampScale,
-            }}
-          >
-            {data?.stamp ?? 'CONFIDENTIAL'}
-          </div>
-
-          <div style={{ paddingLeft: 18, paddingTop: 48, display: 'flex', flexDirection: 'column', gap: 18 }}>
-            {facts.slice(0, 5).map((f, i) => {
-              const rowEnter = spring({
-                frame: Math.max(0, frame - (8 + i * 7)),
-                fps,
-                config: { damping: 16, stiffness: 120 },
-              });
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 22 }}>
+            {facts.map((f, idx) => {
+              const rev = useWordReveal(f.value, 0.35 + idx * 0.25);
               return (
                 <div
-                  key={i}
+                  key={idx}
                   style={{
                     display: 'flex',
                     justifyContent: 'space-between',
                     alignItems: 'baseline',
-                    borderBottom: '1.5px dashed rgba(17,24,39,0.16)',
-                    paddingBottom: 10,
-                    opacity: rowEnter,
-                    transform: `translateX(${interpolate(rowEnter, [0, 1], [-24, 0])}px)`,
+                    borderBottom: '2px dashed #CBD5E1',
+                    paddingBottom: 14,
+                    opacity: rev,
+                    transform: `translateY(${interpolate(rev, [0, 1], [16, 0])}px)`,
                   }}
                 >
-                  <span style={{ fontFamily: EDITORIAL_FONTS.mono, fontSize: 20, fontWeight: 700, color: '#4B5563' }}>
+                  <span style={{ fontFamily: EDITORIAL_FONTS.mono, fontSize: 22, fontWeight: 700, color: '#475569' }}>
                     {f.label}
                   </span>
                   <span
                     style={{
-                      fontFamily: EDITORIAL_FONTS.display,
-                      fontSize: 30,
-                      fontWeight: 800,
-                      color: f.highlight ? palette.danger : '#111827',
-                      backgroundColor: f.highlight ? 'rgba(250, 204, 21, 0.45)' : 'transparent',
-                      padding: f.highlight ? '2px 10px' : 0,
-                      borderRadius: 6,
+                      fontFamily: EDITORIAL_FONTS.poster,
+                      fontSize: 52,
+                      color: f.highlight ? '#DC2626' : '#111827',
                     }}
                   >
                     {f.value}
@@ -142,29 +119,27 @@ export const HeroDossierCard: React.FC<{
                 </div>
               );
             })}
-            {data?.summary && (
-              <p style={{ margin: '8px 0 0', fontSize: 24, lineHeight: 1.45, color: '#1F2937', fontWeight: 500 }}>
-                {data.summary}
-              </p>
-            )}
           </div>
+
+          {data?.summary && (
+            <p style={{ margin: '24px 0 0', fontSize: 28, lineHeight: 1.4, color: '#1F2937', fontWeight: 700 }}>
+              {data.summary}
+            </p>
+          )}
         </div>
 
-        {/* Evidence Photo Cutout */}
-        {assets?.photo && (
-          <div
-            style={{
-              backgroundColor: '#FFFFFF',
-              padding: 16,
-              borderRadius: 14,
-              border: '2px solid #D6CFC0',
-              boxShadow: '0 22px 44px rgba(17,24,39,0.16)',
-              transform: `rotate(2.2deg) scale(${cardEnter})`,
-            }}
-          >
+        {cutoutOrPhoto && (
+          <div style={{ display: 'flex', justifyContent: 'center' }}>
             <Img
-              src={staticFile(assets.photo)}
-              style={{ width: '100%', height: 420, objectFit: 'cover', borderRadius: 8 }}
+              src={staticFile(cutoutOrPhoto)}
+              style={{
+                width: '100%',
+                height: 520,
+                objectFit: assets?.cutout ? 'contain' : 'cover',
+                borderRadius: assets?.cutout ? 0 : 12,
+                filter: assets?.cutout ? 'drop-shadow(0 24px 36px rgba(17,24,39,0.3))' : undefined,
+                transform: `rotate(2deg) scale(${cardEnter})`,
+              }}
             />
           </div>
         )}

@@ -1,96 +1,133 @@
 import React from 'react';
 import { interpolate, spring, useCurrentFrame, useVideoConfig } from 'remotion';
 import { EDITORIAL_FONTS, EDITORIAL_ZONES, resolveBeatZone } from '../theme/editorialTheme';
-import type { ZoneMode } from '../types';
-import { SceneShell } from './SceneShell';
+import type { ResolvedAssets, ZoneMode } from '../types';
+import { SceneShell, useWordReveal } from './SceneShell';
 
 export const HeroTimelineScroll: React.FC<{
   heroTitle: string;
   zone?: ZoneMode;
+  assets?: ResolvedAssets;
   sourceCitation?: string;
   data?: {
     events?: Array<{ year: string; label: string; highlight?: boolean }>;
   };
-}> = ({ heroTitle, zone, sourceCitation, data }) => {
+}> = ({ heroTitle, zone, assets, sourceCitation, data }) => {
   const frame = useCurrentFrame();
-  const { fps } = useVideoConfig();
+  const { fps, durationInFrames } = useVideoConfig();
   const palette = EDITORIAL_ZONES[resolveBeatZone(zone, 'timeline')];
 
   const events = data?.events ?? [
-    { year: '2015', label: 'App Launch' },
-    { year: '2019', label: 'Decacorn Peak' },
-    { year: '2022', label: '$22B Valuation', highlight: true },
-    { year: '2024', label: 'Insolvency', highlight: true },
+    { year: '2015', label: 'APP LAUNCH' },
+    { year: '2019', label: 'DECACORN PEAK' },
+    { year: '2022', label: '$22B VALUATION', highlight: true },
+    { year: '2024', label: 'INSOLVENCY', highlight: true },
   ];
 
-  const lineProgress = interpolate(frame, [8, 44], [0, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
+  // Full-frame horizontal camera glide across the timeline track
+  const glideX = interpolate(frame, [0, Math.max(1, durationInFrames)], [220, -240], {
+    extrapolateLeft: 'clamp',
+    extrapolateRight: 'clamp',
+  });
+  const lineProgress = interpolate(frame, [6, Math.max(30, durationInFrames * 0.72)], [0, 1], {
+    extrapolateLeft: 'clamp',
+    extrapolateRight: 'clamp',
+  });
 
   return (
     <SceneShell
       style="timeline"
       zone={zone}
       heroTitle={heroTitle}
-      badgeText="TIMELINE"
+      badgeText="CHRONOLOGY"
       sourceCitation={sourceCitation}
+      assets={assets}
+      fullBleedStage
     >
-      <div style={{ width: '100%', maxWidth: 1500, position: 'relative', padding: '120px 40px' }}>
+      <div
+        style={{
+          width: 2100,
+          position: 'relative',
+          padding: '40px 100px',
+          transform: `translateX(${glideX}px)`,
+        }}
+      >
+        {/* Full-bleed monumental axis track */}
         <div
           style={{
             position: 'absolute',
-            left: 60,
-            right: 60,
-            top: '50%',
-            height: 6,
+            left: 80,
+            right: 80,
+            top: '54%',
+            height: 8,
             backgroundColor: palette.cardBorder,
-            borderRadius: 4,
           }}
         >
           <div
             style={{
               width: `${lineProgress * 100}%`,
               height: '100%',
-              backgroundColor: palette.accent,
-              borderRadius: 4,
+              backgroundColor: palette.danger,
             }}
           />
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: `repeat(${events.length}, 1fr)`, gap: 24, position: 'relative' }}>
+        <div
+          style={{
+            display: 'grid',
+            gridTemplateColumns: `repeat(${events.length}, 1fr)`,
+            gap: 44,
+            position: 'relative',
+          }}
+        >
           {events.map((ev, i) => {
-            const pop = spring({ frame: Math.max(0, frame - (10 + i * 8)), fps, config: { damping: 14, stiffness: 130 } });
+            const reveal = useWordReveal(ev.year, 0.35 + i * 0.55);
+            const pop = spring({
+              frame: Math.max(0, frame - (8 + i * 10)),
+              fps,
+              config: { damping: 14, stiffness: 130 },
+            });
+            const k = Math.min(1, reveal * 0.6 + pop * 0.4);
             return (
-              <div key={i} style={{ textAlign: 'center', transform: `scale(${pop})`, opacity: pop }}>
+              <div
+                key={i}
+                style={{
+                  textAlign: 'left',
+                  transform: `translateY(${interpolate(k, [0, 1], [36, 0])}px)`,
+                  opacity: k,
+                }}
+              >
                 <div
                   style={{
-                    fontFamily: EDITORIAL_FONTS.mono,
-                    fontSize: 32,
+                    fontFamily: EDITORIAL_FONTS.poster,
+                    fontSize: 108,
+                    lineHeight: 0.92,
                     fontWeight: 900,
-                    color: ev.highlight ? palette.danger : palette.accent,
-                    marginBottom: 42,
+                    color: ev.highlight ? palette.danger : palette.ink,
+                    letterSpacing: '-0.02em',
+                    marginBottom: 28,
                   }}
                 >
                   {ev.year}
                 </div>
                 <div
                   style={{
-                    width: 26,
-                    height: 26,
+                    width: 30,
+                    height: 30,
                     borderRadius: '50%',
                     backgroundColor: ev.highlight ? palette.danger : palette.accent,
-                    border: '4px solid #FFFFFF',
-                    margin: '0 auto 36px',
+                    border: `5px solid ${palette.bg}`,
+                    marginBottom: 28,
                   }}
                 />
                 <div
                   style={{
-                    backgroundColor: palette.cardBg,
-                    border: `2px solid ${palette.cardBorder}`,
-                    borderRadius: 14,
-                    padding: '18px 16px',
-                    fontFamily: EDITORIAL_FONTS.display,
-                    fontSize: 24,
+                    fontFamily: EDITORIAL_FONTS.editorial,
+                    fontSize: 42,
+                    lineHeight: 1.12,
                     fontWeight: 800,
-                    color: palette.ink,
+                    color: ev.highlight ? palette.danger : palette.ink,
+                    textTransform: 'uppercase',
                   }}
                 >
                   {ev.label}

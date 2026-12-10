@@ -1,0 +1,10 @@
+{
+  "id": "geopolitics",
+  "name": "Geopolitics & Corridor Intelligence",
+  "palette": { "bg": "#0B2545", "accent": "#F59E0B", "danger": "#EF4444", "ink": "#F8FAFC" },
+  "fonts": { "hammer": "Anton", "editorial": "Playfair Display", "mono": "JetBrains Mono" },
+  "bgmMood": "suspense_crime_tension",
+  "brollCap": 0.2,
+  "preferredFamilies": ["InstrumentScan", "Miniature3D", "MotionPoster", "TechnicalDiagram"],
+  "defaultStyles": ["geomap", "satellite-briefing", "map-explainer", "transit-map", "dark-documentary", "briefing-board", "archival"]
+}

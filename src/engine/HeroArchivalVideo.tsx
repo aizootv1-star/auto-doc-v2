@@ -2,7 +2,7 @@ import React from 'react';
 import { Img, OffthreadVideo, interpolate, spring, staticFile, useCurrentFrame, useVideoConfig } from 'remotion';
 import { EDITORIAL_FONTS } from '../theme/editorialTheme';
 import type { ResolvedAssets, ZoneMode } from '../types';
-import { SceneShell } from './SceneShell';
+import { SceneShell, useWordReveal } from './SceneShell';
 
 export const HeroArchivalVideo: React.FC<{
   heroTitle: string;
@@ -15,32 +15,21 @@ export const HeroArchivalVideo: React.FC<{
   };
 }> = ({ heroTitle, zone, assets, sourceCitation, data }) => {
   const frame = useCurrentFrame();
-  const { fps } = useVideoConfig();
+  const { fps, durationInFrames } = useVideoConfig();
   const enter = spring({ frame, fps, config: { damping: 16, stiffness: 120 } });
+  const capRev = useWordReveal(data?.caption ?? heroTitle, 0.35);
 
   return (
     <SceneShell
       style="archival"
       zone={zone}
       heroTitle={heroTitle}
-      badgeText={data?.yearTag ?? 'ARCHIVAL FOOTAGE'}
+      badgeText={data?.yearTag ?? 'ARCHIVAL'}
       sourceCitation={sourceCitation}
+      assets={assets}
+      fullBleedStage
     >
-      <div
-        style={{
-          width: '100%',
-          maxWidth: 1360,
-          height: 620,
-          borderRadius: 20,
-          overflow: 'hidden',
-          border: '3px solid rgba(248, 250, 252, 0.25)',
-          boxShadow: '0 28px 64px rgba(0, 0, 0, 0.7)',
-          position: 'relative',
-          transform: `scale(${interpolate(enter, [0, 1], [0.95, 1])})`,
-          opacity: enter,
-          backgroundColor: '#000',
-        }}
-      >
+      <div style={{ width: '100%', height: '100%', position: 'relative' }}>
         {assets?.video ? (
           <OffthreadVideo
             src={staticFile(assets.video)}
@@ -54,24 +43,32 @@ export const HeroArchivalVideo: React.FC<{
               width: '100%',
               height: '100%',
               objectFit: 'cover',
-              transform: `scale(${interpolate(frame, [0, 180], [1.0, 1.08], { extrapolateRight: 'clamp' })})`,
+              transform: `scale(${interpolate(frame, [0, Math.max(1, durationInFrames)], [1.0, 1.09])})`,
             }}
           />
         ) : null}
+
+        <div
+          style={{
+            position: 'absolute',
+            inset: 0,
+            background: 'linear-gradient(180deg, rgba(0,0,0,0.55) 0%, transparent 45%, rgba(0,0,0,0.8) 100%)',
+          }}
+        />
 
         {data?.caption && (
           <div
             style={{
               position: 'absolute',
-              left: 28,
-              bottom: 24,
-              padding: '10px 20px',
-              backgroundColor: 'rgba(15, 23, 42, 0.85)',
-              borderLeft: '4px solid #F59E0B',
-              borderRadius: 6,
-              fontFamily: EDITORIAL_FONTS.mono,
-              fontSize: 20,
+              left: 72,
+              bottom: 165,
+              fontFamily: EDITORIAL_FONTS.poster,
+              fontSize: 84,
+              lineHeight: 0.96,
               color: '#F8FAFC',
+              textTransform: 'uppercase',
+              opacity: capRev * enter,
+              maxWidth: 1400,
             }}
           >
             {data.caption}

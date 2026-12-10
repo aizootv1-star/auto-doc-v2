@@ -94,42 +94,49 @@ export const EDITORIAL_ZONES: Record<ZoneMode, ZonePalette> = {
   },
 };
 
+const STYLE_ZONE_OVERRIDES: Partial<Record<BeatStyle, ZoneMode>> = {
+  '2d': 'blueprint', spreadsheet: 'blueprint', 'spreadsheet-film': 'blueprint',
+  unitecon: 'blueprint', isometric: 'blueprint', 'iso-infographic': 'blueprint',
+  teardown: 'blueprint', 'hardcore-info': 'blueprint', 'precise-mechanism': 'blueprint',
+  'instruction-manual': 'blueprint', 'pen-plotter': 'blueprint', 'assembly-line-diagram': 'blueprint',
+  blueprint: 'blueprint', saas: 'blueprint', 'desktop-flythrough': 'blueprint',
+  'living-screencast': 'blueprint', 'transit-map': 'blueprint', 'pip-simulation': 'blueprint',
+  'flat-space-explainer': 'blueprint', 'swiss-motion': 'paper', whiteboard: 'blueprint',
+  'ipad-sketch': 'blueprint',
+
+  network: 'atlas', '3d': 'atlas', geomap: 'atlas', 'satellite-briefing': 'atlas',
+  'map-explainer': 'atlas', 'lowpoly-island': 'atlas', 'lidar-survey': 'atlas',
+  'hologram-hud': 'atlas', 'circuit-board': 'atlas', 'flow-field': 'atlas',
+  'oscilloscope-math': 'atlas', 'briefing-board': 'atlas', 'data-physical': 'atlas',
+
+  evidence: 'noir', 'visual-investigation': 'noir', candlestick: 'noir',
+  archival: 'noir', terminal: 'noir', 'ascii-crt': 'noir', backrooms: 'noir',
+  'silent-film': 'noir', 'scratch-film': 'noir', 'double-exposure': 'noir',
+  newsreel: 'noir', 'dark-keynote': 'noir', 'dark-documentary': 'noir',
+  'security-xray': 'noir', 'thermal-camera': 'noir', 'neon-tubes': 'noir',
+  'firefly-pointillism': 'noir', chalkboard: 'noir', 'shadow-puppet': 'noir',
+  'paper-lantern': 'noir', 'stained-glass': 'noir', 'spy-titles': 'noir',
+  'art-deco': 'noir', 'pixel-rpg': 'noir', 'hd-2d': 'noir', 'microgame': 'noir',
+  countdown: 'noir', 'news-package': 'noir', 'kino-montage': 'noir', 'text-flash-cuts': 'noir',
+};
+
 export function resolveBeatZone(zone?: ZoneMode, style?: BeatStyle): ZoneMode {
   if (zone && EDITORIAL_ZONES[zone]) {
     return zone;
   }
-  switch (style) {
-    case '2d':
-    case 'spreadsheet':
-    case 'unitecon':
-    case 'isometric':
-    case 'saas':
-      return 'blueprint';
-    case 'network':
-    case '3d':
-    case 'geomap':
-    case 'terminal':
-      return 'atlas';
-    case 'evidence':
-    case 'candlestick':
-    case 'archival':
-      return 'noir';
-    case '2.5d':
-    case 'quote':
-    case 'dossier':
-    case 'rivalry':
-    case 'newswall':
-    case 'chapter':
-    case 'timeline':
-    default:
-      return 'paper';
+  if (style && STYLE_ZONE_OVERRIDES[style]) {
+    return STYLE_ZONE_OVERRIDES[style]!;
   }
+  return 'paper';
 }
 
 export const EDITORIAL_FONTS = {
   display: "'Space Grotesk', 'Inter', 'Noto Sans Devanagari', 'Noto Sans', system-ui, -apple-system, sans-serif",
   body: "'Inter', 'Noto Sans Devanagari', 'Noto Sans', system-ui, -apple-system, sans-serif",
   mono: "'JetBrains Mono', 'Noto Sans Devanagari', ui-monospace, SFMono-Regular, monospace",
+  editorial: "'Playfair Display', 'Noto Sans Devanagari', Georgia, serif",
+  poster: "'Anton', 'Noto Sans Devanagari', sans-serif",
+  hand: "'Kalam', 'Noto Sans Devanagari', cursive",
 };
 
 export const FONT_FACE_CSS = `
@@ -180,5 +187,41 @@ export const FONT_FACE_CSS = `
   font-style: normal;
   font-weight: 700;
   src: url('${staticFile('vault_fonts/JetBrainsMono-700.ttf')}') format('truetype');
+}
+@font-face {
+  font-family: 'Anton';
+  font-style: normal;
+  font-weight: 400;
+  src: url('${staticFile('vault_fonts/Anton-Regular.ttf')}') format('truetype');
+}
+@font-face {
+  font-family: 'Playfair Display';
+  font-style: normal;
+  font-weight: 700;
+  src: url('${staticFile('vault_fonts/PlayfairDisplay-Bold.ttf')}') format('truetype');
+}
+@font-face {
+  font-family: 'Kalam';
+  font-style: normal;
+  font-weight: 700;
+  src: url('${staticFile('vault_fonts/Kalam-Bold.ttf')}') format('truetype');
+}
+@font-face {
+  font-family: 'Noto Sans Devanagari';
+  font-style: normal;
+  font-weight: 600;
+  src: url('${staticFile('vault_fonts/NotoSansDevanagari-600.ttf')}') format('truetype');
+}
+@font-face {
+  font-family: 'Noto Sans Devanagari';
+  font-style: normal;
+  font-weight: 700;
+  src: url('${staticFile('vault_fonts/NotoSansDevanagari-700.ttf')}') format('truetype');
+}
+@font-face {
+  font-family: 'Noto Sans Devanagari';
+  font-style: normal;
+  font-weight: 800;
+  src: url('${staticFile('vault_fonts/NotoSansDevanagari-800.ttf')}') format('truetype');
 }
 `;

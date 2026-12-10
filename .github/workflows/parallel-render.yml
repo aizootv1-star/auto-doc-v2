@@ -1,15 +1,6 @@
-name: Auto-Scaling 4K 60fps Cloud Render
+name: V6 Zero-Freeze 4K Cloud Factory
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'src/**'
-      - 'beats.json'
-      - 'public/**'
-      - 'package.json'
-      - 'remotion.config.ts'
-      - '.github/workflows/parallel-render.yml'
   workflow_dispatch:
 
 permissions:
@@ -17,24 +8,74 @@ permissions:
   actions: write
 
 jobs:
-  setup:
+  ai-preprocess:
     runs-on: ubuntu-latest
     outputs:
-      matrix: ${{ steps.calc.outputs.matrix }}
+      matrix: ${{ steps.prep.outputs.matrix }}
+      has_beats: ${{ steps.prep.outputs.has_beats }}
     steps:
       - uses: actions/checkout@v4
-      - id: calc
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Cache Python AI Models & Packages
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/pip
+            ~/.cache/huggingface
+            ~/.u2net
+          key: v6-ai-models-${{ runner.os }}-py312-v1
+
+      - name: Install System & AI Pre-Processor Dependencies
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-noto-core fontconfig
+          python3 -m pip install --quiet --upgrade pip
+          python3 -m pip install --quiet faster-whisper edge-tts rembg onnxruntime librosa soundfile scipy numpy pillow
+
+      - name: Checkout Private Cloud Vault (Read-Only Deploy Key)
+        env:
+          VAULT_DEPLOY_KEY: ${{ secrets.VAULT_DEPLOY_KEY }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/ssh"
+          printf '%s\n' "$VAULT_DEPLOY_KEY" > "$RUNNER_TEMP/ssh/vault_key"
+          chmod 600 "$RUNNER_TEMP/ssh/vault_key"
+          GIT_SSH_COMMAND="ssh -i $RUNNER_TEMP/ssh/vault_key -o StrictHostKeyChecking=accept-new" \
+            git clone --depth 1 git@github.com:aizootv1-star/studio-vault-private.git vault
+          rm -rf "$RUNNER_TEMP/ssh"
+
+      - name: Run Cloud AI Pre-Processor (TTS, Whisper, Pixabay, rembg, 4-Mood Mix)
+        env:
+          GEMINI_API_KEYS: ${{ secrets.GEMINI_API_KEYS }}
+          PIXABAY_API_KEYS: ${{ secrets.PIXABAY_API_KEYS }}
+          ELEVENLABSOFFICIAL_API_KEY: ${{ secrets.ELEVENLABSOFFICIAL_API_KEY }}
+          VAULT_DIR: ${{ github.workspace }}/vault
+        run: python3 scripts/cloud_preprocess.py
+
+      - name: Setup Node & Run Full 8-Gate Watchdog
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - uses: pnpm/action-setup@v4
+      - run: pnpm install --frozen-lockfile --config.strict-dep-builds=false || pnpm install --config.strict-dep-builds=false
+      - run: node scripts/watchdog_check.js
+
+      - name: Compute Dynamic Cloud PC Matrix
+        id: prep
         run: |
           node -e '
             const fs = require("fs");
             const doc = JSON.parse(fs.readFileSync("beats.json", "utf8"));
-            const total = Number(doc.totalFrames || 900);
-            let shards = 4;
-            if (total > 36000) shards = 20;
-            else if (total > 18000) shards = 15;
-            else if (total > 5400) shards = 10;
-            else if (total >= 2400) shards = 5;
-            else shards = 4;
+            const beats = Array.isArray(doc.beats) ? doc.beats : [];
+            const total = Number(doc.totalFrames || 60);
+            let shards = 5;
+            if (total > 18000) shards = 20;
+            else if (total > 6000) shards = 15;
+            else if (total >= 2400) shards = 10;
+            else shards = 5;
             shards = Math.min(shards, Math.max(1, total));
             const base = Math.floor(total / shards);
             const rem = total % shards;
@@ -46,18 +87,31 @@ jobs:
               matrix.push({ index: String(i).padStart(2, "0"), range: `${start}-${end}` });
               start = end + 1;
             }
-            console.log(`Total frames: ${total} -> Auto-scaled to ${shards} Cloud PCs`);
+            console.log(`Total frames: ${total} -> Scaled to ${shards} Cloud PCs`);
+            fs.appendFileSync(process.env.GITHUB_OUTPUT, `has_beats=${beats.length > 0}\n`);
             fs.appendFileSync(process.env.GITHUB_OUTPUT, `matrix=${JSON.stringify(matrix)}\n`);
           '
 
+      - name: Upload Pre-Processed Episode Bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: episode-bundle
+          path: |
+            beats.json
+            public/
+            output/subtitles.srt
+            output/CREDITS.md
+          retention-days: 1
+
   render-shards:
-    needs: setup
+    needs: ai-preprocess
+    if: needs.ai-preprocess.outputs.has_beats == 'true'
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       max-parallel: 20
       matrix:
-        shard: ${{ fromJson(needs.setup.outputs.matrix) }}
+        shard: ${{ fromJson(needs.ai-preprocess.outputs.matrix) }}
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -66,7 +120,18 @@ jobs:
           node-version: 22
           cache: 'pnpm'
 
-      - name: Cache Remotion headless browser
+      - name: Download Pre-Processed Episode Bundle
+        uses: actions/download-artifact@v4
+        with:
+          name: episode-bundle
+          path: _bundle
+
+      - name: Overwrite Root Beats & Public Bundle
+        run: |
+          cp -rf _bundle/* .
+          rm -rf _bundle
+
+      - name: Cache Remotion Headless Browser
         uses: actions/cache@v4
         with:
           path: |
@@ -74,16 +139,19 @@ jobs:
             ~/.cache/remotion
           key: remotion-browser-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
 
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile --config.strict-dep-builds=false || pnpm install --config.strict-dep-builds=false
+      - name: Install Dependencies & Ensure Browser
+        run: |
+          pnpm install --frozen-lockfile --config.strict-dep-builds=false || pnpm install --config.strict-dep-builds=false
+          npx remotion browser ensure
 
-      - name: Ensure Remotion browser
-        run: npx remotion browser ensure
+      - name: Install FFmpeg & Register Studio Fonts
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-noto-core fontconfig
+          mkdir -p ~/.local/share/fonts
+          cp -f public/vault_fonts/*.ttf ~/.local/share/fonts/ 2>/dev/null || true
+          fc-cache -f
 
-      - name: Install FFmpeg & Devanagari fonts on shard
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-noto-core fontconfig && fc-cache -f
-
-      - name: Render 1080p shard & upscale to 4K 60fps concat-locked shard
+      - name: Render Near-Lossless 1080p60 Shard
         run: |
           mkdir -p out
           npx remotion render src/index.ts Main "out/raw_${{ matrix.shard.index }}.mp4" \
@@ -92,17 +160,15 @@ jobs:
             --muted \
             --concurrency=3 \
             --offthreadvideo-cache-size-in-bytes=2147483648 \
-            --crf=16 \
+            --crf=14 \
             --pixel-format=yuv420p
 
           ffmpeg -y -i "out/raw_${{ matrix.shard.index }}.mp4" \
-            -vf "scale=3840:2160:flags=bicubic,unsharp=3:3:0.3" \
             -r 60 -fps_mode cfr \
-            -c:v libx264 -preset veryfast -profile:v high -level:v 5.2 \
-            -crf 20 -maxrate 12M -bufsize 24M \
+            -c:v libx264 -preset veryfast -crf 14 \
             -g 60 -keyint_min 60 -sc_threshold 0 \
-            -video_track_timescale 90000 -pix_fmt yuv420p \
-            -an "out/chunk_${{ matrix.shard.index }}.mp4"
+            -video_track_timescale 90000 -pix_fmt yuv420p -an \
+            "out/chunk_${{ matrix.shard.index }}.mp4"
           rm -f "out/raw_${{ matrix.shard.index }}.mp4"
 
       - uses: actions/upload-artifact@v4
@@ -111,8 +177,9 @@ jobs:
           path: out/chunk_${{ matrix.shard.index }}.mp4
           retention-days: 1
 
-  stitch:
-    needs: render-shards
+  master-4k-stitch:
+    needs: [ai-preprocess, render-shards]
+    if: needs.ai-preprocess.outputs.has_beats == 'true'
     runs-on: ubuntu-latest
     steps:
       - name: Free ~32GB SSD on Stitcher Runner
@@ -122,51 +189,107 @@ jobs:
 
       - uses: actions/checkout@v4
 
-      - name: Download all 4K shards
+      - name: Download Episode Bundle & All Rendered Shards
         uses: actions/download-artifact@v4
+        with:
+          name: episode-bundle
+          path: _bundle
+
+      - name: Overwrite Root Beats & Public Bundle
+        run: |
+          cp -rf _bundle/* .
+          rm -rf _bundle
+
+      - uses: actions/download-artifact@v4
         with:
           pattern: chunk-*
           path: chunks
           merge-multiple: true
 
-      - name: Install FFmpeg
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
-
-      - name: Lossless Concat 4K 60fps Shards + Mux Audio
+      - name: Install FFmpeg & Python Pillow
         run: |
-          mkdir -p out
-          ls -1 chunks/chunk_*.mp4 | sort | awk '{print "file \x27" $0 "\x27"}' > concat.txt
-          ffmpeg -y -f concat -safe 0 -i concat.txt -c:v copy out/video_4k.mp4
-          ffmpeg -y -i out/video_4k.mp4 -i public/master_audio.mp3 \
-            -c:v copy -c:a aac -b:a 192k -movflags +faststart -shortest out/final_video.mp4
-          ls -lh out/final_video.mp4
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          python3 -m pip install --quiet pillow
 
-      - name: Publish GitHub Release
+      - name: Unbroken Zero-Freeze 4K60 Master Stitch + Preview + QA Grid + Upload Kit
+        run: |
+          mkdir -p out output
+          ls -1 chunks/chunk_*.mp4 | sort | awk '{print "file \x27" $0 "\x27"}' > concat.txt
+
+          # Single unbroken 4K60 Lanczos re-encode eliminates shard-boundary PTS/DTS freezes
+          ffmpeg -y -f concat -safe 0 -i concat.txt -i public/master_audio.mp3 \
+            -vf "scale=3840:2160:flags=lanczos,unsharp=5:5:0.35" \
+            -r 60 -fps_mode cfr \
+            -c:v libx264 -preset fast -profile:v high -level:v 5.2 \
+            -crf 17 -maxrate 16M -bufsize 32M -threads 0 -pix_fmt yuv420p \
+            -c:a aac -b:a 192k -movflags +faststart -shortest \
+            out/final_video.mp4
+
+          # Playback continuity gate (must decode cleanly with zero errors)
+          ffmpeg -v error -i out/final_video.mp4 -f null -
+
+          # Smart 720p Preview: <= 2 min full 720p (-crf 26); > 2 min crisp 45s multi-scene highlight (< 12MB)
+          DUR=$(ffprobe -v error -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 out/final_video.mp4)
+          IS_LONG=$(awk "BEGIN { print ($DUR > 120.0 ? 1 : 0) }")
+          if [ "$IS_LONG" = "0" ]; then
+            ffmpeg -y -i out/final_video.mp4 \
+              -vf "scale=1280:720:flags=lanczos" -r 30 \
+              -c:v libx264 -preset fast -crf 26 -maxrate 1500k -bufsize 3000k \
+              -c:a aac -b:a 128k -movflags +faststart out/preview_720p.mp4
+          else
+            MID=$(awk "BEGIN { printf \"%.2f\", $DUR * 0.45 }")
+            TAIL=$(awk "BEGIN { printf \"%.2f\", ($DUR > 16 ? $DUR - 16 : 0) }")
+            ffmpeg -y \
+              -ss 0 -t 15 -i out/final_video.mp4 \
+              -ss "$MID" -t 15 -i out/final_video.mp4 \
+              -ss "$TAIL" -t 15 -i out/final_video.mp4 \
+              -filter_complex "[0:v]scale=1280:720,fps=30[v0];[1:v]scale=1280:720,fps=30[v1];[2:v]scale=1280:720,fps=30[v2];[v0][0:a][v1][1:a][v2][2:a]concat=n=3:v=1:a=1[v][a]" \
+              -map "[v]" -map "[a]" \
+              -c:v libx264 -preset fast -crf 26 -maxrate 1800k -bufsize 3600k \
+              -c:a aac -b:a 128k -movflags +faststart out/preview_720p.mp4
+          fi
+
+          # 12-frame QA grid
+          STEP=$(awk "BEGIN { printf \"%.3f\", ($DUR > 1 ? $DUR / 12 : 1) }")
+          ffmpeg -y -i out/final_video.mp4 -vf "fps=1/$STEP,scale=640:360,tile=4x3" -frames:v 1 out/qa_grid.png
+
+          # Generate thumbnails & upload kit with cutouts + CREDITS
+          python3 scripts/package_youtube.py
+          ls -lh out/ output/
+
+      - name: Publish 4K Master & Full Upload Bundle to GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           TAG="render-${{ github.run_number }}"
-          TITLE=$(node -e 'console.log(JSON.parse(require("fs").readFileSync("beats.json","utf8")).title || "Auto Doc 4K Render")')
-          gh release create "$TAG" out/final_video.mp4 \
+          TITLE=$(node -e 'console.log(JSON.parse(require("fs").readFileSync("beats.json","utf8")).title || "Auto Doc V6 4K Render")')
+          gh release create "$TAG" \
+            out/final_video.mp4 \
+            out/preview_720p.mp4 \
+            out/qa_grid.png \
+            output/THUMB_A.png \
+            output/THUMB_B.png \
+            output/THUMB_C.png \
+            output/subtitles.srt \
+            output/YOUTUBE_UPLOAD_KIT.md \
             --title "$TITLE ($TAG)" \
-            --notes "4K 60fps Cloud Matrix Render | Run #${{ github.run_number }}"
-          gh release view "$TAG" --json url --jq .url
+            --notes "V6 Zero-Freeze 4K 60fps Cloud Render | Run #${{ github.run_number }}"
 
   cleanup:
-    needs: stitch
+    needs: [ai-preprocess, master-4k-stitch]
     if: always()
     runs-on: ubuntu-latest
     steps:
-      - name: Delete temporary chunk artifacts from this run
+      - name: Delete Temporary Artifacts (episode-bundle + chunk-*)
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          ARTIFACTS=$(gh api "repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/artifacts" --jq '.artifacts[] | select(.name | startswith("chunk-")) | .id')
+          ARTIFACTS=$(gh api "repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/artifacts" --jq '.artifacts[].id')
           for id in $ARTIFACTS; do
             gh api -X DELETE "repos/${{ github.repository }}/actions/artifacts/$id" || true
           done
 
-      - name: Prune old releases and workflow runs (keep latest 2)
+      - name: Prune Old Releases & Workflow Runs (Keep Latest 2)
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -174,7 +297,6 @@ jobs:
           for tag in $OLD_TAGS; do
             gh release delete "$tag" --repo "${{ github.repository }}" --yes --cleanup-tag || true
           done
-
           OLD_RUNS=$(gh api "repos/${{ github.repository }}/actions/runs?per_page=30" --jq '.workflow_runs[2:] | .[].id')
           for rid in $OLD_RUNS; do
             gh api -X DELETE "repos/${{ github.repository }}/actions/runs/$rid" || true

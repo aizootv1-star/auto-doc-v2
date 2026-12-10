@@ -1,21 +1,19 @@
 import React from 'react';
-import { interpolate, spring, useCurrentFrame, useVideoConfig } from 'remotion';
+import { interpolate } from 'remotion';
 import { EDITORIAL_FONTS, EDITORIAL_ZONES, resolveBeatZone } from '../theme/editorialTheme';
-import type { ZoneMode } from '../types';
-import { SceneShell } from './SceneShell';
+import type { ResolvedAssets, ZoneMode } from '../types';
+import { SceneShell, useWordReveal } from './SceneShell';
 
 export const HeroUnitEconomics: React.FC<{
   heroTitle: string;
   zone?: ZoneMode;
+  assets?: ResolvedAssets;
   sourceCitation?: string;
   data?: {
     steps?: Array<{ label: string; value: string; kind?: 'in' | 'cost' | 'loss' }>;
   };
-}> = ({ heroTitle, zone, sourceCitation, data }) => {
-  const frame = useCurrentFrame();
-  const { fps } = useVideoConfig();
+}> = ({ heroTitle, zone, assets, sourceCitation, data }) => {
   const palette = EDITORIAL_ZONES[resolveBeatZone(zone, 'unitecon')];
-
   const steps = data?.steps ?? [
     { label: 'GROSS REVENUE', value: '₹5,298 Cr', kind: 'in' as const },
     { label: 'MARKETING & CAC', value: '-₹4,100 Cr', kind: 'cost' as const },
@@ -30,37 +28,29 @@ export const HeroUnitEconomics: React.FC<{
       heroTitle={heroTitle}
       badgeText="UNIT ECONOMICS"
       sourceCitation={sourceCitation}
+      assets={assets}
     >
-      <div style={{ width: '100%', maxWidth: 1520, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 18 }}>
+      <div style={{ width: '100%', display: 'grid', gridTemplateColumns: `repeat(${Math.min(4, steps.length)}, 1fr)`, gap: 28 }}>
         {steps.slice(0, 4).map((s, i) => {
-          const enter = spring({ frame: Math.max(0, frame - i * 8), fps, config: { damping: 15, stiffness: 120 } });
+          const rev = useWordReveal(s.value, 0.25 + i * 0.3);
           const color = s.kind === 'in' ? palette.emerald : s.kind === 'loss' ? palette.danger : palette.accent;
           return (
-            <React.Fragment key={i}>
-              <div
-                style={{
-                  flex: 1,
-                  backgroundColor: palette.cardBg,
-                  border: `2.5px solid ${color}`,
-                  borderRadius: 20,
-                  padding: '32px 24px',
-                  textAlign: 'center',
-                  boxShadow: palette.cardShadow,
-                  transform: `translateY(${interpolate(enter, [0, 1], [30, 0])}px)`,
-                  opacity: enter,
-                }}
-              >
-                <div style={{ fontFamily: EDITORIAL_FONTS.mono, fontSize: 16, fontWeight: 700, color: palette.mutedInk }}>
-                  {s.label}
-                </div>
-                <div style={{ fontFamily: EDITORIAL_FONTS.display, fontSize: 38, fontWeight: 900, color, marginTop: 14 }}>
-                  {s.value}
-                </div>
+            <div
+              key={i}
+              style={{
+                borderTop: `10px solid ${color}`,
+                paddingTop: 26,
+                opacity: rev,
+                transform: `translateY(${interpolate(rev, [0, 1], [36, 0])}px)`,
+              }}
+            >
+              <div style={{ fontFamily: EDITORIAL_FONTS.mono, fontSize: 20, fontWeight: 800, color: palette.mutedInk }}>
+                {s.label}
               </div>
-              {i < steps.length - 1 && (
-                <div style={{ fontSize: 36, fontWeight: 900, color: palette.mutedInk, opacity: enter }}>→</div>
-              )}
-            </React.Fragment>
+              <div style={{ fontFamily: EDITORIAL_FONTS.poster, fontSize: 78, lineHeight: 0.96, color, marginTop: 14 }}>
+                {s.value}
+              </div>
+            </div>
           );
         })}
       </div>

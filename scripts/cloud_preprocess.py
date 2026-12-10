@@ -344,7 +344,7 @@ def _call_gemini_tts_once(text: str, out_wav: Path, api_key: str, voice: str = "
         method="POST",
     )
     try:
-        with urllib.request.urlopen(req, timeout=45) as resp:
+        with urllib.request.urlopen(req, timeout=60) as resp:
             body = json.loads(resp.read().decode("utf-8"))
         part = body["candidates"][0]["content"]["parts"][0]["inlineData"]
         pcm_bytes = base64.b64decode(part["data"])
@@ -756,7 +756,7 @@ def align_batch_with_whisper(
             audio_arr = np.frombuffer(raw_pcm, dtype=np.int16).astype(np.float32) / 32768.0
             kwargs: Dict[str, Any] = {
                 "word_timestamps": True,
-                "vad_filter": True,
+                "vad_filter": False,
                 "beam_size": 1,
             }
             if has_devanagari:
@@ -792,13 +792,28 @@ def align_batch_with_whisper(
             first_word_idx_for_beat[b_idx] = w_idx
         last_word_idx_for_beat[b_idx] = w_idx
 
+    beat_char_weights = [
+        float(max(1, len(re.sub(r"\s+", "", txt or ""))))
+        for _, txt in beat_texts
+    ]
+    cw_sum = sum(beat_char_weights) or float(len(beat_texts))
+    est_durs = [(cw / cw_sum) * total_dur for cw in beat_char_weights]
+    min_durs = [max(0.85, d * 0.55) for d in est_durs]
+    min_sum = sum(min_durs)
+    if min_sum > total_dur * 0.90 and min_sum > 0:
+        scale_m = (total_dur * 0.90) / min_sum
+        min_durs = [m * scale_m for m in min_durs]
+
     beat_starts: List[float] = [0.0]
     for pos in range(1, len(beat_texts)):
         prev_b = beat_texts[pos - 1][0]
         cur_b = beat_texts[pos][0]
         prev_w_idx = last_word_idx_for_beat.get(prev_b)
         cur_w_idx = first_word_idx_for_beat.get(cur_b)
-        min_step = min(0.35, total_dur / max(1.0, len(beat_texts) * 2.0))
+        min_prev = min_durs[pos - 1]
+        min_rem = sum(min_durs[pos:])
+        lo = beat_starts[-1] + min_prev
+        hi = max(lo, total_dur - min_rem)
         if prev_w_idx is not None and cur_w_idx is not None:
             t_mid = (words[prev_w_idx]["endSec"] + words[cur_w_idx]["startSec"]) / 2.0
             # Snap to silence valley within +-0.45s
@@ -806,15 +821,14 @@ def align_batch_with_whisper(
             best_dist = 0.45
             for v in valleys:
                 d = abs(v - t_mid)
-                if d < best_dist and v > beat_starts[-1] + min_step and v < total_dur - min_step:
+                if d < best_dist and lo <= v <= hi:
                     best_dist = d
                     best_v = v
             raw_bound = best_v if best_v is not None else t_mid
         else:
-            raw_bound = (pos / len(beat_texts)) * total_dur
+            raw_bound = sum(est_durs[:pos])
 
-        upper_bound = max(beat_starts[-1] + min_step, total_dur - min_step * (len(beat_texts) - pos))
-        bound = max(beat_starts[-1] + min_step, min(upper_bound, raw_bound))
+        bound = max(lo, min(hi, raw_bound))
         beat_starts.append(round(bound, 3))
 
     return words, beat_starts
@@ -1171,12 +1185,32 @@ def score_candidates_with_vision(
         return None, False
 
     thumb_parts: List[Tuple[int, str, str]] = []  # (orig_idx, mime, b64)
+    try:
+        from PIL import Image  # type: ignore
+    except Exception:
+        Image = None
+
     for idx, c in enumerate(candidates):
         raw = fetch_bytes(c["thumb_url"], min_bytes=1000, referer=c["referer"] or None, expected_kind="image", user_agent=c["ua"])
         if not raw:
             continue
+        norm_bytes = raw
         mime = "image/png" if raw[:4] == b"\x89PNG" else "image/jpeg"
-        thumb_parts.append((idx, mime, base64.b64encode(raw).decode("ascii")))
+        if Image is not None:
+            try:
+                import io
+                with Image.open(io.BytesIO(raw)) as im:
+                    im = im.convert("RGB")
+                    if im.width > 512:
+                        nh = max(1, round(im.height * (512 / im.width)))
+                        im = im.resize((512, nh))
+                    buf = io.BytesIO()
+                    im.save(buf, format="JPEG", quality=82)
+                    norm_bytes = buf.getvalue()
+                    mime = "image/jpeg"
+            except Exception:
+                continue
+        thumb_parts.append((idx, mime, base64.b64encode(norm_bytes).decode("ascii")))
 
     if not thumb_parts or not gemini_keys:
         return 0, False
@@ -1229,6 +1263,14 @@ def score_candidates_with_vision(
             if rel_idx < 0 or rel_idx >= len(thumb_parts) or score < 6:
                 return None, False
             return thumb_parts[rel_idx][0], allow_cut
+        except urllib.error.HTTPError as exc:
+            err_snippet = ""
+            try:
+                err_snippet = exc.read().decode("utf-8", "ignore")[:160].replace("\n", " ")
+            except Exception:
+                pass
+            print(f"[vision] fallback warning (HTTP {exc.code}: {err_snippet})", file=sys.stderr)
+            continue
         except Exception as exc:
             print(f"[vision] fallback warning ({type(exc).__name__})", file=sys.stderr)
             continue

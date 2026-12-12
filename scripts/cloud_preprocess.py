@@ -116,6 +116,7 @@ HARD_CUT_STYLES = {
     "quote",
     "text-flash-cuts",
     "news-package",
+    "praman-rekha",
 }
 
 ZOOM_IN_STYLES = {
@@ -616,6 +617,15 @@ HINDI_CANONICAL_MAP: Dict[str, str] = {
     "मोनोपॉली": "monopoly",
     "ओपन": "open",
     "रेल": "rail",
+    "क्विक": "quick",
+    "कॉमर्स": "commerce",
+    "डिलीवरी": "delivery",
+    "मार्केट": "market",
+    "शेयर": "share",
+    "मिनट": "minute",
+    "रुपये": "rupees",
+    "अरब": "billion",
+    "साल": "year",
 }
 
 DEVANAGARI_TO_ASCII: Dict[str, str] = {
@@ -713,12 +723,18 @@ def _align_tokens_dp(
         if tag == "equal":
             for k in range(i2 - i1):
                 _, st, en = asr_grouped[j1 + k]
-                _assign_span(ref_groups[i1 + k][1], st, max(st + 0.05, en))
+                tok_group = ref_groups[i1 + k][1]
+                # Guard against single-word Whisper hallucination freezes (>1.4s on 1 word)
+                max_span = max(1.4, 0.9 * len(tok_group))
+                clamped_en = min(max(st + 0.05, en), st + max_span)
+                _assign_span(tok_group, st, clamped_en)
         elif tag == "replace" and j2 > j1 and i2 > i1:
             span_st = asr_grouped[j1][1]
             span_en = max(span_st + 0.08, asr_grouped[j2 - 1][2])
             flat_indices = [ti for g in range(i1, i2) for ti in ref_groups[g][1]]
-            _assign_span(flat_indices, span_st, span_en)
+            # Prevent 15s+ stray-anchor replace blocks from swallowing entire beats
+            if (span_en - span_st) / max(1, len(flat_indices)) <= 1.8:
+                _assign_span(flat_indices, span_st, span_en)
 
     n = len(tokens)
     i = 0
@@ -1724,6 +1740,7 @@ STYLE_DEFAULT_FOLEY = {
     "isometric": "map_ping",
     "saas": "pop",
     "3d": "whoosh",
+    "praman-rekha": "paper_slap",
 }
 FALLBACK_ROTATION = ["whoosh", "paper_slap", "data_tally_ticks", "marker_scritch", "map_ping", "pop"]
 
@@ -1960,7 +1977,7 @@ async def run_pipeline() -> None:
             and (
                 has_dedicated_cutout_src
                 or beat.get("allowCutout") is True
-                or (beat.get("style") == "2.5d" and vision_cutout_ok)
+                or (beat.get("style") in {"2.5d", "praman-rekha"} and vision_cutout_ok)
             )
         )
         if wants_cutout and (has_dedicated_cutout_src or ra.get("photo")):
@@ -1990,7 +2007,7 @@ async def run_pipeline() -> None:
             f"photos={photos_resolved}/{photos_requested}, videos={videos_resolved}/{videos_requested}."
         )
 
-    if any(b.get("style") in {"geomap", "satellite-briefing", "map-explainer", "transit-map", "dark-documentary"} for b in beats):
+    if any(b.get("style") in {"geomap", "satellite-briefing", "map-explainer", "transit-map", "dark-documentary", "praman-rekha"} for b in beats):
         credits.append({
             "beat": "maps",
             "asset": "src/data/worldLandPaths.ts",

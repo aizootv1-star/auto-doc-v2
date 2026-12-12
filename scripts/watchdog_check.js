@@ -63,11 +63,11 @@ if (!fs.existsSync(beatsPath)) {
 
 const doc = JSON.parse(fs.readFileSync(beatsPath, 'utf8'));
 const validStyles = new Set([
-  // 19 Core V5/V6 Legacy Styles
+  // 20 Core Legacy + Custom Studio Styles (118 + 1 PRAMAN REKHA™)
   '2d', '2.5d', '3d', 'network', 'quote',
   'dossier', 'candlestick', 'spreadsheet', 'evidence',
   'geomap', 'terminal', 'isometric', 'rivalry', 'archival',
-  'newswall', 'chapter', 'timeline', 'unitecon', 'saas',
+  'newswall', 'chapter', 'timeline', 'unitecon', 'saas', 'praman-rekha',
   // All 99 Lemo-Opuscar Styles (11 Parametric Families)
   'caption-news', 'newsreel', 'countdown', 'city-symphony', 'visual-investigation', 'kino-montage', 'telestrator', 'news-package',
   'crayon-book', 'watercolor', 'impasto', 'urban-sketch', 'colored-pencil',
@@ -100,6 +100,7 @@ const HARD_CUT_STYLES = new Set([
   'quote',
   'text-flash-cuts',
   'news-package',
+  'praman-rekha',
 ]);
 
 const ZOOM_IN_STYLES = new Set([
@@ -206,7 +207,7 @@ if (isIdleSlate) {
   }
   ok('Gate 2 (Audio & Beats)', `Audio ${audioDuration.toFixed(2)}s, ${beats.length} valid beats.`);
 } else {
-  ok('Gate 2 (Pre-Cloud Beats)', `${beats.length} beats validated across 118 styles (audio deferred to Cloud Job 1).`);
+  ok('Gate 2 (Pre-Cloud Beats)', `${beats.length} beats validated across 119 styles (audio deferred to Cloud Job 1).`);
 }
 
 // Gate 3: Clean Spoken Text
@@ -347,16 +348,23 @@ if (!isIdleSlate) {
         `More than 2 consecutive "pan" transitions ending at beat "${beat.id}". Break runs with "hard-cut" or "zoom-in".`
       );
     }
-    if (i > 0 && beat.style === beats[i - 1].style) {
+    const styleKey = (b) =>
+      b.style === 'praman-rekha'
+        ? `praman-rekha:${b.dataPraman?.plate || b.sceneData?.plate || 'cover-monolith'}`
+        : b.style;
+    if (i > 0 && styleKey(beat) === styleKey(beats[i - 1])) {
       editorialFailures.push(
-        `Consecutive duplicate style "${beat.style}" on beats "${beats[i - 1].id}" -> "${beat.id}".`
+        `Consecutive duplicate style "${styleKey(beat)}" on beats "${beats[i - 1].id}" -> "${beat.id}".`
       );
     }
 
     const sec = (beat.durationInFrames || 0) / fps;
     const sd = beat.sceneData || {};
+    const dp = beat.dataPraman || {};
     const hasStructuredMotion =
+      beat.style === 'praman-rekha' ||
       (Array.isArray(beat.subBeats) && beat.subBeats.length > 0) ||
+      Boolean(dp.plate) ||
       Boolean(beat.reactionMood) ||
       (Array.isArray(beat.entities) && beat.entities.length > 0) ||
       Boolean(beat.imageQuery) ||

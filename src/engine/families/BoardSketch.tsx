@@ -44,7 +44,13 @@ export const BoardSketch: React.FC<FamilyProps> = ({
             boxSizing: 'border-box',
           }}
         >
-          <svg width={1740} height={520} viewBox="0 0 1740 520" style={{ position: 'absolute', left: 88, top: 260, pointerEvents: 'none' }}>
+          <svg
+            width={Math.max(320, vpW - padX * 2)}
+            height={isVertical ? Math.round(vpH * 0.34) : 520}
+            viewBox="0 0 1740 520"
+            preserveAspectRatio="xMidYMid meet"
+            style={{ position: 'absolute', left: padX, top: isVertical ? 220 : 260, pointerEvents: 'none' }}
+          >
             {variant === 'stick-explainer' ? (
               <g stroke={palette.ink} strokeWidth={8} fill="none" strokeLinecap="round">
                 <circle cx={260} cy={150} r={48} strokeDasharray={320} strokeDashoffset={320 * (1 - drawProg)} />

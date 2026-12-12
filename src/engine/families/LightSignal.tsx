@@ -35,11 +35,11 @@ export const LightSignal: React.FC<FamilyProps> = ({
   const pathPts = Array.from({ length: 48 })
     .map((_, i) => {
       const t = i / 47;
-      const x = 80 + t * 1760;
+      const x = vpW * 0.04 + t * (vpW * 0.92);
       const y =
-        620 +
-        Math.sin(t * Math.PI * 6 + frame * 0.12) * (120 + beatPulse * 36) +
-        Math.cos(t * Math.PI * 3 - frame * 0.08) * 52;
+        vpH * 0.58 +
+        Math.sin(t * Math.PI * 6 + frame * 0.12) * (100 + beatPulse * 36) +
+        Math.cos(t * Math.PI * 3 - frame * 0.08) * 44;
       return `${i === 0 ? 'M' : 'L'} ${x.toFixed(1)} ${y.toFixed(1)}`;
     })
     .join(' ');
@@ -66,13 +66,13 @@ export const LightSignal: React.FC<FamilyProps> = ({
             boxSizing: 'border-box',
           }}
         >
-          <svg width={vpW} height={vpH} viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice" style={{ position: 'absolute', inset: 0, pointerEvents: 'none' }}>
+          <svg width={vpW} height={vpH} viewBox={`0 0 ${vpW} ${vpH}`} style={{ position: 'absolute', inset: 0, pointerEvents: 'none' }}>
             {variant === 'firefly-pointillism'
               ? Array.from({ length: 44 }).map((_, i) => (
                   <circle
                     key={i}
-                    cx={120 + ((i * 157) % 1680)}
-                    cy={220 + ((i * 97 + Math.round(Math.sin(frame * 0.06 + i) * 18)) % 620)}
+                    cx={vpW * 0.06 + ((i * 157) % Math.max(200, Math.round(vpW * 0.88)))}
+                    cy={vpH * 0.2 + ((i * 97 + Math.round(Math.sin(frame * 0.06 + i) * 18)) % Math.max(200, Math.round(vpH * 0.6)))}
                     r={4 + (i % 5) * 2}
                     fill={glowColor}
                     opacity={0.45 + 0.45 * Math.abs(Math.sin(frame * 0.08 + i))}

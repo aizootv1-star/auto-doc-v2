@@ -20,6 +20,7 @@ import { HeroChapterCard } from './engine/HeroChapterCard';
 import { HeroTimelineScroll } from './engine/HeroTimelineScroll';
 import { HeroUnitEconomics } from './engine/HeroUnitEconomics';
 import { HeroSaasFlythrough } from './engine/HeroSaasFlythrough';
+import { HeroPramanRekha, resolvePramanPlate } from './engine/HeroPramanRekha';
 import { MotionPoster, STYLE_TO_FAMILY } from './engine/families';
 import { BeatGridContext, SubtitleSafeContext } from './engine/SceneShell';
 import { InfiniteWorldCanvas } from './engine/InfiniteWorldCanvas';
@@ -28,9 +29,12 @@ import { SubtitleOverlay } from './engine/SubtitleOverlay';
 import { buildDeterministicTimeline } from './engine/transitionUtils';
 import { ChannelContext, getChannelTheme } from './theme/channelThemes';
 import { FONT_FACE_CSS } from './theme/editorialTheme';
+import { PRAMAN_SURFACE, getPramanNicheTokens } from './theme/pramanTokens';
 
-const renderBeatScene = (beat: Beat): React.ReactNode => {
+const renderBeatScene = (beat: Beat, idx: number, total: number): React.ReactNode => {
   switch (beat.style) {
+    case 'praman-rekha':
+      return <HeroPramanRekha beat={beat} beatIndex={idx} totalBeats={total} />;
     case '2d':
       return (
         <Hero2DData
@@ -282,7 +286,23 @@ export const Main: React.FC<{ doc: BeatsDocument }> = ({ doc }) => {
 
   const showSubtitlesNow =
     doc.showBurnedSubtitles === true || activeBeat?.showCaptions === true;
-  const channelBg = getChannelTheme(doc.channel).palette.bg;
+  const activeIsPraman = activeBeat?.style === 'praman-rekha';
+  const activePramanPlate = activeIsPraman && activeBeat ? resolvePramanPlate(activeBeat) : undefined;
+  const activePramanCarbon = activeIsPraman
+    ? activeBeat?.dataPraman?.polarity
+      ? activeBeat.dataPraman.polarity === 'carbon'
+      : activePramanPlate === 'counter-flip' || activePramanPlate === 'redflag-strip'
+    : false;
+  const subtitleVariant = !activeIsPraman
+    ? 'classic'
+    : activePramanCarbon
+    ? 'praman-carbon'
+    : 'praman-daylight';
+  const channelBg = activeIsPraman
+    ? activePramanCarbon
+      ? PRAMAN_SURFACE.carbon
+      : getPramanNicheTokens(doc.channel).paperGround
+    : getChannelTheme(doc.channel).palette.bg;
 
   return (
     <ChannelContext.Provider value={doc.channel}>
@@ -294,8 +314,8 @@ export const Main: React.FC<{ doc: BeatsDocument }> = ({ doc }) => {
 
             <InfiniteWorldCanvas doc={doc} renderBeat={renderBeatScene} />
 
-            <GlobalAtmosphere />
-            {showSubtitlesNow && <SubtitleOverlay captions={captions} />}
+            <GlobalAtmosphere pramanLight={activeIsPraman && !activePramanCarbon} />
+            {showSubtitlesNow && <SubtitleOverlay captions={captions} variant={subtitleVariant} />}
           </AbsoluteFill>
         </SubtitleSafeContext.Provider>
       </BeatGridContext.Provider>

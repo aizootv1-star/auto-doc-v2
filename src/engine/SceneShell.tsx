@@ -320,7 +320,7 @@ export const SceneShell: React.FC<SceneShellProps> = ({
     extrapolateLeft: 'clamp',
     extrapolateRight: 'clamp',
   });
-  const bgScale = interpolate(frame, [0, Math.max(1, durationInFrames)], [1.0, 1.09], {
+  const bgScale = interpolate(frame, [0, Math.max(1, durationInFrames)], [1.0, 1.045], {
     extrapolateLeft: 'clamp',
     extrapolateRight: 'clamp',
   });
@@ -482,10 +482,10 @@ export const SceneShell: React.FC<SceneShellProps> = ({
                 style={{
                   fontFamily: EDITORIAL_FONTS.poster,
                   fontSize: isVertical ? 48 : 72,
-                  lineHeight: 0.98,
-                  fontWeight: 800,
-                  letterSpacing: '0.01em',
-                  textTransform: 'uppercase',
+                  lineHeight: /[\u0900-\u097F]/.test(heroTitle) ? 1.18 : 0.98,
+                  fontWeight: /[\u0900-\u097F]/.test(heroTitle) ? 700 : 800,
+                  letterSpacing: /[\u0900-\u097F]/.test(heroTitle) ? 0 : '0.01em',
+                  textTransform: /[\u0900-\u097F]/.test(heroTitle) ? 'none' : 'uppercase',
                   color: palette.ink,
                 }}
               >

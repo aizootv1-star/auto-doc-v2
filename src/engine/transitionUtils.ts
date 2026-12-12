@@ -8,6 +8,7 @@ const HARD_CUT_STYLES = new Set<string>([
   'quote',
   'text-flash-cuts',
   'news-package',
+  'praman-rekha',
 ]);
 
 const ZOOM_IN_STYLES = new Set<string>([

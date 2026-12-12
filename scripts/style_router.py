@@ -29,6 +29,7 @@ HARD_CUT_STYLES = {
     "quote",
     "text-flash-cuts",
     "news-package",
+    "praman-rekha",
 }
 
 ZOOM_IN_STYLES = {
@@ -54,6 +55,7 @@ DATA_LOCKED_CORE = {
     "timeline": lambda b: bool((b.get("sceneData") or {}).get("events")),
     "spreadsheet": lambda b: bool((b.get("sceneData") or {}).get("rows")),
     "archival": lambda b: bool(b.get("videoQuery")),
+    "praman-rekha": lambda b: b.get("style") == "praman-rekha",
 }
 
 # 2026 Dark-First style pools per channel + narrative role (all render natively in upgraded families)

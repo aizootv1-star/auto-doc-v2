@@ -18,11 +18,11 @@ except Exception:  # standalone fallback
     NUM_RE = re.compile(r"\d+"); contains_any = lambda h, n: [x for x in n if x.lower() in h.lower()]
 
 CORE_STYLES = {"2d", "2.5d", "dossier", "evidence", "newswall", "archival", "spreadsheet", "candlestick", "unitecon",
-               "rivalry", "timeline", "network", "geomap", "chapter", "quote"}
+               "rivalry", "timeline", "network", "geomap", "chapter", "quote", "praman-rekha"}
 ACCENT_OK = {"dark-documentary", "visual-investigation", "dataviz", "living-screencast", "map-explainer",
              "archive-lighttable", "briefing-board", "satellite-briefing", "text-flash-cuts", "news-package"}
 HOOK_STYLES = {"2.5d", "evidence", "candlestick", "archival", "newswall", "dossier", "text-flash-cuts",
-               "news-package", "quote", "geomap", "unitecon"}
+               "news-package", "quote", "geomap", "unitecon", "praman-rekha"}
 GENERIC_CITES = {"google", "internet", "web", "news", "wikipedia", "youtube", "various", "online", "reddit",
                  "twitter", "social media", "stock photo", "pixabay", "source", "sources", "report", "media"}
 SPECIFIC_RE = re.compile(r"(20\d\d|19\d\d|annual report|filing|drhp|prospectus|nclt|sebi|rbi|mca|bse|nse|ed |cbi|"

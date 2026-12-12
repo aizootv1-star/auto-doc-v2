@@ -128,6 +128,7 @@ STRICT RULES:
      * For "2.5d": include data25d (headline, highlightText, subtext, statTarget, statPrefix, statSuffix, statLabel)
      * For "geomap": include sceneData (origin, destinations[], metric)
      * For "candlestick": include sceneData (ticker, dropStat, unit, candles[])
+     * For "praman-rekha" (Custom Flagship Studio Style #119): include dataPraman (plate: "cover-monolith"|"one-number"|"exhibit-loupe"|"counter-flip"|"money-trail"|"redflag-strip"|"scorecard-dna"|"aapke-liye"|"geo-atlas"|"data-chart"|"mechanism-cad"|"timeline-ledger"|"dual-ledger"|"fullbleed-photo", kicker, highlightPhrase, statValue, stamp, claimText, counterLabel, counterBody, loupeExtract, rows[], scores[], actions[])
 7. Include top-level "claims" array: [{{"id":"C01","beat":"b00","text":"...","type":"number|date|event|allegation|quote|legal|other","value":"...","framing":"fact|reported|alleged|opinion","sensitive":false,"confidence":"high","sources":[{{"kind":"primary|court_order|regulator|data|news","title":"...","url":"...","locator":"..."}}]}}].
 8. Return ONLY valid JSON."""
 

@@ -112,12 +112,12 @@ export const InstrumentScan: React.FC<FamilyProps> = ({
                   transform={`scale(${1920 / MAP_WIDTH} ${1080 / MAP_HEIGHT})`}
                 />
               ))}
-            <circle cx={1420} cy={460} r={280} fill="none" stroke={accent} strokeWidth={2.5} strokeDasharray="8 8" />
-            <circle cx={1420} cy={460} r={170} fill="none" stroke={accent} strokeWidth={1.8} opacity={0.55} />
+            <circle cx={isVertical ? 960 : 1420} cy={460} r={280} fill="none" stroke={accent} strokeWidth={2.5} strokeDasharray="8 8" />
+            <circle cx={isVertical ? 960 : 1420} cy={460} r={170} fill="none" stroke={accent} strokeWidth={1.8} opacity={0.55} />
             <line
-              x1={1420}
+              x1={isVertical ? 960 : 1420}
               y1={460}
-              x2={1420 + Math.cos((sweepDeg * Math.PI) / 180) * 280}
+              x2={(isVertical ? 960 : 1420) + Math.cos((sweepDeg * Math.PI) / 180) * 280}
               y2={460 + Math.sin((sweepDeg * Math.PI) / 180) * 280}
               stroke={accent}
               strokeWidth={4}

@@ -17,7 +17,47 @@ export type LegacyBeatStyle =
   | 'chapter'
   | 'timeline'
   | 'unitecon'
-  | 'saas';
+  | 'saas'
+  | 'praman-rekha';
+
+export type PramanPlateKind =
+  | 'cover-monolith'
+  | 'one-number'
+  | 'exhibit-loupe'
+  | 'counter-flip'
+  | 'money-trail'
+  | 'redflag-strip'
+  | 'scorecard-dna'
+  | 'aapke-liye'
+  | 'geo-atlas'
+  | 'data-chart'
+  | 'mechanism-cad'
+  | 'timeline-ledger'
+  | 'dual-ledger'
+  | 'fullbleed-photo';
+
+export interface BeatPramanRekha {
+  plate?: PramanPlateKind;
+  polarity?: 'daylight' | 'carbon';
+  fileNumber?: string;
+  exhibitTag?: string;
+  kicker?: string;
+  highlightPhrase?: string;
+  statValue?: string;
+  statLabel?: string;
+  stamp?: string;
+  claimText?: string;
+  counterLabel?: string;
+  counterBody?: string;
+  verdictNote?: string;
+  loupeExtract?: string;
+  loupeDetail?: string;
+  rows?: Array<{ label: string; value: string; alert?: boolean }>;
+  scores?: Array<{ axis: string; score: number; max?: number }>;
+  actions?: Array<{ num?: string; text: string }>;
+  series?: Array<{ label: string; value: number; bandLabel?: string }>;
+  progressRatio?: number;
+}
 
 export type OpuscarStyle =
   // Edit & Documentary (8)
@@ -187,6 +227,7 @@ export interface Beat {
   data3d?: Beat3DScene;
   dataNetwork?: BeatNetworkData;
   dataQuote?: BeatQuote;
+  dataPraman?: BeatPramanRekha;
   sceneData?: Record<string, any>;
   familyData?: Record<string, any>;
 }

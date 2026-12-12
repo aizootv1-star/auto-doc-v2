@@ -10,12 +10,14 @@ import {
 import type { Beat, BeatsDocument, WorldPos } from '../types';
 import { getChannelTheme } from '../theme/channelThemes';
 import { resolveChannelAwarePalette } from '../theme/editorialTheme';
+import { PRAMAN_SURFACE, getPramanNicheTokens } from '../theme/pramanTokens';
+import { resolvePramanPlate } from './HeroPramanRekha';
 import { resolveShellMode, WordSyncContext } from './SceneShell';
 import { buildDeterministicTimeline } from './transitionUtils';
 
 interface InfiniteWorldCanvasProps {
   doc: BeatsDocument;
-  renderBeat: (beat: Beat) => React.ReactNode;
+  renderBeat: (beat: Beat, idx: number, total: number) => React.ReactNode;
 }
 
 export const InfiniteWorldCanvas: React.FC<InfiniteWorldCanvasProps> = ({
@@ -72,12 +74,21 @@ export const InfiniteWorldCanvas: React.FC<InfiniteWorldCanvasProps> = ({
       return {
         ...seg,
         pos,
-        bgColor: resolveChannelAwarePalette(
-          doc.channel,
-          seg.beat.zone,
-          seg.beat.style,
-          resolveShellMode(seg.beat.shellMode, seg.beat.style)
-        ).bg,
+        bgColor:
+          seg.beat.style === 'praman-rekha'
+            ? (() => {
+                const p = resolvePramanPlate(seg.beat);
+                const isCarb = seg.beat.dataPraman?.polarity
+                  ? seg.beat.dataPraman.polarity === 'carbon'
+                  : p === 'counter-flip' || p === 'redflag-strip';
+                return isCarb ? PRAMAN_SURFACE.carbon : getPramanNicheTokens(doc.channel).paperGround;
+              })()
+            : resolveChannelAwarePalette(
+                doc.channel,
+                seg.beat.zone,
+                seg.beat.style,
+                resolveShellMode(seg.beat.shellMode, seg.beat.style)
+              ).bg,
       };
     });
   }, [doc.beats, doc.channel, overlapFrames, panOffsets]);
@@ -247,7 +258,7 @@ export const InfiniteWorldCanvas: React.FC<InfiniteWorldCanvasProps> = ({
             >
               <Sequence from={start} durationInFrames={dur} layout="none">
                 <WordSyncContext.Provider value={{ words, beatStartSec: start / fps }}>
-                  {renderBeat(beat)}
+                  {renderBeat(beat, idx, timeline.length)}
                 </WordSyncContext.Provider>
               </Sequence>
             </div>

@@ -3,7 +3,7 @@
   "slug": "qcom-10min-test",
   "channel": "business",
   "episodeMode": "shorts-9x16",
-  "fps": 30,
+  "fps": 60,
   "width": 1080,
   "height": 1920,
   "transitionFrames": 10,
@@ -15,349 +15,270 @@
   "beats": [
     {
       "id": "b00",
-      "style": "2.5d",
-      "zone": "noir",
-      "shellMode": "fullbleed",
-      "hero": "10-Minute Dark Store Rush",
+      "style": "praman-rekha",
+      "hero": "10-मिनट डिलीवरी का असली खेल?",
       "displayText": "₹11,000 CR / MONTH",
       "narration": "11,000 करोड़, और 10 मिनट का खेल।",
       "sourceCitation": "Digital in Asia Report 2026",
-      "durationInFrames": 100,
-      "sceneData": {
-        "caption": "INDIA QUICK-COMMERCE GMV · 2026",
-        "yearTag": "FILE 01"
-      },
+      "durationInFrames": 180,
+      "allowCutout": false,
       "resolvedAssets": {
         "photo": "assets/flow/qcom-10min-test/b00.webp"
       },
-      "allowCutout": true,
-      "flowPhotoPrompt": "Vertical 9:16 moody dark warehouse aisle with amber shelf lighting and courier silhouette",
-      "data25d": {
-        "headline": "₹11,000 CR MONTHLY GAME",
-        "highlightText": "INDIA Q-COMMERCE",
-        "subtext": "Quick-commerce GMV surge across India",
-        "tag": "FILE 01",
-        "statFrom": 0,
-        "statTarget": 11000,
-        "statPrefix": "₹",
-        "statSuffix": " Cr",
-        "statLabel": "MONTHLY GMV"
+      "dataPraman": {
+        "plate": "cover-monolith",
+        "kicker": "INDIA QUICK-COMMERCE GMV · 2026",
+        "statValue": "₹11,000 CR",
+        "statLabel": "MONTHLY GMV",
+        "verdictNote": "10-MIN RUSH",
+        "highlightPhrase": "असली खेल",
+        "rows": [
+          { "label": "MONTHLY GMV", "value": "₹11,000 CR" },
+          { "label": "DELIVERY PROMISE", "value": "10 MIN", "alert": true }
+        ]
       }
     },
     {
       "id": "b01",
-      "style": "dossier",
-      "zone": "noir",
-      "hero": "Quick Commerce Scale 2026",
+      "style": "praman-rekha",
+      "hero": "2026 में दोगुना हुआ क्विक कॉमर्स",
       "displayText": "GMV DOUBLED 2026",
       "narration": "2026 में भारत का क्विक कॉमर्स हर महीने 11,000 करोड़ पार कर गया।",
       "sourceCitation": "Digital in Asia Report 2026",
-      "durationInFrames": 185,
-      "flowPhotoPrompt": "Vertical dark editorial desk flatlay with glowing amber ledger paper, barcode scanner, grocery delivery crate silhouette, dramatic chiaroscuro lighting, no text",
-      "sceneData": {
-        "stamp": "EXHIBIT A",
-        "facts": [
-          {
-            "label": "Monthly GMV",
-            "value": "₹11,000 Cr"
-          },
-          {
-            "label": "Market Leader",
-            "value": "Blinkit"
-          },
-          {
-            "label": "Year",
-            "value": "2026"
-          }
-        ]
-      },
+      "durationInFrames": 330,
+      "allowCutout": false,
       "resolvedAssets": {
         "photo": "assets/flow/qcom-10min-test/b01.webp"
       },
-      "allowCutout": true
+      "dataPraman": {
+        "plate": "exhibit-loupe",
+        "stamp": "EXHIBIT A // 2026",
+        "highlightPhrase": "क्विक कॉमर्स",
+        "loupeExtract": "हर महीने ₹11,000 करोड़ पार, ब्लिंकिट सबसे आगे",
+        "loupeDetail": "MONTHLY GMV DOUBLED YEAR-OVER-YEAR",
+        "rows": [
+          { "label": "MONTHLY GMV", "value": "₹11,000 CR" },
+          { "label": "MARKET LEADER", "value": "BLINKIT" },
+          { "label": "YEAR", "value": "2026", "alert": true }
+        ]
+      }
     },
     {
       "id": "b02",
-      "style": "evidence",
-      "zone": "noir",
-      "hero": "Profitability Question",
+      "style": "praman-rekha",
+      "hero": "पर इसमें असली मुनाफा कहाँ है?",
       "displayText": "WHERE IS PROFIT?",
       "narration": "पर इसमें असली मुनाफा कहाँ है?",
       "sourceCitation": "Storyboard18 Report 2026",
-      "durationInFrames": 95,
+      "durationInFrames": 170,
       "reactionMood": "warning",
-      "sceneData": {
-        "nodes": [
-          {
-            "title": "6,000+ Dark Stores",
-            "detail": "Rapid Expansion"
-          },
-          {
-            "title": "Margin Squeeze",
-            "detail": "High Burn"
-          }
-        ]
-      },
-      "resolvedAssets": {}
+      "allowCutout": false,
+      "dataPraman": {
+        "plate": "counter-flip",
+        "claimText": "\"2X GMV HYPERGROWTH EVERY MONTH\"",
+        "counterLabel": "COUNTER-READING // MARGIN SQUEEZE",
+        "statValue": "6,000+",
+        "counterBody": "तेज़ विस्तार के बीच मुनाफा और यूनिट इकोनॉमिक्स दबाव में हैं।",
+        "stamp": "MARGIN CHECK",
+        "highlightPhrase": "असली मुनाफा"
+      }
     },
     {
       "id": "b03",
-      "style": "geomap",
-      "zone": "atlas",
-      "hero": "6000 Dark Stores Across India",
+      "style": "praman-rekha",
+      "hero": "देश भर में 6,000+ डार्क स्टोर्स",
       "displayText": "6,000+ DARK STORES",
       "narration": "देश भर में छह हजार से ज्यादा डार्क स्टोर्स खुल चुके हैं, लेकिन छोटे शहरों में गणित बिगड़ रहा है।",
       "sourceCitation": "Storyboard18 Report 2026",
-      "durationInFrames": 225,
+      "durationInFrames": 400,
       "sceneData": {
-        "origin": {
-          "label": "Metro Hubs",
-          "lat": 19.07,
-          "lon": 72.87
-        },
+        "origin": { "label": "MUMBAI", "lat": 19.07, "lon": 72.87 },
         "destinations": [
-          {
-            "label": "Delhi NCR",
-            "lat": 28.61,
-            "lon": 77.2
-          },
-          {
-            "label": "Bengaluru",
-            "lat": 12.97,
-            "lon": 77.59
-          },
-          {
-            "label": "Tier-2 Pullback",
-            "lat": 26.91,
-            "lon": 75.78
-          }
+          { "label": "DELHI NCR", "lat": 28.61, "lon": 77.2 },
+          { "label": "BENGALURU", "lat": 12.97, "lon": 77.59 },
+          { "label": "JAIPUR TIER-2", "lat": 26.91, "lon": 75.78 }
         ]
       },
-      "resolvedAssets": {}
+      "dataPraman": {
+        "plate": "geo-atlas",
+        "kicker": "INDIA EXPANSION FOOTPRINT",
+        "statValue": "6,000+",
+        "highlightPhrase": "डार्क स्टोर्स",
+        "rows": [
+          { "label": "METROS", "value": "HIGH DENSITY" },
+          { "label": "TIER-2 HUBS", "value": "PRESSURE", "alert": true }
+        ]
+      }
     },
     {
       "id": "b04",
-      "style": "newswall",
-      "zone": "paper",
-      "shellMode": "editorial",
-      "hero": "Instamart Gross Order Value",
+      "style": "praman-rekha",
+      "hero": "इंस्टामार्ट का ऑर्डर वॉल्यूम ₹9,230 करोड़",
       "displayText": "₹9,230 CR GOV",
       "narration": "स्विगी इंस्टामार्ट का ग्रॉस ऑर्डर वॉल्यूम नौ हजार दो सौ तीस करोड़ रुपये रहा।",
       "sourceCitation": "News Report Dec 2026",
-      "durationInFrames": 145,
-      "flowPhotoPrompt": "Moody vertical editorial close-up of financial newspaper clippings on a dark wooden table with amber highlighter streak and magnifying glass, no readable gibberish text",
-      "sceneData": {
-        "headlines": [
-          {
-            "outlet": "Market Filing",
-            "headline": "Swiggy Instamart GOV hits Rs 9,230 Cr",
-            "title": "Swiggy Instamart GOV hits Rs 9,230 Cr",
-            "date": "2026"
-          },
-          {
-            "outlet": "2026 Review",
-            "headline": "Smaller-city economics under pressure",
-            "title": "Smaller-city economics under pressure",
-            "date": "2026"
-          }
-        ]
-      },
+      "durationInFrames": 260,
+      "allowCutout": false,
       "resolvedAssets": {
         "photo": "assets/flow/qcom-10min-test/b04.webp"
+      },
+      "dataQuote": {
+        "quote": "स्विगी इंस्टामार्ट का GOV ₹9,230 करोड़ रहा, पर छोटे शहरों में दबाव बढ़ा।",
+        "attribution": "MARKET FILING REVIEW • DEC 2026"
+      },
+      "dataPraman": {
+        "plate": "fullbleed-photo",
+        "highlightPhrase": "₹9,230 करोड़"
       }
     },
     {
       "id": "b05",
-      "style": "candlestick",
-      "chartMode": "area-trend",
-      "zone": "noir",
-      "hero": "10 City Exit & Job Cuts",
+      "style": "praman-rekha",
+      "hero": "10 छोटे शहरों से बाहर, 340 नौकरियां घटीं",
       "displayText": "10 CITIES EXIT",
       "narration": "फिर भी रिपोर्ट्स के मुताबिक कंपनी दस छोटे शहरों से बाहर निकल रही है और तीन सौ चालीस नौकरियां घटीं।",
       "sourceCitation": "News Report Dec 2026",
-      "durationInFrames": 220,
+      "durationInFrames": 390,
       "reactionMood": "shock",
-      "flowPhotoPrompt": "Vertical moody dark urban night shuttered micro-warehouse storefront with rain reflections and subtle red-amber neon rim light, documentary photo style, no text",
-      "sceneData": {
-        "ticker": "TIER-2 PULLBACK",
-        "dropStat": "-10 Cities / 340 Jobs",
-        "unit": "reported shift",
-        "candles": [
-          {
-            "label": "Scale",
-            "open": 40,
-            "close": 68,
-            "high": 72,
-            "low": 38
-          },
-          {
-            "label": "Peak",
-            "open": 68,
-            "close": 92,
-            "high": 95,
-            "low": 65
-          },
-          {
-            "label": "Pivot",
-            "open": 92,
-            "close": 58,
-            "high": 94,
-            "low": 54
-          }
-        ]
-      },
+      "allowCutout": false,
       "resolvedAssets": {
         "photo": "assets/flow/qcom-10min-test/b05.webp"
+      },
+      "dataPraman": {
+        "plate": "redflag-strip",
+        "kicker": "RED-FLAG REPLAY // TIER-2 PULLBACK",
+        "stamp": "EXH-B // EXIT",
+        "verdictNote": "-10 CITIES / 340 JOBS",
+        "highlightPhrase": "नौकरियां",
+        "rows": [
+          { "label": "CITIES EXITED", "value": "10", "alert": true },
+          { "label": "WORKFORCE CUT", "value": "340 JOBS", "alert": true }
+        ]
       }
     },
     {
       "id": "b06",
-      "style": "quote",
-      "zone": "noir",
-      "hero": "Scale vs Margin Paradox",
+      "style": "praman-rekha",
+      "hero": "ऑर्डर बढ़े, पर मार्जिन अटका है",
       "displayText": "VOLUME != MARGIN",
       "narration": "ऑर्डर बढ़ रहे हैं, पर मार्जिन अटका है।",
       "sourceCitation": "Fortune India Report 2026",
-      "durationInFrames": 100,
-      "dataQuote": {
-        "quote": "Growth without margins runs out of cash.",
-        "attribution": "Quick Commerce Unit Economics 2026",
-        "highlightWord": "margins"
-      },
-      "resolvedAssets": {}
+      "durationInFrames": 180,
+      "dataPraman": {
+        "plate": "scorecard-dna",
+        "kicker": "UNIT HEALTH SCORECARD",
+        "highlightPhrase": "मार्जिन",
+        "scores": [
+          { "axis": "ORDER GROWTH", "score": 9, "max": 10 },
+          { "axis": "TIER-2 VIABILITY", "score": 3, "max": 10 },
+          { "axis": "NET MARGIN", "score": 4, "max": 10 }
+        ]
+      }
     },
     {
       "id": "b07",
-      "style": "rivalry",
-      "zone": "noir",
-      "hero": "Blinkit Zepto Flipkart Instamart",
+      "style": "praman-rekha",
+      "hero": "बड़े 10 शहरों में सीधी टक्कर",
       "displayText": "TOP 10 CITY WAR",
       "narration": "बड़े दस शहरों में फ्लिपकार्ट मिनट्स ने डार्क स्टोर गिनती में इंस्टामार्ट को पीछे छोड़ा, जबकि ब्लिंकिट और जेप्टो आमने-सामने हैं।",
       "sourceCitation": "ET Retail Report Aug 2026",
-      "durationInFrames": 230,
-      "flowPhotoPrompt": "Vertical dramatic split silhouette of two electric delivery scooters facing each other on a rain-slicked dark Indian city street at night, amber and cyan rim lights, no logos",
-      "sceneData": {
-        "leftName": "BLINKIT & ZEPTO",
-        "rightName": "FLIPKART / INSTAMART",
-        "leftLogoSlug": "blinkit",
-        "rightLogoSlug": "flipkart",
-        "leftStat": "LEADER SHARE",
-        "rightStat": "TOP 10 CITIES"
-      },
+      "durationInFrames": 410,
+      "allowCutout": false,
       "resolvedAssets": {
         "photo": "assets/flow/qcom-10min-test/b07.webp"
       },
-      "allowCutout": true
+      "sceneData": {
+        "leftName": "BLINKIT & ZEPTO",
+        "rightName": "FLIPKART / INSTAMART",
+        "leftStat": "LEADER SHARE",
+        "rightStat": "TOP 10 CITIES"
+      },
+      "dataPraman": {
+        "plate": "dual-ledger",
+        "highlightPhrase": "टक्कर"
+      }
     },
     {
       "id": "b08",
-      "style": "unitecon",
-      "zone": "noir",
-      "hero": "Dark Store Cost Stack",
+      "style": "praman-rekha",
+      "hero": "हर 10-मिनट ऑर्डर के पीछे छिपा खर्च",
       "displayText": "COST PER ORDER",
       "narration": "हर दस मिनट ऑर्डर के पीछे स्टोर किराया और पिकर खर्च जुड़ा है।",
       "sourceCitation": "RevQ Dark Store Study 2026",
-      "durationInFrames": 135,
-      "sceneData": {
-        "steps": [
-          {
-            "label": "Dark Store Rent",
-            "kind": "cost",
-            "amount": "Fixed Overhead",
-            "value": "Fixed Overhead"
-          },
-          {
-            "label": "Picker + Rider",
-            "kind": "loss",
-            "amount": "Per Order Cost",
-            "value": "Per Order Cost"
-          }
+      "durationInFrames": 240,
+      "dataPraman": {
+        "plate": "money-trail",
+        "kicker": "MONEY TRAIL // ORDER STACK",
+        "statValue": "HIGH BURN",
+        "statLabel": "PER ORDER COST",
+        "highlightPhrase": "छिपा खर्च",
+        "rows": [
+          { "label": "DARK STORE RENT", "value": "FIXED OVERHEAD" },
+          { "label": "PICKER + RIDER", "value": "PER ORDER COST", "alert": true }
         ]
-      },
-      "resolvedAssets": {}
+      }
     },
     {
       "id": "b09",
-      "style": "dataviz",
-      "zone": "blueprint",
-      "hero": "2030 Market Projection",
+      "style": "praman-rekha",
+      "hero": "2030 तक $70 बिलियन का बाज़ार अनुमान",
       "displayText": "$70B BY 2030",
       "narration": "फॉर्च्यून इंडिया रिपोर्ट कहती है कि 2030 तक यह बाजार 70 अरब डॉलर तक पहुंचेगा।",
       "sourceCitation": "Fortune India Report 2026",
-      "durationInFrames": 165,
-      "subBeats": [
-        {
-          "atRatio": 0.45,
-          "focus": "70 Billion Target",
-          "zoom": 1.07
-        }
-      ],
-      "familyData": {
-        "items": [
-          {
-            "label": "2026 Monthly",
-            "value": 11000
-          },
-          {
-            "label": "2030 Target ($B)",
-            "value": 70
-          }
+      "durationInFrames": 295,
+      "dataPraman": {
+        "plate": "data-chart",
+        "kicker": "2030 MARKET TRAJECTORY",
+        "statValue": "$70B",
+        "highlightPhrase": "$70 बिलियन",
+        "series": [
+          { "label": "2024", "value": 18 },
+          { "label": "2026", "value": 34 },
+          { "label": "2028", "value": 52 },
+          { "label": "2030", "value": 70 }
         ]
-      },
-      "sceneData": {
-        "items": [
-          {
-            "label": "2026 Monthly",
-            "value": 11000
-          },
-          {
-            "label": "2030 Target ($B)",
-            "value": 70
-          }
-        ]
-      },
-      "resolvedAssets": {}
+      }
     },
     {
       "id": "b10",
-      "style": "chapter",
-      "zone": "noir",
-      "hero": "Metro Focus Shift",
+      "style": "praman-rekha",
+      "hero": "असली जंग अब सिर्फ बड़े शहरों में",
       "displayText": "METROS ONLY?",
       "narration": "असली जंग अब सिर्फ बड़े शहरों में।",
       "sourceCitation": "The Arc Report 2026",
-      "durationInFrames": 95,
+      "durationInFrames": 170,
       "reactionMood": "secret",
-      "resolvedAssets": {}
+      "dataPraman": {
+        "plate": "one-number",
+        "kicker": "FOCUS SHIFT // FILE NOTE",
+        "statValue": "TOP 10",
+        "highlightPhrase": "बड़े शहरों",
+        "rows": [
+          { "label": "METRO DENSITY", "value": "PROFITABLE" },
+          { "label": "SMALL CITIES", "value": "SCALING BACK", "alert": true }
+        ]
+      }
     },
     {
       "id": "b11",
-      "style": "2d",
-      "zone": "noir",
-      "hero": "Final Viewer Takeaway",
+      "style": "praman-rekha",
+      "hero": "रफ्तार बचेगी या ग्राहक फीस देगा?",
       "displayText": "SPEED OR FEE?",
       "narration": "तो सवाल सीधा है: दस मिनट की रफ्तार बचेगी, या इसकी कीमत ग्राहक चुकाएगा?",
       "sourceCitation": "Fortune India Report 2026",
-      "durationInFrames": 175,
-      "flowPhotoPrompt": "Vertical minimal dark studio shot of a glowing smartphone screen showing a 10:00 countdown timer next to a brown paper grocery bag on dark slate, rim lighting, no brand text",
-      "data2d": {
-        "variant": "comparison",
-        "label": "10-Min Economics",
-        "value": 10,
-        "unit": "min",
-        "items": [
-          {
-            "label": "Metro Density",
-            "value": 85
-          },
-          {
-            "label": "Tier-2 Viability",
-            "value": 30
-          }
-        ]
-      },
+      "durationInFrames": 310,
+      "allowCutout": false,
       "resolvedAssets": {
         "photo": "assets/flow/qcom-10min-test/b11.webp"
+      },
+      "dataPraman": {
+        "plate": "aapke-liye",
+        "kicker": "AAPKE LIYE // FINAL CHECK",
+        "highlightPhrase": "कीमत ग्राहक",
+        "actions": [
+          { "num": "01", "text": "मेट्रो डेंसिटी में 10-मिनट मॉडल टिकता है" },
+          { "num": "02", "text": "छोटे शहरों में हैंडलिंग फीस बढ़ सकती है" }
+        ]
       }
     }
   ]

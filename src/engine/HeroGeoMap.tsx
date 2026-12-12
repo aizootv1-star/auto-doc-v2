@@ -6,9 +6,24 @@ import { EDITORIAL_FONTS, resolveChannelAwarePalette } from '../theme/editorialT
 import type { ResolvedAssets, ShellMode, ZoneMode } from '../types';
 import { resolveShellMode, SceneShell, useCaptionsVisible, useWordReveal } from './SceneShell';
 
-function resolveCity(name: string | undefined, fallback: [number, number]): [number, number] {
-  if (!name) return projectLonLat(fallback[0], fallback[1]);
-  const key = name.trim().toUpperCase();
+type GeoCityInput = string | { label?: string; name?: string; lat?: number; lon?: number };
+
+function cityLabel(val: GeoCityInput | undefined, def: string): string {
+  if (!val) return def;
+  if (typeof val === 'string') return val.trim() || def;
+  return String(val.label || val.name || def).trim() || def;
+}
+
+function resolveCity(val: GeoCityInput | undefined, fallback: [number, number]): [number, number] {
+  if (!val) return projectLonLat(fallback[0], fallback[1]);
+  if (typeof val === 'object') {
+    if (typeof val.lon === 'number' && typeof val.lat === 'number') {
+      return projectLonLat(val.lon, val.lat);
+    }
+    const label = cityLabel(val, '');
+    return resolveCity(label, fallback);
+  }
+  const key = val.trim().toUpperCase();
   const ll =
     CITY_COORDS[key] ??
     CITY_COORDS[key.replace(/\s+/g, '_')] ??
@@ -56,9 +71,9 @@ export const HeroGeoMap: React.FC<{
   assets?: ResolvedAssets;
   sourceCitation?: string;
   data?: {
-    origin?: string;
-    destination?: string;
-    destinations?: string[];
+    origin?: GeoCityInput;
+    destination?: GeoCityInput;
+    destinations?: GeoCityInput[];
     metric?: string;
   };
 }> = ({ heroTitle, zone, shellMode, assets, sourceCitation, data }) => {
@@ -72,17 +87,18 @@ export const HeroGeoMap: React.FC<{
   const pulseCycle = (frame % 45) / 45;
   const metricRev = useWordReveal(data?.metric ?? 'CORRIDOR', 0.45);
 
-  const originName = data?.origin ?? 'MUMBAI';
-  const originPt = resolveCity(originName, [72.88, 19.08]);
+  const originName = cityLabel(data?.origin, 'MUMBAI');
+  const originPt = resolveCity(data?.origin ?? 'MUMBAI', [72.88, 19.08]);
 
-  const destNames: string[] =
+  const rawDests: GeoCityInput[] =
     Array.isArray(data?.destinations) && data.destinations.length > 0
       ? data.destinations
       : [data?.destination ?? 'SINGAPORE'];
 
-  const destItems = destNames.map((name, idx) => ({
-    name,
-    pt: resolveCity(name, idx === 0 ? [103.82, 1.35] : [55.27, 25.2]),
+  const destNames: string[] = rawDests.map((d) => cityLabel(d, 'DESTINATION'));
+  const destItems = rawDests.map((d, idx) => ({
+    name: cityLabel(d, 'DESTINATION'),
+    pt: resolveCity(d, idx === 0 ? [103.82, 1.35] : [55.27, 25.2]),
   }));
 
   const { vbX, vbY, vbW, vbH } = computeRegionalViewBox([originPt, ...destItems.map((d) => d.pt)]);

@@ -8,8 +8,9 @@ import {
   useVideoConfig,
 } from 'remotion';
 import type { Beat, BeatsDocument, WorldPos } from '../types';
-import { EDITORIAL_ZONES, resolveBeatZone } from '../theme/editorialTheme';
-import { WordSyncContext } from './SceneShell';
+import { getChannelTheme } from '../theme/channelThemes';
+import { resolveChannelAwarePalette } from '../theme/editorialTheme';
+import { resolveShellMode, WordSyncContext } from './SceneShell';
 import { buildDeterministicTimeline } from './transitionUtils';
 
 interface InfiniteWorldCanvasProps {
@@ -72,14 +73,21 @@ export const InfiniteWorldCanvas: React.FC<InfiniteWorldCanvasProps> = ({
       return {
         ...seg,
         pos,
-        zoneMode: resolveBeatZone(seg.beat.zone, seg.beat.style),
+        bgColor: resolveChannelAwarePalette(
+          doc.channel,
+          seg.beat.zone,
+          seg.beat.style,
+          resolveShellMode(seg.beat.shellMode, seg.beat.style)
+        ).bg,
       };
     });
-  }, [doc.beats, overlapFrames]);
+  }, [doc.beats, doc.channel, overlapFrames]);
+
+  const fallbackBg = getChannelTheme(doc.channel).palette.bg;
 
   const camera = useMemo(() => {
     if (timeline.length === 0) {
-      return { x: 0, y: 0, zoom: 1, tiltX: 0, tiltY: 0, bg: '#F6F4EE' };
+      return { x: 0, y: 0, zoom: 1, tiltX: 0, tiltY: 0, bg: fallbackBg };
     }
     if (timeline.length === 1) {
       const only = timeline[0];
@@ -93,7 +101,7 @@ export const InfiniteWorldCanvas: React.FC<InfiniteWorldCanvasProps> = ({
         zoom: only.pos.zoom * push,
         tiltX: 0,
         tiltY: 0,
-        bg: EDITORIAL_ZONES[only.zoneMode].bg,
+        bg: only.bgColor,
       };
     }
 
@@ -155,9 +163,9 @@ export const InfiniteWorldCanvas: React.FC<InfiniteWorldCanvasProps> = ({
       zoom,
       tiltX,
       tiltY,
-      bg: EDITORIAL_ZONES[curr.zoneMode].bg,
+      bg: curr.bgColor,
     };
-  }, [frame, timeline]);
+  }, [fallbackBg, frame, timeline]);
 
   const activeIndex = useMemo(() => {
     const idx = timeline.findIndex((item) => frame >= item.start && frame < item.end);

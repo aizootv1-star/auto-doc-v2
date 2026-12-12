@@ -35,12 +35,24 @@ jobs:
 
       - name: Install System & AI Pre-Processor Dependencies
         run: |
-          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-noto-core fontconfig
+          if ! command -v ffmpeg >/dev/null 2>&1 || ! command -v fc-list >/dev/null 2>&1; then
+            sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-noto-core fontconfig
+          fi
           if ! .venv/bin/python -c "import faster_whisper, edge_tts, rembg, librosa, PIL" 2>/dev/null; then
             rm -rf .venv
             python3 -m venv .venv
             .venv/bin/python -m pip install --quiet --upgrade pip
             .venv/bin/python -m pip install --quiet faster-whisper edge-tts rembg onnxruntime librosa soundfile scipy numpy pillow
+          fi
+
+      - name: Unpack Staged Flow / Colab Media (If Present)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view media-stage --repo "${{ github.repository }}" >/dev/null 2>&1; then
+            gh release download media-stage --repo "${{ github.repository }}" --pattern "media_stage.tar.gz" --dir "$RUNNER_TEMP"
+            tar -xzf "$RUNNER_TEMP/media_stage.tar.gz" -C "${{ github.workspace }}"
+            echo "[media-stage] Unpacked local Flow/Colab assets into public/"
           fi
 
       - name: Checkout Private Cloud Vault (Read-Only Deploy Key)
@@ -64,7 +76,7 @@ jobs:
 
       - uses: pnpm/action-setup@v4
 
-      - name: Setup Node & Run Full 8-Gate Watchdog
+      - name: Setup Node & Run Full 9-Gate Watchdog
         uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -155,7 +167,9 @@ jobs:
 
       - name: Install FFmpeg & Register Studio Fonts
         run: |
-          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-noto-core fontconfig
+          if ! command -v ffmpeg >/dev/null 2>&1 || ! command -v fc-cache >/dev/null 2>&1; then
+            sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-noto-core fontconfig
+          fi
           mkdir -p ~/.local/share/fonts
           cp -f public/vault_fonts/*.ttf ~/.local/share/fonts/ 2>/dev/null || true
           fc-cache -f
@@ -169,13 +183,15 @@ jobs:
             --muted \
             --concurrency=3 \
             --offthreadvideo-cache-size-in-bytes=2147483648 \
+            --x264-preset=ultrafast \
             --crf=14 \
             --pixel-format=yuv420p
 
+          FPS=$(node -e 'console.log(JSON.parse(require("fs").readFileSync("beats.json","utf8")).fps || 60)')
           ffmpeg -y -i "out/raw_${{ matrix.shard.index }}.mp4" \
-            -r 60 -fps_mode cfr \
-            -c:v libx264 -preset veryfast -crf 14 \
-            -g 60 -keyint_min 60 -sc_threshold 0 \
+            -r "$FPS" -fps_mode cfr \
+            -c:v libx264 -preset ultrafast -crf 14 \
+            -g "$FPS" -keyint_min "$FPS" -sc_threshold 0 \
             -video_track_timescale 90000 -pix_fmt yuv420p -an \
             "out/chunk_${{ matrix.shard.index }}.mp4"
           rm -f "out/raw_${{ matrix.shard.index }}.mp4"
@@ -221,7 +237,9 @@ jobs:
 
       - name: Install FFmpeg & Python Pillow
         run: |
-          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          if ! command -v ffmpeg >/dev/null 2>&1; then
+            sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          fi
           python3 -m pip install --quiet pillow
 
       - name: Unbroken Zero-Freeze 4K60 Master Stitch + Preview + QA Grid + Upload Kit
@@ -229,12 +247,24 @@ jobs:
           mkdir -p out output
           ls -1 chunks/chunk_*.mp4 | sort | awk '{print "file \x27" $0 "\x27"}' > concat.txt
 
-          # Single unbroken 4K60 Lanczos re-encode eliminates shard-boundary PTS/DTS freezes
+          # Detect orientation + fps from beats.json (16:9 -> 4K60 upscale; 9:16 Shorts -> crisp 1080x1920)
+          read -r BW BH BFPS < <(node -e 'const d=JSON.parse(require("fs").readFileSync("beats.json","utf8")); console.log((d.width||1920), (d.height||1080), (d.fps||60));')
+          if [ "$BH" -gt "$BW" ]; then
+            MASTER_SCALE="1080:1920"
+            PREV_SCALE="720:1280"
+            TILE_SCALE="360:640"
+          else
+            MASTER_SCALE="3840:2160"
+            PREV_SCALE="1280:720"
+            TILE_SCALE="640:360"
+          fi
+
+          # Single unbroken master stitch (bicubic + superfast preserves fps & aspect ratio)
           ffmpeg -y -f concat -safe 0 -i concat.txt -i public/master_audio.mp3 \
-            -vf "scale=3840:2160:flags=lanczos,unsharp=5:5:0.35" \
-            -r 60 -fps_mode cfr \
-            -c:v libx264 -preset veryfast -profile:v high -level:v 5.2 \
-            -crf 18 -maxrate 16M -bufsize 32M -threads 0 -pix_fmt yuv420p \
+            -vf "scale=${MASTER_SCALE}:flags=bicubic" \
+            -r "$BFPS" -fps_mode cfr \
+            -c:v libx264 -preset superfast -profile:v high -level:v 5.2 \
+            -crf 18 -maxrate 35M -bufsize 70M -threads 0 -pix_fmt yuv420p \
             -c:a aac -b:a 192k -movflags +faststart -shortest \
             out/final_video.mp4
 
@@ -252,7 +282,7 @@ jobs:
           IS_LONG=$(awk "BEGIN { print ($DUR > 120.0 ? 1 : 0) }")
           if [ "$IS_LONG" = "0" ]; then
             ffmpeg -y -i out/final_video.mp4 \
-              -vf "scale=1280:720:flags=lanczos" -r 30 \
+              -vf "scale=${PREV_SCALE}:flags=lanczos" -r 30 \
               -c:v libx264 -preset veryfast -crf 26 -maxrate 1500k -bufsize 3000k -threads 0 \
               -c:a aac -b:a 128k -movflags +faststart out/preview_720p.mp4
           else
@@ -262,7 +292,7 @@ jobs:
               -ss 0 -t 15 -i out/final_video.mp4 \
               -ss "$MID" -t 15 -i out/final_video.mp4 \
               -ss "$TAIL" -t 15 -i out/final_video.mp4 \
-              -filter_complex "[0:v]scale=1280:720,fps=30[v0];[1:v]scale=1280:720,fps=30[v1];[2:v]scale=1280:720,fps=30[v2];[v0][0:a][v1][1:a][v2][2:a]concat=n=3:v=1:a=1[v][a]" \
+              -filter_complex "[0:v]scale=${PREV_SCALE},fps=30[v0];[1:v]scale=${PREV_SCALE},fps=30[v1];[2:v]scale=${PREV_SCALE},fps=30[v2];[v0][0:a][v1][1:a][v2][2:a]concat=n=3:v=1:a=1[v][a]" \
               -map "[v]" -map "[a]" \
               -c:v libx264 -preset veryfast -crf 26 -maxrate 1800k -bufsize 3600k -threads 0 \
               -c:a aac -b:a 128k -movflags +faststart out/preview_720p.mp4
@@ -270,7 +300,7 @@ jobs:
 
           # 12-frame QA grid + non-blocking PIL frozen/black tile check
           STEP=$(awk "BEGIN { printf \"%.3f\", ($DUR > 1 ? $DUR / 12 : 1) }")
-          ffmpeg -y -i out/final_video.mp4 -vf "fps=1/$STEP,scale=640:360,tile=4x3" -frames:v 1 out/qa_grid.png
+          ffmpeg -y -i out/final_video.mp4 -vf "fps=1/$STEP,scale=${TILE_SCALE},tile=4x3" -frames:v 1 out/qa_grid.png
           python3 - <<'PY' || true
           from PIL import Image, ImageChops, ImageStat
           try:
@@ -324,7 +354,7 @@ jobs:
             output/subtitles.srt \
             output/YOUTUBE_UPLOAD_KIT.md \
             --title "$TITLE ($TAG)" \
-            --notes "V6 Zero-Freeze 4K 60fps Cloud Render | Run #${{ github.run_number }}"
+            --notes "V7 1080p/4K-Upscaled Cloud Render | Run #${{ github.run_number }}"
 
   cleanup:
     needs: [ai-preprocess, master-4k-stitch]
@@ -332,6 +362,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Delete Temporary Artifacts (episode-bundle + chunk-*)
+        if: ${{ needs.master-4k-stitch.result == 'success' }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -340,11 +371,12 @@ jobs:
             gh api -X DELETE "repos/${{ github.repository }}/actions/artifacts/$id" || true
           done
 
-      - name: Prune Old Releases & Workflow Runs (Keep Latest 2)
+      - name: Prune Old Releases & Workflow Runs (Keep Latest 2 Renders)
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          OLD_TAGS=$(gh release list --repo "${{ github.repository }}" --limit 50 --json tagName --jq '.[2:] | .[].tagName')
+          gh release delete media-stage --repo "${{ github.repository }}" --yes --cleanup-tag || true
+          OLD_TAGS=$(gh release list --repo "${{ github.repository }}" --limit 50 --json tagName --jq '[.[] | select(.tagName | startswith("render-"))][2:] | .[].tagName')
           for tag in $OLD_TAGS; do
             gh release delete "$tag" --repo "${{ github.repository }}" --yes --cleanup-tag || true
           done

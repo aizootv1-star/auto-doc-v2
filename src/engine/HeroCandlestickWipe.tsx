@@ -1,9 +1,9 @@
 import React from 'react';
 import { interpolate, spring, useCurrentFrame, useVideoConfig } from 'remotion';
 import { CameraRig25D, useMicroBeat } from '../presets/MotionPrimitives';
-import { EDITORIAL_FONTS, EDITORIAL_ZONES, resolveBeatZone } from '../theme/editorialTheme';
+import { EDITORIAL_FONTS } from '../theme/editorialTheme';
 import type { ChartMode, ResolvedAssets, ShellMode, ZoneMode } from '../types';
-import { SceneShell, useCaptionsVisible, useWordReveal } from './SceneShell';
+import { SceneShell, useCaptionsVisible, useScenePalette, useWordReveal } from './SceneShell';
 
 interface Candle {
   label: string;
@@ -32,7 +32,7 @@ export const HeroCandlestickWipe: React.FC<{
   const { fps } = useVideoConfig();
   const captionsVisible = useCaptionsVisible();
   const { isCutoutPhase } = useMicroBeat(2.0);
-  const palette = EDITORIAL_ZONES[resolveBeatZone(zone, 'candlestick')];
+  const palette = useScenePalette(zone, 'candlestick', shellMode);
 
   const rawCandles: Candle[] = data?.candles?.length
     ? data.candles

@@ -1,8 +1,8 @@
 import React from 'react';
 import { interpolate, spring, useCurrentFrame, useVideoConfig } from 'remotion';
-import { EDITORIAL_FONTS, EDITORIAL_ZONES, resolveBeatZone } from '../theme/editorialTheme';
+import { EDITORIAL_FONTS } from '../theme/editorialTheme';
 import type { ResolvedAssets, ZoneMode } from '../types';
-import { SceneShell, useWordReveal } from './SceneShell';
+import { SceneShell, useScenePalette, useWordReveal } from './SceneShell';
 
 interface TimelineEvent {
   year: string;
@@ -86,7 +86,7 @@ export const HeroTimelineScroll: React.FC<{
 }> = ({ heroTitle, zone, assets, sourceCitation, data }) => {
   const frame = useCurrentFrame();
   const { durationInFrames } = useVideoConfig();
-  const palette = EDITORIAL_ZONES[resolveBeatZone(zone, 'timeline')];
+  const palette = useScenePalette(zone, 'timeline');
 
   const events = data?.events ?? [
     { year: '2015', label: 'APP LAUNCH' },

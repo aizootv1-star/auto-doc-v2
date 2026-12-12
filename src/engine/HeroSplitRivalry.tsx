@@ -1,9 +1,9 @@
 import React from 'react';
 import { Img, interpolate, spring, staticFile, useCurrentFrame, useVideoConfig } from 'remotion';
 import { CameraRig25D, useMicroBeat } from '../presets/MotionPrimitives';
-import { EDITORIAL_FONTS, EDITORIAL_ZONES, resolveBeatZone } from '../theme/editorialTheme';
+import { EDITORIAL_FONTS } from '../theme/editorialTheme';
 import type { ResolvedAssets, ResolvedLogo, ShellMode, ZoneMode } from '../types';
-import { SceneShell, useTactileFrame, useWordReveal } from './SceneShell';
+import { SceneShell, useScenePalette, useTactileFrame, useWordReveal } from './SceneShell';
 
 function resolveSideLogo(
   logos: ResolvedLogo[] | undefined,
@@ -42,7 +42,7 @@ export const HeroSplitRivalry: React.FC<{
   const tactile = useTactileFrame(12);
   const { fps } = useVideoConfig();
   const { isReactionPhase } = useMicroBeat(2.0);
-  const palette = EDITORIAL_ZONES[resolveBeatZone(zone, 'rivalry')];
+  const palette = useScenePalette(zone, 'rivalry', shellMode);
 
   const leftName = data?.leftName ?? 'INCUMBENT';
   const leftStat = data?.leftStat ?? '$22B PEAK';

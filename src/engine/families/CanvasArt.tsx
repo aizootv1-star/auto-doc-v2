@@ -1,15 +1,17 @@
 import React, { useMemo } from 'react';
 import { Img, interpolate, staticFile, useCurrentFrame, useVideoConfig } from 'remotion';
-import { EDITORIAL_FONTS, EDITORIAL_ZONES, resolveBeatZone } from '../../theme/editorialTheme';
-import { SceneShell, useTactileFrame, useWordReveal } from '../SceneShell';
+import { BrandLogoCard, CameraRig25D } from '../../presets/MotionPrimitives';
+import { getDarkBentoCardStyle } from '../../theme/channelThemes';
+import { EDITORIAL_FONTS } from '../../theme/editorialTheme';
+import { SceneShell, useCaptionsVisible, useScenePalette, useTactileFrame, useWordReveal } from '../SceneShell';
 import { hashStr, mulberry32, type FamilyProps } from './familyUtils';
 
-const VARIANT_PALETTES: Record<string, { bg: string; strokes: string[]; ink: string }> = {
-  'crayon-book': { bg: '#FFFDF5', strokes: ['#F59E0B', '#EF4444', '#3B82F6', '#10B981'], ink: '#1F2937' },
-  watercolor: { bg: '#FAF7F0', strokes: ['#0284C7', '#0D9488', '#D97706', '#6366F1'], ink: '#0F172A' },
-  impasto: { bg: '#1E1B18', strokes: ['#D97757', '#F59E0B', '#E11D48', '#38BDF8'], ink: '#FAF7EF' },
-  'urban-sketch': { bg: '#F7F3E9', strokes: ['#334155', '#D97706', '#0EA5E9', '#475569'], ink: '#111827' },
-  'colored-pencil': { bg: '#FFFBF2', strokes: ['#DC2626', '#2563EB', '#16A34A', '#CA8A04'], ink: '#1E293B' },
+const VARIANT_PALETTES: Record<string, { strokes: string[] }> = {
+  'crayon-book': { strokes: ['#F59E0B', '#EF4444', '#38BDF8', '#10B981'] },
+  watercolor: { strokes: ['#38BDF8', '#2DD4BF', '#F59E0B', '#818CF8'] },
+  impasto: { strokes: ['#D97757', '#F59E0B', '#E11D48', '#38BDF8'] },
+  'urban-sketch': { strokes: ['#94A3B8', '#F59E0B', '#38BDF8', '#34D399'] },
+  'colored-pencil': { strokes: ['#EF4444', '#38BDF8', '#10B981', '#FACC15'] },
 };
 
 export const CanvasArt: React.FC<FamilyProps> = ({
@@ -17,6 +19,8 @@ export const CanvasArt: React.FC<FamilyProps> = ({
   heroTitle,
   displayText,
   zone,
+  shellMode,
+  allowCutout,
   assets,
   sourceCitation,
   data,
@@ -24,7 +28,9 @@ export const CanvasArt: React.FC<FamilyProps> = ({
   const frame = useCurrentFrame();
   const tactile = useTactileFrame(12);
   const { durationInFrames } = useVideoConfig();
-  const palette = EDITORIAL_ZONES[resolveBeatZone(zone, variant)];
+  const captionsVisible = useCaptionsVisible();
+  const palette = useScenePalette(zone, variant, shellMode ?? 'dark-cinema');
+  const cardStyle = getDarkBentoCardStyle(palette);
   const spec = VARIANT_PALETTES[variant] ?? VARIANT_PALETTES.watercolor;
   const rev = useWordReveal(displayText ?? heroTitle, 0.3);
 
@@ -42,12 +48,13 @@ export const CanvasArt: React.FC<FamilyProps> = ({
     }));
   }, [variant, heroTitle, spec]);
 
-  const cutout = assets?.cutout ?? assets?.photo;
+  const cutout = allowCutout !== false && assets?.cutout ? assets.cutout : assets?.photo;
 
   return (
     <SceneShell
       style={variant}
       zone={zone}
+      shellMode={shellMode ?? 'dark-cinema'}
       heroTitle={heroTitle}
       badgeText={variant.replace(/-/g, ' ').toUpperCase()}
       sourceCitation={sourceCitation}
@@ -55,103 +62,125 @@ export const CanvasArt: React.FC<FamilyProps> = ({
       hideHeader
       fullBleedStage
     >
-      <div style={{ width: '100%', height: '100%', position: 'relative', backgroundColor: spec.bg }}>
-        {/* Procedural Painterly Backdrop */}
-        <svg width={1920} height={1080} viewBox="0 0 1920 1080" style={{ position: 'absolute', inset: 0 }}>
-          {strokes.map((s, idx) => {
-            const p = interpolate(frame, [s.delay, s.delay + 18], [0, 1], {
-              extrapolateLeft: 'clamp',
-              extrapolateRight: 'clamp',
-            });
-            return variant === 'watercolor' ? (
-              <ellipse
-                key={idx}
-                cx={s.x}
-                cy={s.y}
-                rx={(s.w * 0.6) * p}
-                ry={(s.h * 0.6) * p}
-                fill={s.col}
-                opacity={s.op * p}
-              />
-            ) : (
-              <rect
-                key={idx}
-                x={s.x - s.w / 2}
-                y={s.y - s.h / 2}
-                width={s.w * p}
-                height={s.h}
-                rx={variant === 'impasto' ? 4 : 18}
-                fill={s.col}
-                opacity={s.op}
-                transform={`rotate(${s.ang} ${s.x} ${s.y})`}
-              />
-            );
-          })}
-        </svg>
-
-        {cutout && (
-          <Img
-            src={staticFile(cutout)}
-            style={{
-              position: 'absolute',
-              right: 90,
-              top: 120,
-              width: 620,
-              height: 580,
-              objectFit: assets?.cutout ? 'contain' : 'cover',
-              borderRadius: assets?.cutout ? 0 : 12,
-              transform: `rotate(${Math.sin(tactile * 0.1) * 1.1}deg)`,
-              filter: 'contrast(1.12) saturate(1.18) drop-shadow(0 24px 36px rgba(0,0,0,0.32))',
-            }}
-          />
-        )}
-
+      <CameraRig25D zoomPunch={1.03} tiltDeg={0.6}>
         <div
           style={{
-            position: 'absolute',
-            left: 84,
-            top: 150,
-            maxWidth: cutout ? 960 : 1620,
-            opacity: rev,
-            transform: `translateY(${interpolate(rev, [0, 1], [32, 0])}px)`,
+            width: '100%',
+            height: '100%',
+            position: 'relative',
+            padding: `64px 88px ${captionsVisible ? 186 : 72}px`,
+            boxSizing: 'border-box',
+            display: 'grid',
+            gridTemplateColumns: cutout ? '1.15fr 0.85fr' : '1fr',
+            gap: 36,
+            alignItems: 'center',
           }}
         >
+          {/* Procedural Painterly Backdrop */}
+          <svg width={1920} height={1080} viewBox="0 0 1920 1080" style={{ position: 'absolute', inset: 0, opacity: 0.24, pointerEvents: 'none' }}>
+            {strokes.map((s, idx) => {
+              const p = interpolate(frame, [s.delay, s.delay + 18], [0, 1], {
+                extrapolateLeft: 'clamp',
+                extrapolateRight: 'clamp',
+              });
+              return variant === 'watercolor' ? (
+                <ellipse
+                  key={idx}
+                  cx={s.x}
+                  cy={s.y}
+                  rx={(s.w * 0.6) * p}
+                  ry={(s.h * 0.6) * p}
+                  fill={s.col}
+                  opacity={s.op * p}
+                />
+              ) : (
+                <rect
+                  key={idx}
+                  x={s.x - s.w / 2}
+                  y={s.y - s.h / 2}
+                  width={s.w * p}
+                  height={s.h}
+                  rx={variant === 'impasto' ? 4 : 18}
+                  fill={s.col}
+                  opacity={s.op}
+                  transform={`rotate(${s.ang} ${s.x} ${s.y})`}
+                />
+              );
+            })}
+          </svg>
+
           <div
             style={{
-              fontFamily: variant === 'crayon-book' ? EDITORIAL_FONTS.hand : EDITORIAL_FONTS.editorial,
-              fontSize: 104,
-              lineHeight: 0.96,
-              fontWeight: 900,
-              color: spec.ink,
-              textTransform: 'uppercase',
+              ...cardStyle,
+              borderRadius: 22,
+              padding: '40px 44px',
+              position: 'relative',
+              zIndex: 4,
+              opacity: rev,
+              transform: `translateY(${interpolate(rev, [0, 1], [24, 0])}px)`,
             }}
           >
-            {heroTitle}
-          </div>
-          {(displayText || data?.subtitle) && (
+            {assets?.logos && assets.logos.length > 0 && (
+              <div style={{ display: 'flex', gap: 10, marginBottom: 16 }}>
+                {assets.logos.slice(0, 3).map((l) => (
+                  <BrandLogoCard key={l.slug} logoPath={l.path} size={40} />
+                ))}
+              </div>
+            )}
             <div
               style={{
-                marginTop: 28,
-                fontFamily: EDITORIAL_FONTS.poster,
-                fontSize: 64,
-                color: spec.strokes[0],
+                fontFamily: variant === 'crayon-book' ? EDITORIAL_FONTS.hand : EDITORIAL_FONTS.editorial,
+                fontSize: 92,
+                lineHeight: 0.96,
+                fontWeight: 900,
+                color: palette.ink,
+                textTransform: 'uppercase',
               }}
             >
-              {displayText ?? data?.subtitle}
+              {heroTitle}
+            </div>
+            {(displayText || data?.subtitle) && (
+              <div
+                style={{
+                  marginTop: 24,
+                  fontFamily: EDITORIAL_FONTS.poster,
+                  fontSize: 60,
+                  color: spec.strokes[0],
+                }}
+              >
+                {displayText ?? data?.subtitle}
+              </div>
+            )}
+          </div>
+
+          {cutout && (
+            <div style={{ ...cardStyle, borderRadius: 22, overflow: 'hidden', height: '100%', maxHeight: 600, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20, position: 'relative', zIndex: 4 }}>
+              <Img
+                src={staticFile(cutout)}
+                style={{
+                  width: '100%',
+                  height: '100%',
+                  objectFit: allowCutout !== false && assets?.cutout ? 'contain' : 'cover',
+                  borderRadius: 14,
+                  transform: `rotate(${Math.sin(tactile * 0.1) * 1.1}deg)`,
+                  filter: 'contrast(1.12) saturate(1.18)',
+                }}
+              />
             </div>
           )}
+
+          <div
+            style={{
+              position: 'absolute',
+              left: 0,
+              bottom: 0,
+              height: 5,
+              width: `${interpolate(frame, [0, Math.max(1, durationInFrames)], [0, 100])}%`,
+              backgroundColor: palette.accent,
+            }}
+          />
         </div>
-        <div
-          style={{
-            position: 'absolute',
-            left: 0,
-            bottom: 0,
-            height: 6,
-            width: `${interpolate(frame, [0, Math.max(1, durationInFrames)], [0, 100])}%`,
-            backgroundColor: palette.accent,
-          }}
-        />
-      </div>
+      </CameraRig25D>
     </SceneShell>
   );
 };

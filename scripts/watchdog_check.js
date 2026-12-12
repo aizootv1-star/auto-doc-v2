@@ -360,6 +360,11 @@ if (!isIdleSlate) {
       (Array.isArray(beat.entities) && beat.entities.length > 0) ||
       Boolean(beat.imageQuery) ||
       Boolean(beat.videoQuery) ||
+      Boolean(beat.flowPhotoPrompt) ||
+      Boolean(beat.flowVideoPrompt) ||
+      Boolean(beat.colab3dPrompt) ||
+      Boolean(beat.resolvedAssets?.photo) ||
+      Boolean(beat.resolvedAssets?.video) ||
       (Array.isArray(sd.facts) && sd.facts.length >= 2) ||
       (Array.isArray(sd.steps) && sd.steps.length >= 2) ||
       (Array.isArray(sd.candles) && sd.candles.length >= 2) ||

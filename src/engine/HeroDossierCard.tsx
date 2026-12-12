@@ -1,9 +1,9 @@
 import React from 'react';
 import { Img, interpolate, spring, staticFile, useCurrentFrame, useVideoConfig } from 'remotion';
 import { CameraRig25D } from '../presets/MotionPrimitives';
-import { EDITORIAL_FONTS, EDITORIAL_ZONES, resolveBeatZone } from '../theme/editorialTheme';
+import { EDITORIAL_FONTS } from '../theme/editorialTheme';
 import type { ResolvedAssets, ShellMode, ZoneMode } from '../types';
-import { SceneShell, useTactileFrame, useWordReveal } from './SceneShell';
+import { SceneShell, useScenePalette, useTactileFrame, useWordReveal } from './SceneShell';
 
 interface DossierFact {
   label: string;
@@ -60,7 +60,7 @@ export const HeroDossierCard: React.FC<{
   const frame = useCurrentFrame();
   const tactile = useTactileFrame(12);
   const { fps } = useVideoConfig();
-  const palette = EDITORIAL_ZONES[resolveBeatZone(zone, 'dossier')];
+  const palette = useScenePalette(zone, 'dossier', shellMode);
 
   const cardEnter = spring({ frame: tactile, fps, config: { damping: 14, stiffness: 110 } });
   const stampScale = spring({ frame: Math.max(0, frame - 18), fps, config: { damping: 10, stiffness: 160 } });

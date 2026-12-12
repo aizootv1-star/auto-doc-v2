@@ -9,7 +9,9 @@ import {
   useCurrentFrame,
   useVideoConfig,
 } from 'remotion';
-import { EDITORIAL_FONTS, EDITORIAL_ZONES, resolveBeatZone } from '../theme/editorialTheme';
+import { useChannelId } from '../theme/channelThemes';
+import { EDITORIAL_FONTS, resolveChannelAwarePalette, type ZonePalette } from '../theme/editorialTheme';
+import { WORLD_LAND_PATHS } from '../data/worldLandPaths';
 import type { BeatStyle, ResolvedAssets, ShellMode, WordTimestamp, ZoneMode } from '../types';
 
 export const BeatGridContext = createContext<number[]>([]);
@@ -189,18 +191,8 @@ export function useTactileFrame(stepFps = 12): number {
   return Math.floor(frame / step) * step;
 }
 
-/** Deterministic SVG paper & rough-edge displacement defs. */
-export const PaperRoughDefs: React.FC<{ id?: string }> = ({ id = 'vox-rough' }) => (
-  <svg width={0} height={0} style={{ position: 'absolute', pointerEvents: 'none' }}>
-    <defs>
-      <filter id={id} x="-5%" y="-5%" width="110%" height="110%">
-        <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves={2} seed={7} result="n" />
-        <feDisplacementMap in="SourceGraphic" in2="n" scale={2.8} xChannelSelector="R" yChannelSelector="G" result="d" />
-        <feDropShadow in="d" dx={4} dy={8} stdDeviation={4} floodColor="#111827" floodOpacity={0.18} />
-      </filter>
-    </defs>
-  </svg>
-);
+/** Zero-overhead placeholder (removed heavy unused feTurbulence SVG filter for faster --gl=swangle rendering). */
+export const PaperRoughDefs: React.FC<{ id?: string }> = () => null;
 
 const FULLBLEED_DEFAULT_STYLES = new Set<string>([
   'archival',
@@ -223,7 +215,16 @@ export function resolveShellMode(shellMode?: ShellMode, style?: BeatStyle): Shel
   if (shellMode) return shellMode;
   if (style && FULLBLEED_DEFAULT_STYLES.has(style)) return 'fullbleed';
   if (style && DARK_CINEMA_DEFAULT_STYLES.has(style)) return 'dark-cinema';
-  return 'editorial';
+  return 'dark-cinema';
+}
+
+export function useScenePalette(
+  zone?: ZoneMode,
+  style?: BeatStyle,
+  shellMode?: ShellMode
+): ZonePalette {
+  const channel = useChannelId();
+  return resolveChannelAwarePalette(channel, zone, style, resolveShellMode(shellMode, style));
 }
 
 interface SceneShellProps {
@@ -256,15 +257,14 @@ export const SceneShell: React.FC<SceneShellProps> = ({
   const frame = useCurrentFrame();
   const { fps, durationInFrames } = useVideoConfig();
   const captionsVisible = useCaptionsVisible();
+  const channel = useChannelId();
   const resolvedShell = resolveShellMode(shellMode, style);
-  const effectiveZone: ZoneMode =
-    resolvedShell === 'dark-cinema' && !zone ? 'noir' : resolveBeatZone(zone, style);
-  const palette = EDITORIAL_ZONES[effectiveZone];
+  const palette = resolveChannelAwarePalette(channel, zone, style, resolvedShell);
   const beatPulse = useBeatGridPulse();
 
-  const effectiveFullBleed = fullBleedStage || resolvedShell === 'fullbleed' || resolvedShell === 'dark-cinema';
+  const effectiveFullBleed = fullBleedStage;
   const showTopHeader = !hideHeader && resolvedShell === 'editorial';
-  const bottomSafePx = captionsVisible ? 182 : 42;
+  const bottomSafePx = captionsVisible ? 182 : 48;
   const sourceBottomPx = captionsVisible ? 136 : 28;
 
   const headerEnter = spring({
@@ -334,7 +334,18 @@ export const SceneShell: React.FC<SceneShellProps> = ({
           />
         ) : (
           <svg width={1920} height={1080} viewBox="0 0 1920 1080" style={{ width: '100%', height: '100%' }}>
-            <rect width={1920} height={1080} fill={palette.bg} />
+            <rect
+              width={1920}
+              height={1080}
+              fill={style === '2.5d' && palette.mode === 'paper' ? '#DFD4BA' : palette.bg}
+            />
+            {style === '2.5d' && palette.mode === 'paper' && (
+              <g transform="translate(0, 120)" opacity={0.14}>
+                {WORLD_LAND_PATHS.map((d, idx) => (
+                  <path key={`w-${idx}`} d={d} fill="#8C7B5C" stroke="#6E5F45" strokeWidth={1.1} />
+                ))}
+              </g>
+            )}
             {/* Procedural architectural / cartographic full-bleed grid & latitude bands */}
             {Array.from({ length: 12 }).map((_, i) => (
               <line
@@ -375,7 +386,7 @@ export const SceneShell: React.FC<SceneShellProps> = ({
       {/* LAYER (b) + (c): Full-Frame Stage & Hammer Typography */}
       <AbsoluteFill
         style={{
-          padding: effectiveFullBleed ? 0 : `36px 72px ${bottomSafePx}px`,
+          padding: effectiveFullBleed ? 0 : `${showTopHeader ? 36 : 58}px 88px ${bottomSafePx}px`,
           display: 'flex',
           flexDirection: 'column',
           justifyContent: 'space-between',

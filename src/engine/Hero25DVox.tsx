@@ -1,15 +1,24 @@
 import React, { useMemo } from 'react';
 import {
   Easing,
-  Img,
   interpolate,
   staticFile,
+  useCurrentFrame,
 } from 'remotion';
 import rough from 'roughjs';
 import type { Beat25DVox, ReactionMood, ResolvedAssets, ShellMode, ZoneMode } from '../types';
-import { BrandLogoCard, CameraRig25D, TornPaperCutout, useMicroBeat } from '../presets/MotionPrimitives';
-import { EDITORIAL_FONTS, EDITORIAL_ZONES, resolveBeatZone } from '../theme/editorialTheme';
-import { SceneShell, useBeatGridPulse, useTactileFrame, useWordReveal } from './SceneShell';
+import {
+  BrandLogoCard,
+  CameraRig25D,
+  HalftoneCutoutFrame,
+  MapPinRadar,
+  SplitFlapOdometer,
+  TornPaperCutout,
+  useMicroBeat,
+} from '../presets/MotionPrimitives';
+import { useChannelId } from '../theme/channelThemes';
+import { EDITORIAL_FONTS, resolveChannelAwarePalette } from '../theme/editorialTheme';
+import { resolveShellMode, SceneShell, useBeatGridPulse, useWordReveal } from './SceneShell';
 
 interface Hero25DVoxProps {
   data: Beat25DVox;
@@ -22,6 +31,9 @@ interface Hero25DVoxProps {
   sourceCitation?: string;
 }
 
+const HOT_RED = '#D62E1F';
+const MUSTARD = '#D9A441';
+
 export const Hero25DVox: React.FC<Hero25DVoxProps> = ({
   data,
   heroTitle,
@@ -31,26 +43,52 @@ export const Hero25DVox: React.FC<Hero25DVoxProps> = ({
   assets,
   sourceCitation,
 }) => {
-  const tactile = useTactileFrame(12);
+  const frame = useCurrentFrame();
   const beatPulse = useBeatGridPulse();
   const { isCutoutPhase } = useMicroBeat(1.8);
-  const palette = EDITORIAL_ZONES[resolveBeatZone(zone, '2.5d')];
+  const channel = useChannelId();
+  const resolvedShell = resolveShellMode(shellMode, '2.5d');
+  const palette = resolveChannelAwarePalette(channel, zone, '2.5d', resolvedShell);
 
   const highlightReveal = useWordReveal(data.highlightText ?? data.headline, 0.55);
+  const statReveal = useWordReveal(
+    data.statTarget !== undefined ? String(data.statTarget) : data.headline,
+    0.35
+  );
 
-  const markerPaths = useMemo(() => {
+  // Optical blur-to-focus entrance for the editorial focal headline
+  const titleBlur = interpolate(frame, [0, 14], [4, 0], {
+    easing: Easing.out(Easing.cubic),
+    extrapolateLeft: 'clamp',
+    extrapolateRight: 'clamp',
+  });
+  const titleOpacity = interpolate(frame, [0, 12], [0.15, 1], {
+    extrapolateLeft: 'clamp',
+    extrapolateRight: 'clamp',
+  });
+
+  // MG-VOXSTAGE marker highlight wash + hot-red chisel-brush underline sweep
+  const { washPaths, underlinePaths } = useMemo(() => {
     const gen = rough.generator();
-    const rect = gen.rectangle(6, 8, 660, 62, {
+    const wash = gen.rectangle(4, 6, 650, 56, {
       seed: 42,
-      roughness: 1.8,
-      fill: 'rgba(250, 204, 21, 0.58)',
+      roughness: 1.6,
+      fill: 'rgba(217, 164, 65, 0.52)',
       fillStyle: 'hachure',
-      hachureAngle: -10,
+      hachureAngle: -8,
       hachureGap: 5,
-      stroke: '#DC2626',
-      strokeWidth: 2.5,
+      stroke: 'none',
     });
-    return gen.toPaths(rect);
+    const brushLine = gen.line(8, 68, 654, 66, {
+      seed: 19,
+      roughness: 1.9,
+      stroke: HOT_RED,
+      strokeWidth: 5,
+    });
+    return {
+      washPaths: gen.toPaths(wash),
+      underlinePaths: gen.toPaths(brushLine),
+    };
   }, []);
 
   const markerProgress = interpolate(highlightReveal, [0, 1], [0, 1], {
@@ -75,7 +113,7 @@ export const Hero25DVox: React.FC<Hero25DVoxProps> = ({
       assets={assets}
       hideHeader
     >
-      <CameraRig25D zoomPunch={1.05} tiltDeg={0.9}>
+      <CameraRig25D zoomPunch={1.04} tiltDeg={0.85}>
         <div
           style={{
             width: '100%',
@@ -84,10 +122,20 @@ export const Hero25DVox: React.FC<Hero25DVoxProps> = ({
             alignItems: 'center',
             justifyContent: 'space-between',
             gap: 48,
+            padding: '0 24px',
+            boxSizing: 'border-box',
+            position: 'relative',
           }}
         >
-          {/* Left: Single Focal Editorial Hammer Headline + Marker Highlight */}
-          <div style={{ flex: 1.15 }}>
+          {/* Left: Single Focal Editorial Headline + Brush Highlight + Optional Split-Flap Odometer */}
+          <div
+            style={{
+              flex: 1.15,
+              minWidth: 0,
+              opacity: titleOpacity,
+              filter: titleBlur > 0.05 ? `blur(${titleBlur.toFixed(2)}px)` : undefined,
+            }}
+          >
             {assets?.logos && assets.logos.length > 0 && (
               <div style={{ display: 'flex', gap: 12, marginBottom: 20 }}>
                 {assets.logos.slice(0, 3).map((l) => (
@@ -99,43 +147,48 @@ export const Hero25DVox: React.FC<Hero25DVoxProps> = ({
             <h1
               style={{
                 fontFamily: EDITORIAL_FONTS.poster,
-                fontSize: 96,
-                lineHeight: 0.96,
+                fontSize: 82,
+                lineHeight: 0.98,
                 fontWeight: 900,
-                margin: '0 0 26px',
+                margin: '0 0 24px',
                 color: palette.ink,
                 textTransform: 'uppercase',
+                letterSpacing: '0.01em',
               }}
             >
               {data.headline}
             </h1>
 
             {data.highlightText && (
-              <div style={{ position: 'relative', display: 'inline-block', marginBottom: 20 }}>
+              <div style={{ position: 'relative', display: 'inline-block', marginBottom: 22 }}>
                 <svg
-                  width={680}
+                  width={664}
                   height={78}
-                  viewBox="0 0 680 78"
+                  viewBox="0 0 664 78"
                   style={{
                     position: 'absolute',
-                    left: -8,
-                    top: -6,
+                    left: -6,
+                    top: -4,
                     pointerEvents: 'none',
                     clipPath: `inset(0 ${Math.round((1 - markerProgress) * 100)}% 0 0)`,
                   }}
                 >
-                  {markerPaths.map((p, i) => (
-                    <path key={i} d={p.d} stroke={p.stroke} strokeWidth={p.strokeWidth} fill={p.fill ?? 'none'} />
+                  {washPaths.map((p, i) => (
+                    <path key={`w-${i}`} d={p.d} stroke="none" fill={p.fill ?? 'none'} />
+                  ))}
+                  {underlinePaths.map((p, i) => (
+                    <path key={`u-${i}`} d={p.d} stroke={p.stroke} strokeWidth={p.strokeWidth} fill="none" />
                   ))}
                 </svg>
                 <span
                   style={{
                     position: 'relative',
                     fontFamily: EDITORIAL_FONTS.editorial,
-                    fontSize: 44,
+                    fontSize: 42,
                     fontWeight: 900,
-                    color: '#111827',
+                    color: palette.isDark ? '#F8FAFC' : '#1A1A1A',
                     padding: '6px 14px',
+                    textShadow: palette.isDark ? '0 2px 10px rgba(0,0,0,0.65)' : undefined,
                   }}
                 >
                   {data.highlightText}
@@ -143,35 +196,44 @@ export const Hero25DVox: React.FC<Hero25DVoxProps> = ({
               </div>
             )}
 
+            {data.statTarget !== undefined && (
+              <div style={{ marginTop: 8, marginBottom: 18 }}>
+                <SplitFlapOdometer
+                  value={data.statTarget}
+                  from={data.statFrom ?? 0}
+                  prefix={data.statPrefix ?? ''}
+                  suffix={data.statSuffix ?? ''}
+                  label={data.statLabel ?? 'VERIFIED METRIC'}
+                  progress={statReveal}
+                />
+              </div>
+            )}
+
             {showSubtext && (
-              <p style={{ fontSize: 28, lineHeight: 1.38, color: palette.mutedInk, margin: 0, fontWeight: 700 }}>
+              <p style={{ fontSize: 27, lineHeight: 1.38, color: palette.mutedInk, margin: 0, fontWeight: 700 }}>
                 {data.subtext}
               </p>
             )}
           </div>
 
-          {/* Right: Transparent rembg Torn-Paper Cutout (or Photo Fallback) */}
+          {/* Right: MG-VOXSTAGE White-Keyline + Offset Hot-Red Halftone Cutout / Torn Photo / Pin Drop */}
           <div
             style={{
               flex: 0.85,
               display: 'flex',
               justifyContent: 'center',
               alignItems: 'center',
+              position: 'relative',
               transform: `scale(${isCutoutPhase ? 1.03 : 1})`,
             }}
           >
             {useCutout && assets?.cutout ? (
-              <Img
+              <HalftoneCutoutFrame
                 src={staticFile(assets.cutout)}
-                style={{
-                  width: 660,
-                  height: 520,
-                  objectFit: 'contain',
-                  transform: `translateY(${Math.cos(tactile * 0.11) * 4}px) rotate(${
-                    -1.5 + Math.sin(tactile * 0.14) * 0.6
-                  }deg) scale(${1 + beatPulse * 0.03})`,
-                  filter: 'drop-shadow(0 26px 40px rgba(17, 24, 39, 0.34))',
-                }}
+                width={660}
+                height={520}
+                pulseScale={1 + beatPulse * 0.03}
+                accentColor={HOT_RED}
               />
             ) : assets?.photo ? (
               <TornPaperCutout
@@ -180,9 +242,38 @@ export const Hero25DVox: React.FC<Hero25DVoxProps> = ({
                 height={470}
                 delaySec={0.2}
                 tiltDeg={-1.8}
+                grayscale={palette.mode === 'paper'}
               />
             ) : null}
+
+            {(data.variant === 'pin-drop' || data.pinLabel) && (
+              <div style={{ position: 'absolute', right: 32, top: 24, zIndex: 5 }}>
+                <MapPinRadar label={data.pinLabel} color={HOT_RED} />
+              </div>
+            )}
           </div>
+
+          {/* Optional Archival Fig Caption Tag (bottom-left, zero hex leaks) */}
+          {data.figCaption && (
+            <div
+              style={{
+                position: 'absolute',
+                left: 24,
+                bottom: 12,
+                backgroundColor: MUSTARD,
+                color: '#1A1A1A',
+                fontFamily: EDITORIAL_FONTS.mono,
+                fontSize: 16,
+                fontWeight: 800,
+                padding: '6px 14px',
+                borderRadius: 4,
+                border: '2px solid #1A1A1A',
+                boxShadow: '0 8px 18px rgba(0,0,0,0.24)',
+              }}
+            >
+              {data.figCaption}
+            </div>
+          )}
         </div>
       </CameraRig25D>
     </SceneShell>

@@ -1,9 +1,9 @@
 import React from 'react';
 import { interpolate, spring, useCurrentFrame, useVideoConfig } from 'remotion';
 import { CameraRig25D, useMicroBeat } from '../presets/MotionPrimitives';
-import { EDITORIAL_FONTS, EDITORIAL_ZONES, resolveBeatZone } from '../theme/editorialTheme';
+import { EDITORIAL_FONTS } from '../theme/editorialTheme';
 import type { ResolvedAssets, ShellMode, ZoneMode } from '../types';
-import { SceneShell, useWordReveal } from './SceneShell';
+import { SceneShell, useScenePalette, useWordReveal } from './SceneShell';
 
 interface NewsHeadline {
   outlet: string;
@@ -126,7 +126,7 @@ export const HeroNewsWall: React.FC<{
 }> = ({ heroTitle, zone, shellMode, assets, sourceCitation, data }) => {
   const frame = useCurrentFrame();
   const { stage } = useMicroBeat(1.8);
-  const palette = EDITORIAL_ZONES[resolveBeatZone(zone, 'newswall')];
+  const palette = useScenePalette(zone, 'newswall', shellMode);
 
   const headlines = data?.headlines ?? [
     { outlet: 'ECONOMIC TIMES', date: '2023', title: 'Auditors Deloitte quit mid-term citing delayed financials' },

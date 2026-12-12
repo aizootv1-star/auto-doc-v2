@@ -1,8 +1,8 @@
 import React from 'react';
 import { interpolate, spring, useCurrentFrame, useVideoConfig } from 'remotion';
-import { EDITORIAL_FONTS, EDITORIAL_ZONES, resolveBeatZone } from '../theme/editorialTheme';
+import { EDITORIAL_FONTS } from '../theme/editorialTheme';
 import type { ResolvedAssets, ZoneMode } from '../types';
-import { SceneShell } from './SceneShell';
+import { SceneShell, useScenePalette } from './SceneShell';
 
 export const HeroChapterCard: React.FC<{
   heroTitle: string;
@@ -16,7 +16,7 @@ export const HeroChapterCard: React.FC<{
 }> = ({ heroTitle, zone, assets, sourceCitation, data }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
-  const palette = EDITORIAL_ZONES[resolveBeatZone(zone, 'chapter')];
+  const palette = useScenePalette(zone, 'chapter');
   const enter = spring({ frame, fps, config: { damping: 16, stiffness: 110 } });
   const barWidth = interpolate(frame, [8, 32], [0, 560], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
 

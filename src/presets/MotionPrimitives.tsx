@@ -251,7 +251,8 @@ export const TornPaperCutout: React.FC<{
   caption?: string;
   delaySec?: number;
   tiltDeg?: number;
-}> = ({ src, width = 760, height = 500, caption, delaySec = 1.2, tiltDeg = -1.6 }) => {
+  grayscale?: boolean;
+}> = ({ src, width = 760, height = 500, caption, delaySec = 1.2, tiltDeg = -1.6, grayscale = false }) => {
   const frame = useCurrentFrame();
   const stepFrame = useStep12fps(5);
   const { fps, durationInFrames } = useVideoConfig();
@@ -261,6 +262,12 @@ export const TornPaperCutout: React.FC<{
     frame: Math.max(0, frame - trigger),
     fps,
     config: { damping: 14, stiffness: 135 },
+  });
+
+  const focusBlur = interpolate(Math.max(0, frame - trigger), [0, 14], [4.5, 0], {
+    easing: Easing.out(Easing.cubic),
+    extrapolateLeft: 'clamp',
+    extrapolateRight: 'clamp',
   });
 
   const kenBurns = interpolate(frame, [0, Math.max(1, durationInFrames)], [1.0, 1.1], {
@@ -280,6 +287,7 @@ export const TornPaperCutout: React.FC<{
         width,
         height,
         opacity: frame < trigger ? 0 : Math.min(1, pop * 1.4),
+        filter: focusBlur > 0.05 ? `blur(${focusBlur.toFixed(2)}px)` : undefined,
         transform: `translateY(${interpolate(pop, [0, 1], [44, 0]) + stepY}px) scale(${interpolate(
           pop,
           [0, 1],
@@ -338,6 +346,7 @@ export const TornPaperCutout: React.FC<{
               height: '100%',
               objectFit: 'cover',
               transform: `scale(${kenBurns})`,
+              filter: grayscale ? 'grayscale(1) contrast(1.18)' : undefined,
             }}
           />
         </div>
@@ -388,6 +397,283 @@ export const TornPaperCutout: React.FC<{
           </div>
         ) : null}
       </div>
+    </div>
+  );
+};
+
+/**
+ * 3b-2. HalftoneCutoutFrame: MG-VOXSTAGE B&W halftone cutout with crisp white keyline,
+ * offset Hot-Red (#D62E1F) drop stroke, spring overshoot pop & 12fps tactile motion.
+ */
+export const HalftoneCutoutFrame: React.FC<{
+  src: string;
+  width?: number;
+  height?: number;
+  delaySec?: number;
+  pulseScale?: number;
+  accentColor?: string;
+}> = ({ src, width = 660, height = 520, delaySec = 0.12, pulseScale = 1, accentColor = '#D62E1F' }) => {
+  const frame = useCurrentFrame();
+  const tactile = useStep12fps(5);
+  const { fps } = useVideoConfig();
+  const trigger = Math.round(delaySec * fps);
+
+  const pop = spring({
+    frame: Math.max(0, frame - trigger),
+    fps,
+    config: { damping: 12, stiffness: 155 },
+  });
+
+  const enterScale = interpolate(pop, [0, 1], [0.86, 1]);
+  const enterY = interpolate(pop, [0, 1], [48, 0]);
+  const floatY = Math.cos(tactile * 0.11) * 4;
+  const tilt = -1.4 + Math.sin(tactile * 0.14) * 0.55;
+
+  return (
+    <Img
+      src={src}
+      style={{
+        width,
+        height,
+        objectFit: 'contain',
+        opacity: frame < trigger ? 0 : Math.min(1, pop * 1.5),
+        transform: `translateY(${enterY + floatY}px) rotate(${tilt}deg) scale(${enterScale * pulseScale})`,
+        filter: [
+          'grayscale(1)',
+          'contrast(1.22)',
+          'drop-shadow(2px 0 0 #FFFFFF)',
+          'drop-shadow(-2px 0 0 #FFFFFF)',
+          'drop-shadow(0 2px 0 #FFFFFF)',
+          'drop-shadow(0 -2px 0 #FFFFFF)',
+          `drop-shadow(-10px 6px 0 ${accentColor})`,
+          'drop-shadow(0 24px 36px rgba(17, 24, 39, 0.34))',
+        ].join(' '),
+      }}
+    />
+  );
+};
+
+/**
+ * 3b-3. SplitFlapOdometer: Deterministic MG-VOXSTAGE mechanical split-flap stat card.
+ * Keeps prefix/suffix crisp and typo-free while flipping numeric tiles smoothly.
+ */
+export const SplitFlapOdometer: React.FC<{
+  value: number;
+  from?: number;
+  prefix?: string;
+  suffix?: string;
+  label?: string;
+  progress: number;
+}> = ({ value, from = 0, prefix = '', suffix = '', label = 'METRIC', progress }) => {
+  const frame = useCurrentFrame();
+  const { fps } = useVideoConfig();
+  const cardSpring = spring({ frame, fps, config: { damping: 14, stiffness: 140 } });
+
+  const clamped = Math.max(0, Math.min(1, progress));
+  const current = from + (value - from) * clamped;
+  const hasDecimal = !Number.isInteger(value) || !Number.isInteger(from);
+  const formatted = hasDecimal
+    ? current.toFixed(1)
+    : Math.round(current).toLocaleString('en-US');
+
+  const flipPhase = (clamped * 12) % 1;
+  const tileTilt = clamped > 0.02 && clamped < 0.98 ? Math.sin(flipPhase * Math.PI) * 18 : 0;
+
+  return (
+    <div
+      style={{
+        display: 'inline-flex',
+        flexDirection: 'column',
+        gap: 10,
+        padding: '18px 24px 22px',
+        backgroundColor: '#D62E1F',
+        borderRadius: 10,
+        border: '3px solid #F6F4EE',
+        boxShadow: '0 20px 44px rgba(17, 24, 39, 0.34), -8px 8px 0 rgba(26, 26, 26, 0.28)',
+        transform: `translateY(${interpolate(cardSpring, [0, 1], [32, 0])}px) scale(${interpolate(cardSpring, [0, 1], [0.92, 1])})`,
+        opacity: Math.min(1, cardSpring * 1.4),
+      }}
+    >
+      <div
+        style={{
+          fontFamily: EDITORIAL_FONTS.mono,
+          fontSize: 18,
+          fontWeight: 800,
+          letterSpacing: '0.14em',
+          textTransform: 'uppercase',
+          color: '#FAF7EF',
+          textAlign: 'center',
+        }}
+      >
+        {label}
+      </div>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+        {prefix && (
+          <span
+            style={{
+              fontFamily: EDITORIAL_FONTS.poster,
+              fontSize: 64,
+              lineHeight: 1,
+              color: '#FAF7EF',
+              marginRight: 4,
+            }}
+          >
+            {prefix}
+          </span>
+        )}
+        {formatted.split('').map((ch, idx) =>
+          ch === ',' || ch === '.' ? (
+            <span
+              key={`sep-${idx}`}
+              style={{
+                fontFamily: EDITORIAL_FONTS.poster,
+                fontSize: 60,
+                lineHeight: 1,
+                color: '#FAF7EF',
+                margin: '0 2px',
+              }}
+            >
+              {ch}
+            </span>
+          ) : (
+            <div
+              key={`tile-${idx}`}
+              style={{
+                position: 'relative',
+                width: 54,
+                height: 82,
+                backgroundColor: '#1A1A1A',
+                borderRadius: 6,
+                border: '1.5px solid #3F3F46',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                overflow: 'hidden',
+                transform: `perspective(300px) rotateX(${tileTilt}deg)`,
+                boxShadow: 'inset 0 2px 6px rgba(0,0,0,0.6)',
+              }}
+            >
+              <span
+                style={{
+                  fontFamily: EDITORIAL_FONTS.poster,
+                  fontSize: 58,
+                  lineHeight: 1,
+                  color: '#F8FAFC',
+                }}
+              >
+                {ch}
+              </span>
+              <div
+                style={{
+                  position: 'absolute',
+                  left: 0,
+                  right: 0,
+                  top: '50%',
+                  height: 2,
+                  backgroundColor: 'rgba(0,0,0,0.72)',
+                }}
+              />
+            </div>
+          )
+        )}
+        {suffix && (
+          <span
+            style={{
+              fontFamily: EDITORIAL_FONTS.poster,
+              fontSize: 48,
+              lineHeight: 1,
+              color: '#FAF7EF',
+              marginLeft: 10,
+              letterSpacing: '0.03em',
+            }}
+          >
+            {suffix}
+          </span>
+        )}
+      </div>
+    </div>
+  );
+};
+
+/**
+ * 3b-4. MapPinRadar: MG-VOXSTAGE 3D drop pin with bounce settle & pulsing radar rings.
+ */
+export const MapPinRadar: React.FC<{
+  label?: string;
+  delaySec?: number;
+  color?: string;
+}> = ({ label, delaySec = 0.25, color = '#D62E1F' }) => {
+  const frame = useCurrentFrame();
+  const { fps } = useVideoConfig();
+  const trigger = Math.round(delaySec * fps);
+  const drop = spring({
+    frame: Math.max(0, frame - trigger),
+    fps,
+    config: { damping: 10, stiffness: 175 },
+  });
+  const rippleFrame = Math.max(0, frame - trigger - 10);
+  const r1 = (rippleFrame % 42) / 42;
+  const r2 = ((rippleFrame + 21) % 42) / 42;
+
+  return (
+    <div style={{ position: 'relative', width: 200, height: 200, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+      <svg width={200} height={200} viewBox="0 0 200 200" style={{ overflow: 'visible' }}>
+        {frame > trigger + 8 && (
+          <>
+            <ellipse
+              cx={100}
+              cy={142}
+              rx={18 + r1 * 62}
+              ry={7 + r1 * 22}
+              fill="none"
+              stroke={color}
+              strokeWidth={3}
+              opacity={1 - r1}
+            />
+            <ellipse
+              cx={100}
+              cy={142}
+              rx={18 + r2 * 62}
+              ry={7 + r2 * 22}
+              fill="none"
+              stroke={color}
+              strokeWidth={2.5}
+              opacity={1 - r2}
+            />
+          </>
+        )}
+        <g
+          transform={`translate(100, ${interpolate(drop, [0, 1], [-90, 138])})`}
+          opacity={frame < trigger ? 0 : Math.min(1, drop * 1.5)}
+        >
+          <path
+            d="M 0 0 C -22 -28 -32 -46 -32 -66 C -32 -84 -18 -98 0 -98 C 18 -98 32 -84 32 -66 C 32 -46 22 -28 0 0 Z"
+            fill={color}
+            stroke="#FFFFFF"
+            strokeWidth={3.5}
+          />
+          <circle cx={0} cy={-66} r={11} fill="#FAF7EF" />
+        </g>
+      </svg>
+      {label && (
+        <div
+          style={{
+            position: 'absolute',
+            bottom: 8,
+            backgroundColor: '#1A1A1A',
+            color: '#FAF7EF',
+            fontFamily: EDITORIAL_FONTS.mono,
+            fontSize: 15,
+            fontWeight: 800,
+            padding: '4px 12px',
+            borderRadius: 4,
+            border: `2px solid ${color}`,
+            opacity: frame < trigger + 8 ? 0 : 1,
+          }}
+        >
+          {label}
+        </div>
+      )}
     </div>
   );
 };

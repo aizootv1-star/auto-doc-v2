@@ -1,0 +1,46 @@
+{
+  "version": "7.0",
+  "audio": {
+    "primaryTtsModel": "gemini-3.8-flash-tts",
+    "primaryVoice": "Enceladus",
+    "fallbackTts": "edge-tts:hi-IN-MadhurNeural",
+    "targetLufs": -14,
+    "truePeakDb": -1.5,
+    "preRevealSilenceSec": 0.35,
+    "bgmDuckDb": -20
+  },
+  "pacing": {
+    "targetWordsPerSec": 2.35,
+    "shortPunchSec": [1.8, 2.8],
+    "deepEvidenceSec": [4.0, 6.5],
+    "minWordCountStdDev": 2.5,
+    "maxConsecutivePanTransitions": 2
+  },
+  "visuals": {
+    "strategy": "flow-first-hybrid",
+    "flowPhotosBudget": "unlimited",
+    "flowHeroVideosMaxPerEpisode": 4,
+    "flowHeroVideoUseCases": ["cold-open-hook", "climax-reveal"],
+    "pixabayBrollMode": "optional-only",
+    "pixabayBrollMaxRatio": 0.15,
+    "maxFocalDisplayWords": 4,
+    "bottomSafeZonePx1080p": 188,
+    "neverDo": [
+      "Never start with a slow logo or Wikipedia chronological bio",
+      "Never force Pixabay stock footage when custom Flow art or Remotion data visuals fit better",
+      "Never repeat the same beat style or SFX twice in a row",
+      "Never duplicate focal text between hero, displayText, and subtext",
+      "Never burn Flow video credits on ordinary talking/chart/diagram beats"
+    ]
+  },
+  "qa8To10Rubric": [
+    "Hook (0-10s conflict/stakes)",
+    "Readability (mobile safe zone & contrast)",
+    "Motion (visual shift every <=2.5s)",
+    "Continuity (0ms A/V & camera flow)",
+    "Sync (word timestamps within 0.1s)",
+    "Light & Colour (strict palette, zero white-outs)",
+    "Sound (-14 LUFS, clear voice + pre-reveal silence)",
+    "Ending (strong takeaway & 1.5s hold)"
+  ]
+}

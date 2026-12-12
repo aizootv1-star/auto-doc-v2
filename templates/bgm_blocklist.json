@@ -1,0 +1,14 @@
+{
+  "_comment": "Blocklist for copyright-risky / cover / label / epidemic tracks. Checked in both vault/bgm_blocklist.json and templates/bgm_blocklist.json.",
+  "block": [
+    "revolution",
+    "million dollar",
+    "es_",
+    "stranger_things",
+    "no_copyright",
+    "tommy richman",
+    "ryderboy",
+    "the score",
+    "epidemic"
+  ]
+}

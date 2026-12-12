@@ -11,7 +11,7 @@ export const RemotionRoot: React.FC = () => {
     <Composition
       id="Main"
       component={Main}
-      durationInFrames={Math.max(1, doc.totalFrames)}
+      durationInFrames={Math.max(1, doc.totalFrames ?? 0)}
       fps={doc.fps || 60}
       width={doc.width || 1920}
       height={doc.height || 1080}

@@ -1,0 +1,130 @@
+{
+  "version": "2026.1",
+  "niche_personas": {
+    "business": {
+      "visual_identity": "Vox + MG-VOXSTAGE + MagnatesMedia investigative finance. Dark keynote cards, sharp unit teardowns, and MG-VOXSTAGE 2.5D halftone cutouts (white keyline + offset #D62E1F hot-red stroke, split-flap odometer stats, red brush underline, optional paper editorial contrast <=20%).",
+      "primary_styles": ["2.5d", "dark-keynote", "dataviz", "teardown", "iso-infographic", "halftone-dossier", "visual-investigation", "news-package", "swiss-motion", "data-physical"]
+    },
+    "geopolitics": {
+      "visual_identity": "Johnny Harris + Fern restrained intelligence briefing. Dark satellite telemetry, crisp map explainers, transit corridors, archival dossiers, engravings for historical context.",
+      "primary_styles": ["satellite-briefing", "map-explainer", "transit-map", "dark-documentary", "briefing-board", "2.5d", "kino-montage", "data-physical", "white-model", "engraving"]
+    },
+    "science": {
+      "visual_identity": "Dark CAD blueprint + telemetry lab HUD. Glowing schematics, hardware teardowns, oscilloscope waveforms, thermal/X-ray scans, flow-fields, pen-plotter precision.",
+      "primary_styles": ["hologram-hud", "blueprint", "teardown", "circuit-board", "oscilloscope-math", "security-xray", "thermal-camera", "lidar-survey", "microscope", "flow-field", "pen-plotter"]
+    },
+    "mystery": {
+      "visual_identity": "Fern + dark investigative thriller. Low-key noir evidence walls, CRT terminal logs, archive lighttables, X-ray reveals, double-exposure, halftone dossiers.",
+      "primary_styles": ["dark-documentary", "visual-investigation", "halftone-dossier", "archive-lighttable", "ascii-crt", "security-xray", "backrooms", "double-exposure", "spy-titles", "thermal-camera"]
+    },
+    "wealth": {
+      "visual_identity": "Editorial luxury finance + macro wealth mechanics. Art-deco gold accents, physicalized data stacks, dark keynote metrics, spreadsheet films, risograph print contrast.",
+      "primary_styles": ["art-deco", "dark-keynote", "dataviz", "data-physical", "white-model", "spreadsheet-film", "pip-simulation", "2.5d", "risograph", "swiss-motion"]
+    }
+  },
+  "serious_niche_banned_styles": [
+    "crayon-book", "crayon-world", "rubber-hose", "midcentury-toon", "scifi-toon",
+    "brick-toy", "memphis-diorama", "isometric-picture-book", "stick-explainer",
+    "papercut-red", "paper-lantern", "pixel-rpg", "microgame", "game-show"
+  ],
+  "few_shot_examples": [
+    {
+      "niche": "business",
+      "narration": "जुलाई दो हज़ार अठारह। कागज़ पर सब सामान्य था—पर एक शर्त चुपचाप हर दुकानदार का बिल बढ़ा रही थी।",
+      "hero": "The Hidden Rule",
+      "displayText": "HIDDEN 2-3% TOLL",
+      "expected": {"style": "2.5d", "shellMode": "fullbleed", "zone": "noir", "reason": "Vox 2.5D layered cutout hook with dramatic stakes"}
+    },
+    {
+      "niche": "business",
+      "narration": "कंपनी का मार्जिन दिखता तो अठारह प्रतिशत था, लेकिन असली मुनाफ़ा तीन छिपी फीस में बंट जाता था।",
+      "hero": "Margin Breakdown",
+      "displayText": "18% VS REALITY",
+      "expected": {"style": "dark-keynote", "shellMode": "dark-cinema", "zone": "noir", "reason": "High-contrast dark bento stat reveal for margin gap"}
+    },
+    {
+      "niche": "business",
+      "narration": "पेमेंट स्विच के अंदर आखिर पैसा एक बैंक से दूसरे बैंक तक मिलीसेकंड में कैसे पहुँचता है?",
+      "hero": "Inside The Switch",
+      "displayText": "ZERO-FEE RAIL",
+      "expected": {"style": "teardown", "shellMode": "dark-cinema", "zone": "blueprint", "reason": "Technical teardown schematic explaining system mechanism"}
+    },
+    {
+      "niche": "business",
+      "narration": "दस्तावेज़ों के नीचे दबी एक क्लॉज़ ने पूरे हेल्थ इंश्योरेंस क्लेम को आधा कर दिया।",
+      "hero": "Clause 4.2 Trap",
+      "displayText": "50% CLAIM CUT",
+      "expected": {"style": "halftone-dossier", "shellMode": "editorial", "zone": "paper", "reason": "Tactile print dossier contrast for hidden contract clause"}
+    },
+    {
+      "niche": "geopolitics",
+      "narration": "सिंगापुर से फ्रांस और यूएई तक, भारत का पेमेंट मॉडल तीन बड़े कॉरिडोर में फैल चुका है।",
+      "hero": "Global Corridors",
+      "displayText": "3 EXPORT ROUTES",
+      "expected": {"style": "satellite-briefing", "shellMode": "fullbleed", "zone": "atlas", "reason": "Satellite geospatial briefing for cross-border expansion"}
+    },
+    {
+      "niche": "geopolitics",
+      "narration": "समुद्र के नीचे बिछी यह एक केबल पूरे महाद्वीप का डेटा ट्रैफ़िक नियंत्रित करती है।",
+      "hero": "Chokepoint Cable",
+      "displayText": "95% DATA ROUTE",
+      "expected": {"style": "map-explainer", "shellMode": "dark-cinema", "zone": "atlas", "reason": "Clean map-explainer for strategic chokepoint geography"}
+    },
+    {
+      "niche": "science",
+      "narration": "दो नैनोमीटर की इस चिप में अरबों ट्रांज़िस्टर गर्मी से कैसे बचाए जाते हैं?",
+      "hero": "Thermal Wall",
+      "displayText": "2NM HEAT LIMIT",
+      "expected": {"style": "thermal-camera", "shellMode": "dark-cinema", "zone": "blueprint", "reason": "Thermal telemetry scan for silicon heat physics"}
+    },
+    {
+      "niche": "science",
+      "narration": "सिग्नल की फ्रीक्वेंसी अचानक पचास गीगाहर्ट्ज़ के पार जाते ही वेवफॉर्म टूटने लगता है।",
+      "hero": "Signal Breakdown",
+      "displayText": "50 GHZ THRESHOLD",
+      "expected": {"style": "oscilloscope-math", "shellMode": "dark-cinema", "zone": "blueprint", "reason": "Oscilloscope math trace for frequency threshold"}
+    },
+    {
+      "niche": "wealth",
+      "narration": "जिस कंपनी की वैल्यू सात साल में शून्य से सैंतालीस बिलियन डॉलर पहुँची, वह एक ही झटके में ताश के पत्तों की तरह ढह गई।",
+      "hero": "The $47B Illusion",
+      "displayText": "47B TO COLLAPSE",
+      "expected": {"style": "2.5d", "shellMode": "editorial", "zone": "paper", "reason": "MG-VOXSTAGE archival paper contrast with SplitFlapOdometer head-fake reveal"}
+    },
+    {
+      "niche": "geopolitics",
+      "narration": "न्यूयॉर्क के इस एक ब्लॉक से शुरू हुआ सौदा देखते ही देखते दुनिया के चालीस शहरों तक फैल गया।",
+      "hero": "Ground Zero Deal",
+      "displayText": "40 CITIES LOCKED",
+      "expected": {"style": "2.5d", "shellMode": "editorial", "zone": "paper", "reason": "MG-VOXSTAGE pin-drop radar hook on archival map stage"}
+    },
+    {
+      "niche": "mystery",
+      "narration": "रात दो बजकर चौदह मिनट पर सर्वर लॉग से एक पूरी फाइल गायब हो गई।",
+      "hero": "Missing Log",
+      "displayText": "02:14 AM WIPE",
+      "expected": {"style": "ascii-crt", "shellMode": "dark-cinema", "zone": "noir", "reason": "Retro CRT terminal aesthetic for late-night server log wipe"}
+    },
+    {
+      "niche": "mystery",
+      "narration": "पुराने आर्काइव की इन तीन तस्वीरों को एक साथ रखने पर ही असली चेहरा सामने आता है।",
+      "hero": "Archive Match",
+      "displayText": "3 CLUES LINKED",
+      "expected": {"style": "archive-lighttable", "shellMode": "dark-cinema", "zone": "noir", "reason": "Investigative lighttable comparing archival photo clues"}
+    },
+    {
+      "niche": "wealth",
+      "narration": "सिर्फ़ दो प्रतिशत सालाना फीस तीस साल में आपकी आधी वेल्थ चुपचाप खा जाती है।",
+      "hero": "Compounding Drag",
+      "displayText": "2% FEE = 50% LOSS",
+      "expected": {"style": "data-physical", "shellMode": "dark-cinema", "zone": "noir", "reason": "3D physicalized bars showing long-term compounding erosion"}
+    },
+    {
+      "niche": "wealth",
+      "narration": "बड़ा नेटवर्क हमेशा बेहतर नहीं होता। सस्ता रास्ता पूरा बाज़ार पलट देता है।",
+      "hero": "Market Reversal",
+      "displayText": "SCALE LOSES",
+      "expected": {"style": "quote", "shellMode": "dark-cinema", "zone": "noir", "reason": "Sharp kinetic typography verdict closing the investigation"}
+    }
+  ]
+}

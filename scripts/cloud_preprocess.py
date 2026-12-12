@@ -3,11 +3,11 @@
 V6 Cloud AI Pre-Processor (scripts/cloud_preprocess.py)
 Runs on GitHub Cloud PC (Job 1: ai-preprocess) or locally for testing.
 
-1. Paragraph-Batch Gemini 'Achird' TTS (timeout=45s, exponential backoff, whole-episode single-voice lock)
-2. Standalone faster-whisper ('small', language='hi') + Hinglish/Devanagari DP aligner + silence-valley boundary snap
-3. Quota-Safe Metadata Blocklist + Single-Call Multi-Thumbnail Gemini Flash Vision + Smart rembg + 35% Pixabay B-Roll + CREDITS.md
-4. Exact transitionUtils.ts mirror -> per-beat transitionMode / transitionFramesOut / durationInFrames (0ms A/V sync)
-5. 4-Mood Dynamic BGM crossfade + librosa beat_grid.json + Zero-Repeat Foley + Broadcast Vocal Chain (-14 LUFS)
+1. Gemini 3.8 Flash TTS ('Enceladus' + locked documentary STYLE via /v1beta/interactions, max 1-2 calls/episode, whole-episode single-voice lock)
+2. Standalone faster-whisper ('small', language='hi') + Hinglish/Devanagari DP aligner + silence-valley boundary snap + Gate-8 min-read floor
+3. Quota-Safe Metadata Blocklist + Single-Call Multi-Thumbnail Gemini 3.5 Flash-Lite Vision (+503 circuit-breaker) + Smart rembg + 35% Pixabay B-Roll + CREDITS.md
+4. Exact transitionUtils.ts mirror -> per-beat transitionMode / transitionFramesOut / durationInFrames (0ms A/V sync) + auto Style Agent hook
+5. 4-Mood Dynamic BGM crossfade + librosa beat_grid.json + Zero-Repeat Foley + Beat-Aligned SRT + Broadcast Vocal Chain (-14 LUFS)
 """
 
 from __future__ import annotations
@@ -193,6 +193,35 @@ def compute_synced_beat_frames(
 
     overlaps: List[int] = []
     durations: List[int] = []
+    min_durs_frames = [
+        math.ceil(
+            (
+                max(
+                    1.5,
+                    len(re.sub(r"[^\u0900-\u097F]", "", str(b.get("displayText") or ""))) / 5.0
+                    + len(re.sub(r"[\u0900-\u097F\s]", "", str(b.get("displayText") or ""))) / 16.0
+                    + 0.9,
+                )
+                if str(b.get("displayText") or "").strip()
+                else 1.5
+            )
+            * fps
+        )
+        + 3
+        for b in beats
+    ]
+    # Shift start_frames right (within slack) if a short beat would violate Watchdog Gate 8
+    for idx in range(n - 1):
+        ov = get_beat_transition_frames_out(beats[idx], idx, modes, default_overlap)
+        need_gap = max(1, min_durs_frames[idx] - ov)
+        cur_gap = start_frames[idx + 1] - start_frames[idx]
+        if cur_gap < need_gap:
+            rem_slack = (total_frames - start_frames[idx + 1]) - sum(max(1, min_durs_frames[k] - default_overlap) for k in range(idx + 1, n))
+            if rem_slack > 0:
+                shift = min(need_gap - cur_gap, rem_slack)
+                for k in range(idx + 1, n):
+                    start_frames[k] += shift
+
     for idx in range(n):
         ov = get_beat_transition_frames_out(beats[idx], idx, modes, default_overlap)
         if idx < n - 1:
@@ -319,45 +348,81 @@ def fetch_entity_logo_svg(slug: str) -> str:
 
 
 # ---------------------------------------------------------------------------
-# 1. Paragraph-Batch Gemini Achird TTS + Whole-Episode Single-Voice Lock
+# 1. Gemini 3.8 Flash TTS (Enceladus + Locked STYLE) + Whole-Episode Single-Voice Lock
 # ---------------------------------------------------------------------------
 
-def _call_gemini_tts_once(text: str, out_wav: Path, api_key: str, voice: str = "Achird") -> Tuple[bool, bool, str]:
-    """Single Gemini TTS request with 45s timeout. Returns (ok, retryable, reason)."""
-    url = (
-        "https://generativelanguage.googleapis.com/v1beta/models/"
-        f"gemini-2.5-flash-preview-tts:generateContent?key={api_key}"
-    )
+LOCKED_GEMINI_STYLE = (
+    "Speak as an adult Indian male documentary narrator reading Hindi written in Devanagari. "
+    "Use a neutral urban Indian accent— Hindi.Keep pitch low and grounded in the chest, with "
+    "close-mic intimacy and zero shouting.\n"
+    "Pace is deliberate and unhurried, slightly slower on dates, percentages, and contradictions."
+    "End declarative sentences with a clean downward drop; never lift the final word like a promo, "
+    "reel, or news bulletin.Ask questions flat and dry, as if noting a discrepancy in a file, not "
+    "acting surprised.Take a short breath at commas, a clear beat at full stops and em-dashes, "
+    "and a longer pause between paragraphs.\n"
+    "Say spaced letter groups smoothly as acronyms without chopping syllables.\n"
+    "Keep volume steady so quiet lines stay clear without pushing into whisper-acting.\n"
+    "Hold the exact same speaker, room feel, and restraint from the first word to the last."
+)
+
+
+def _extract_interaction_audio(body: Dict[str, Any]) -> Tuple[Optional[bytes], str]:
+    for step in reversed(body.get("steps") or []):
+        if step.get("type") == "model_output":
+            for item in reversed(step.get("content") or []):
+                if item.get("type") == "audio" and item.get("data"):
+                    return base64.b64decode(item["data"]), str(item.get("mime_type") or "audio/wav")
+    for out_item in reversed(body.get("outputs") or []):
+        if out_item.get("type") == "audio" and out_item.get("data"):
+            return base64.b64decode(out_item["data"]), str(out_item.get("mime_type") or "audio/wav")
+    return None, ""
+
+
+def _call_gemini_tts_once(text: str, out_wav: Path, api_key: str, voice: str = "Enceladus") -> Tuple[bool, bool, str]:
+    """Single Gemini 3.8 Flash TTS request via /v1beta/interactions (timeout=90s)."""
+    url = "https://generativelanguage.googleapis.com/v1beta/interactions"
     payload = {
-        "contents": [{"parts": [{"text": text}]}],
-        "generationConfig": {
-            "responseModalities": ["AUDIO"],
-            "speechConfig": {
-                "voiceConfig": {"prebuiltVoiceConfig": {"voiceName": voice}}
-            },
+        "model": "gemini-3.8-flash-tts",
+        "input": [{
+            "type": "user_input",
+            "content": [{
+                "type": "text",
+                "text": text,
+                "annotations": [{
+                    "type": "speech_metadata",
+                    "style": LOCKED_GEMINI_STYLE,
+                }],
+            }],
+        }],
+        "response_format": {"type": "audio"},
+        "generation_config": {
+            "speech_config": [{"voice": voice}],
         },
     }
     req = urllib.request.Request(
         url,
         data=json.dumps(payload).encode("utf-8"),
-        headers={"Content-Type": "application/json"},
+        headers={"Content-Type": "application/json", "x-goog-api-key": api_key},
         method="POST",
     )
     try:
-        with urllib.request.urlopen(req, timeout=40) as resp:
+        with urllib.request.urlopen(req, timeout=90) as resp:
             body = json.loads(resp.read().decode("utf-8"))
-        part = body["candidates"][0]["content"]["parts"][0]["inlineData"]
-        pcm_bytes = base64.b64decode(part["data"])
-        mime = (part.get("mimeType") or "").lower()
-        rate_m = re.search(r"rate=(\d+)", mime)
-        sr = int(rate_m.group(1)) if rate_m else 24000
+        audio_bytes, mime = _extract_interaction_audio(body)
+        if not audio_bytes:
+            return False, True, "no_audio_in_interaction"
 
         raw_wav = out_wav.with_suffix(".raw.wav")
-        with wave.open(str(raw_wav), "wb") as wf:
-            wf.setnchannels(1)
-            wf.setsampwidth(2)
-            wf.setframerate(sr)
-            wf.writeframes(pcm_bytes)
+        if audio_bytes[:4] == b"RIFF":
+            raw_wav.write_bytes(audio_bytes)
+        else:
+            rate_m = re.search(r"rate=(\d+)", mime.lower())
+            sr = int(rate_m.group(1)) if rate_m else 24000
+            with wave.open(str(raw_wav), "wb") as wf:
+                wf.setnchannels(1)
+                wf.setsampwidth(2)
+                wf.setframerate(sr)
+                wf.writeframes(audio_bytes)
 
         run_cmd([
             "ffmpeg", "-y", "-i", str(raw_wav),
@@ -379,13 +444,13 @@ def generate_gemini_tts_with_backoff(
     out_wav: Path,
     gemini_keys: List[str],
     start_key_idx: int,
-    voice: str = "Achird",
+    voice: str = "Enceladus",
 ) -> Tuple[bool, int]:
-    """Retry transient failures with backoff BEFORE rotating keys (max 2 attempts per key on timeout/429)."""
+    """Retry transient failures with backoff BEFORE rotating keys."""
     if not gemini_keys:
         return False, start_key_idx
     n_keys = len(gemini_keys)
-    backoffs = (2,)
+    backoffs = (2, 5)
 
     for offset in range(n_keys):
         k_idx = (start_key_idx + offset) % n_keys
@@ -424,11 +489,11 @@ async def generate_edge_tts_wav(text: str, out_wav: Path, voice: str = "hi-IN-Ma
 
 def group_beats_into_batches(
     beats: List[Dict[str, Any]],
-    min_beats: int = 3,
-    max_beats: int = 5,
-    max_chars: int = 540,
+    min_beats: int = 1,
+    max_beats: int = 45,
+    max_chars: int = 3500,
 ) -> List[List[int]]:
-    """Group consecutive beats into 3-5 beat paragraph batches (<= ~540 chars)."""
+    """Group consecutive beats into 1-2 large documentary calls (<= ~3500 chars) to lock voice & avoid 429s."""
     batches: List[List[int]] = []
     cur: List[int] = []
     cur_chars = 0
@@ -846,19 +911,53 @@ def _srt_ts(sec: float) -> str:
     return f"{int(h):02d}:{int(m):02d}:{whole:02d},{ms:03d}"
 
 
-def write_srt(words: List[Dict[str, Any]], out_srt: Path, chunk_size: int = 6) -> None:
+def write_srt(
+    words: List[Dict[str, Any]],
+    out_srt: Path,
+    chunk_size: int = 6,
+    beat_starts: Optional[List[float]] = None,
+) -> None:
+    """Write beat-safe subtitles (max chunk_size words per cue, never crossing beat boundaries)."""
     out_srt.parent.mkdir(parents=True, exist_ok=True)
     blocks: List[str] = []
     idx = 1
-    for i in range(0, len(words), chunk_size):
-        sl = words[i : i + chunk_size]
-        if not sl:
-            continue
+
+    if not words:
+        out_srt.write_text("", encoding="utf-8")
+        return
+
+    bounds = sorted(beat_starts) if beat_starts else []
+
+    def _beat_id_for_sec(t: float) -> int:
+        if not bounds:
+            return 0
+        b_i = 0
+        for j, bs in enumerate(bounds):
+            if t + 0.04 >= bs:
+                b_i = j
+            else:
+                break
+        return b_i
+
+    cur_slice: List[Dict[str, Any]] = []
+    cur_bid: Optional[int] = None
+    for w in words:
+        w_bid = _beat_id_for_sec(float(w["startSec"]))
+        if cur_slice and (len(cur_slice) >= chunk_size or w_bid != cur_bid):
+            blocks.append(
+                f"{idx}\n{_srt_ts(cur_slice[0]['startSec'])} --> {_srt_ts(cur_slice[-1]['endSec'])}\n"
+                f"{' '.join(x['text'] for x in cur_slice)}\n"
+            )
+            idx += 1
+            cur_slice = []
+        cur_slice.append(w)
+        cur_bid = w_bid
+
+    if cur_slice:
         blocks.append(
-            f"{idx}\n{_srt_ts(sl[0]['startSec'])} --> {_srt_ts(sl[-1]['endSec'])}\n"
-            f"{' '.join(w['text'] for w in sl)}\n"
+            f"{idx}\n{_srt_ts(cur_slice[0]['startSec'])} --> {_srt_ts(cur_slice[-1]['endSec'])}\n"
+            f"{' '.join(x['text'] for x in cur_slice)}\n"
         )
-        idx += 1
     out_srt.write_text("\n".join(blocks), encoding="utf-8")
 
 
@@ -1170,6 +1269,9 @@ def gather_photo_candidates(
     return candidates
 
 
+_VISION_503_STREAK = 0
+
+
 def score_candidates_with_vision(
     candidates: List[Dict[str, str]],
     doc_title: str,
@@ -1178,9 +1280,10 @@ def score_candidates_with_vision(
     gemini_keys: List[str],
 ) -> Tuple[Optional[int], bool]:
     """
-    One single multimodal Gemini Flash call scoring up to 4 small preview thumbnails.
-    Returns (chosen_index_or_None, allow_cutout).
+    One single multimodal Gemini 3.5 Flash-Lite call scoring up to 4 small preview thumbnails.
+    Includes a 503 overload circuit-breaker so repeated service spikes fail fast to heuristic scoring.
     """
+    global _VISION_503_STREAK
     if not candidates:
         return None, False
 
@@ -1212,7 +1315,7 @@ def score_candidates_with_vision(
                 continue
         thumb_parts.append((idx, mime, base64.b64encode(norm_bytes).decode("ascii")))
 
-    if not thumb_parts or not gemini_keys:
+    if not thumb_parts or not gemini_keys or _VISION_503_STREAK >= 2:
         return 0, False
 
     prompt = (
@@ -1235,8 +1338,8 @@ def score_candidates_with_vision(
         "generationConfig": {"responseMimeType": "application/json", "temperature": 0.1},
     }
 
-    for key in gemini_keys[:3]:
-        url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key={key}"
+    for key in gemini_keys[:2]:
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key={key}"
         req = urllib.request.Request(
             url,
             data=json.dumps(payload).encode("utf-8"),
@@ -1244,7 +1347,7 @@ def score_candidates_with_vision(
             method="POST",
         )
         try:
-            with urllib.request.urlopen(req, timeout=25) as resp:
+            with urllib.request.urlopen(req, timeout=20) as resp:
                 body = json.loads(resp.read().decode("utf-8"))
             txt = body["candidates"][0]["content"]["parts"][0]["text"].strip()
             if txt.startswith("```"):
@@ -1259,17 +1362,22 @@ def score_candidates_with_vision(
             rel_idx = int(raw_idx) if raw_idx is not None else -1
             score = int(raw_score) if raw_score is not None else 0
             allow_cut = bool(parsed.get("allow_cutout", False))
+            _VISION_503_STREAK = 0
             print(f"[vision] query='{query}' score={score} idx={rel_idx} cutout={allow_cut} ({parsed.get('reason', '')})")
             if rel_idx < 0 or rel_idx >= len(thumb_parts) or score < 6:
                 return None, False
             return thumb_parts[rel_idx][0], allow_cut
         except urllib.error.HTTPError as exc:
+            if exc.code == 503:
+                _VISION_503_STREAK += 1
             err_snippet = ""
             try:
                 err_snippet = exc.read().decode("utf-8", "ignore")[:160].replace("\n", " ")
             except Exception:
                 pass
             print(f"[vision] fallback warning (HTTP {exc.code}: {err_snippet})", file=sys.stderr)
+            if _VISION_503_STREAK >= 2:
+                break
             continue
         except Exception as exc:
             print(f"[vision] fallback warning ({type(exc).__name__})", file=sys.stderr)
@@ -1400,25 +1508,89 @@ def resolve_vault_audio(candidate: Path, vault: Optional[Path]) -> Optional[Path
     return p if p.exists() and p.stat().st_size >= 1024 else None
 
 
-def pick_vault_bgm(vault: Optional[Path], catalog: dict, mood_key: str) -> Optional[Path]:
+def _episode_seed() -> str:
+    """Stable per-episode seed so every episode gets different music while re-renders stay identical."""
+    env = os.environ.get("EPISODE_SEED", "").strip()
+    if env:
+        return env
+    try:
+        return str(json.loads(BEATS_PATH.read_text(encoding="utf-8")).get("title", "")) or "default"
+    except Exception:
+        return "default"
+
+
+def _bgm_blocklist(vault: Optional[Path]) -> List[str]:
+    """Names/substrings in vault/bgm_blocklist.json or templates/bgm_blocklist.json are never picked."""
+    terms: List[str] = []
+    candidates = [ROOT / "templates" / "bgm_blocklist.json"]
+    if vault:
+        candidates.append(vault / "bgm_blocklist.json")
+    for p in candidates:
+        try:
+            if p.exists():
+                data = json.loads(p.read_text(encoding="utf-8"))
+                items = data.get("block") if isinstance(data, dict) else data
+                terms.extend(str(x).lower() for x in (items or []) if str(x).strip())
+        except Exception:
+            pass
+    return list(dict.fromkeys(terms))
+
+
+def _audio_seconds(p: Path) -> float:
+    try:
+        out = subprocess.run(
+            ["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(p)],
+            capture_output=True, text=True, timeout=20,
+        ).stdout.strip()
+        return float(out)
+    except Exception:
+        return 0.0
+
+
+def pick_vault_bgm(vault: Optional[Path], catalog: dict, mood_key: str,
+                   seed: str = "", used: Optional[set] = None) -> Optional[Path]:
+    """Rotate tracks per episode (seeded), skip blocklisted/duplicate tracks, prefer >=45s duration."""
+    import hashlib
     if not vault:
         return None
+    blocked = _bgm_blocklist(vault)
+    used = used if used is not None else set()
     mood_list = (catalog.get("moods") or {}).get(mood_key) or []
-    for rel in mood_list:
+    pool: List[Path] = []
+    mood_paths: set[str] = set()
+    seen_real: set[str] = set()
+    for is_mood, rel in [(True, r) for r in mood_list] + [(False, r) for r in (catalog.get("bgm") or [])]:
+        if any(b in str(rel).lower() for b in blocked):
+            continue
         resolved = resolve_vault_audio(vault / rel, vault)
-        if resolved:
-            return resolved
-    for rel in (catalog.get("bgm") or []):
-        resolved = resolve_vault_audio(vault / rel, vault)
-        if resolved:
-            return resolved
-    return None
+        if not resolved:
+            continue
+        real = str(resolved.resolve())
+        if any(b in resolved.name.lower() for b in blocked):
+            continue
+        if is_mood:
+            mood_paths.add(real)
+        if real in seen_real:
+            continue
+        seen_real.add(real)
+        pool.append(resolved)
+    if not pool:
+        return None
+    fresh = [p for p in pool if str(p.resolve()) not in used] or pool
+    long_enough = [p for p in fresh if _audio_seconds(p) >= 45.0] or fresh
+    mood_pool = [p for p in long_enough if str(p.resolve()) in mood_paths]
+    cand = mood_pool or long_enough
+    h = int(hashlib.sha1(f"{seed}:{mood_key}".encode("utf-8")).hexdigest()[:8], 16)
+    pick = cand[h % len(cand)]
+    used.add(str(pick.resolve()))
+    return pick
 
 
 def build_4mood_bgm(vault: Optional[Path], catalog: dict, total_sec: float, out_bgm_wav: Path) -> List[float]:
     dur = max(total_sec + 0.8, 2.0)
     act_keys = ["hook_mystery", "rise_corporate", "suspense_crime_tension", "climax_outro"]
-    tracks = [pick_vault_bgm(vault, catalog, k) for k in act_keys]
+    _seed, _used = _episode_seed(), set()
+    tracks = [pick_vault_bgm(vault, catalog, k, _seed, _used) for k in act_keys]
 
     built_vault = False
     if all(t is not None for t in tracks):
@@ -1430,7 +1602,7 @@ def build_4mood_bgm(vault: Optional[Path], catalog: dict, total_sec: float, out_
                 run_cmd([
                     "ffmpeg", "-y", "-stream_loop", "-1", "-i", str(tr),
                     "-t", f"{seg_dur + 1.2:.3f}",
-                    "-af", "volume=-19dB,aresample=48000",
+                    "-af", "volume=-22dB,aresample=48000",
                     "-ac", "2", str(seg_wav),
                 ])
                 parts.append(seg_wav)
@@ -1525,7 +1697,7 @@ def build_sfx_lookup(vault: Optional[Path], catalog: dict) -> Dict[str, Path]:
             wav = TMP_DIR / f"sfx_{k}.wav"
             run_cmd([
                 "ffmpeg", "-y", "-i", str(src),
-                "-af", "volume=-15dB,aresample=48000",
+                "-af", "volume=-16dB,aresample=48000",
                 "-ac", "2", str(wav),
             ])
             out[k] = wav
@@ -1624,12 +1796,23 @@ async def run_pipeline() -> None:
         print("[cloud_preprocess] beats.json has 0 beats (Idle slate). Exiting cleanly.")
         return
 
+    # Auto Style Director hook if any beat lacks style or doc.autoRouteStyles is set
+    if doc.get("autoRouteStyles") or any(not str(b.get("style") or "").strip() for b in beats):
+        try:
+            sys.path.insert(0, str(ROOT / "scripts"))
+            import style_agent  # type: ignore
+
+            rep = style_agent.run_style_agent(doc, use_ai=bool(os.environ.get("GEMINI_API_KEYS") or os.environ.get("GEMINI_API_KEY")))
+            print(f"[cloud_preprocess] Style Agent routed styles: {rep}")
+        except Exception as exc:
+            print(f"[cloud_preprocess] Style Agent warning ({exc}), keeping existing beat styles", file=sys.stderr)
+
     for beat in beats:
         beat["narration"] = sanitize_spoken_text(beat.get("narration", ""))
 
     gemini_keys = parse_key_pool("GEMINI_API_KEYS", "GEMINI_API_KEY")
     pixabay_keys = parse_key_pool("PIXABAY_API_KEYS", "PIXABAY_API_KEY")
-    gemini_voice = os.environ.get("GEMINI_TTS_VOICE", "Achird").strip() or "Achird"
+    gemini_voice = os.environ.get("GEMINI_TTS_VOICE", "Enceladus").strip() or "Enceladus"
     edge_voice = os.environ.get("EDGE_TTS_VOICE", "hi-IN-MadhurNeural").strip() or "hi-IN-MadhurNeural"
     edge_rate = os.environ.get("EDGE_TTS_RATE", "+3%").strip() or "+3%"
 
@@ -1642,8 +1825,8 @@ async def run_pipeline() -> None:
     except Exception as exc:
         print(f"[whisper] Unavailable ({exc}), will use DP proportional fallback", file=sys.stderr)
 
-    # 1 & 2: Paragraph-Batch TTS + Hindi Whisper + Silence-Valley Boundary Snap (Intact Concat)
-    batches = group_beats_into_batches(beats, min_beats=3, max_beats=5, max_chars=540)
+    # 1 & 2: Gemini 3.8 Flash TTS (1-2 calls/episode) + Hindi Whisper + Silence-Valley Boundary Snap
+    batches = group_beats_into_batches(beats, min_beats=1, max_beats=45, max_chars=3500)
     batch_wavs, active_voice_label = await synthesize_all_batches(
         batches, beats, gemini_keys, gemini_voice, edge_voice, edge_rate
     )
@@ -1703,7 +1886,7 @@ async def run_pipeline() -> None:
     doc["wordTimestamps"] = all_words
 
     WORD_TS_PATH.write_text(json.dumps(all_words, ensure_ascii=False, indent=2), encoding="utf-8")
-    write_srt(all_words, SRT_PATH)
+    write_srt(all_words, SRT_PATH, chunk_size=6, beat_starts=beat_start_secs)
 
     # 3: Quota-Safe Vision Asset Intelligence + 35% B-Roll Cap + Smart rembg + CREDITS.md
     credits: List[Dict[str, str]] = []
@@ -1855,7 +2038,7 @@ async def run_pipeline() -> None:
     bgm_chain = ",".join(silence_filters) + "," if silence_filters else ""
     ffmpeg_inputs = ["-i", str(voice_norm), "-i", str(bgm_wav)]
     filter_parts = [
-        f"[1:a]{bgm_chain}anull[bgm_shaped];[bgm_shaped][0:a]sidechaincompress=threshold=0.02:ratio=6:attack=25:release=350[bgm_ducked]"
+        f"[1:a]{bgm_chain}anull[bgm_shaped];[bgm_shaped][0:a]sidechaincompress=threshold=0.015:ratio=7:attack=15:release=320[bgm_ducked]"
     ]
     mix_labels = ["[0:a]", "[bgm_ducked]"]
 
@@ -1891,7 +2074,7 @@ async def run_pipeline() -> None:
                 ffmpeg_inputs.extend(["-i", str(sfx_lookup["sub_bass_boom"])])
                 b_ms = int(t_cur * 1000)
                 lbl = f"[sfx{in_idx}]"
-                filter_parts.append(f"[{in_idx}:a]adelay={b_ms}|{b_ms},volume=1.1{lbl}")
+                filter_parts.append(f"[{in_idx}:a]adelay={b_ms}|{b_ms},volume=0.85{lbl}")
                 mix_labels.append(lbl)
                 in_idx += 1
 

@@ -1,8 +1,8 @@
 import React from 'react';
 import { interpolate, spring, useCurrentFrame, useVideoConfig } from 'remotion';
-import { EDITORIAL_FONTS, EDITORIAL_ZONES, resolveBeatZone } from '../theme/editorialTheme';
+import { EDITORIAL_FONTS } from '../theme/editorialTheme';
 import type { ResolvedAssets, ZoneMode } from '../types';
-import { SceneShell, useWordReveal } from './SceneShell';
+import { SceneShell, useScenePalette, useWordReveal } from './SceneShell';
 
 export const HeroForensicSheet: React.FC<{
   heroTitle: string;
@@ -19,7 +19,7 @@ export const HeroForensicSheet: React.FC<{
 }> = ({ heroTitle, zone, assets, sourceCitation, data }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
-  const palette = EDITORIAL_ZONES[resolveBeatZone(zone, 'spreadsheet')];
+  const palette = useScenePalette(zone, 'spreadsheet');
 
   const cols = data?.columns ?? ['FISCAL YEAR', 'REVENUE', 'NET LOSS', 'AUDIT STATUS'];
   const rows = data?.rows ?? [

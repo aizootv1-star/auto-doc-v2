@@ -1,8 +1,8 @@
 import React from 'react';
 import { interpolate } from 'remotion';
-import { EDITORIAL_FONTS, EDITORIAL_ZONES, resolveBeatZone } from '../theme/editorialTheme';
+import { EDITORIAL_FONTS } from '../theme/editorialTheme';
 import type { ResolvedAssets, ZoneMode } from '../types';
-import { SceneShell, useWordReveal } from './SceneShell';
+import { SceneShell, useScenePalette, useWordReveal } from './SceneShell';
 
 interface IsoLayer {
   title: string;
@@ -53,7 +53,7 @@ export const HeroIsometricCutaway: React.FC<{
     layers?: IsoLayer[];
   };
 }> = ({ heroTitle, zone, assets, sourceCitation, data }) => {
-  const palette = EDITORIAL_ZONES[resolveBeatZone(zone, 'isometric')];
+  const palette = useScenePalette(zone, 'isometric');
   const layers: IsoLayer[] = data?.layers ?? [
     { title: 'CONSUMER APP & SALES', metric: '150M+ Users', color: '#0284C7' },
     { title: 'ACQUISITION ENGINE', metric: '$2.4B M&A', color: '#D97706' },

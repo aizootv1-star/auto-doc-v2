@@ -1,8 +1,8 @@
 import React from 'react';
 import { interpolate } from 'remotion';
 import type { BeatQuote, ResolvedAssets, ZoneMode } from '../types';
-import { EDITORIAL_FONTS, EDITORIAL_ZONES, resolveBeatZone } from '../theme/editorialTheme';
-import { SceneShell, useWordReveal } from './SceneShell';
+import { EDITORIAL_FONTS } from '../theme/editorialTheme';
+import { SceneShell, useScenePalette, useWordReveal } from './SceneShell';
 
 interface HeroKineticQuoteProps {
   data: BeatQuote;
@@ -19,7 +19,7 @@ export const HeroKineticQuote: React.FC<HeroKineticQuoteProps> = ({
   assets,
   sourceCitation,
 }) => {
-  const palette = EDITORIAL_ZONES[resolveBeatZone(zone, 'quote')];
+  const palette = useScenePalette(zone, 'quote');
   const reveal = useWordReveal(data.highlightWord ?? data.quote, 0.25);
 
   return (

@@ -1,0 +1,10 @@
+{
+  "id": "postmortem",
+  "name": "Failed Unicorns & Business Postmortems",
+  "palette": { "bg": "#0B090C", "accent": "#EF4444", "danger": "#DC2626", "ink": "#F8FAFC" },
+  "fonts": { "hammer": "Anton", "editorial": "Playfair Display", "mono": "JetBrains Mono" },
+  "bgmMood": "suspense_crime_tension",
+  "brollCap": 0.2,
+  "preferredFamilies": ["MotionPoster", "InstrumentScan", "TechnicalDiagram", "PrintCraft"],
+  "defaultStyles": ["2.5d", "candlestick", "dossier", "evidence", "unitecon", "newswall", "halftone-dossier", "visual-investigation"]
+}

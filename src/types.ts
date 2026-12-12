@@ -65,7 +65,7 @@ export type OpuscarStyle =
 export type BeatStyle = LegacyBeatStyle | OpuscarStyle;
 
 export type ZoneMode = 'paper' | 'blueprint' | 'atlas' | 'noir';
-export type ChannelId = 'business' | 'geopolitics' | 'science' | 'mystery' | 'wealth';
+export type ChannelId = 'business' | 'geopolitics' | 'science' | 'mystery' | 'wealth' | 'postmortem';
 export type ShellMode = 'fullbleed' | 'editorial' | 'dark-cinema';
 export type TransitionMode = 'hard-cut' | 'zoom-in' | 'pan';
 export type ChartMode = 'area-trend' | 'candles';
@@ -119,6 +119,15 @@ export interface Beat25DVox {
   highlightText?: string;
   subtext?: string;
   tag?: string;
+  variant?: 'editorial' | 'odometer' | 'pin-drop' | 'evidence';
+  statFrom?: number;
+  statTarget?: number;
+  statPrefix?: string;
+  statSuffix?: string;
+  statLabel?: string;
+  figCaption?: string;
+  pinLabel?: string;
+  pinCoords?: [number, number];
 }
 
 export interface Beat3DBar {
@@ -166,6 +175,9 @@ export interface Beat {
   entities?: string[];
   imageQuery?: string;
   videoQuery?: string;
+  flowPhotoPrompt?: string;
+  flowVideoPrompt?: string;
+  colab3dPrompt?: string;
   reactionMood?: ReactionMood;
   resolvedAssets?: ResolvedAssets;
   data2d?: Beat2DData;
@@ -185,6 +197,7 @@ export interface WordTimestamp {
 
 export interface BeatsDocument {
   title: string;
+  slug?: string;
   channel?: ChannelId;
   episodeMode?: EpisodeMode;
   fps: number;
@@ -192,10 +205,10 @@ export interface BeatsDocument {
   height: number;
   transitionFrames: number;
   showBurnedSubtitles?: boolean;
-  audioDurationSec: number;
-  totalFrames: number;
+  audioDurationSec?: number;
+  totalFrames?: number;
   beats: Beat[];
-  captions: WordTimestamp[];
+  captions?: WordTimestamp[];
   wordTimestamps?: WordTimestamp[];
   beatGrid?: number[];
 }

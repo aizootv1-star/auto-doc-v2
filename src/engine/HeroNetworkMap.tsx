@@ -2,8 +2,8 @@ import React from 'react';
 import { Img, interpolate, staticFile, useCurrentFrame, useVideoConfig } from 'remotion';
 import type { BeatNetworkData, ReactionMood, ResolvedAssets, ZoneMode } from '../types';
 import { LiveNetworkPulses } from '../presets/MotionPrimitives';
-import { EDITORIAL_FONTS, EDITORIAL_ZONES, resolveBeatZone } from '../theme/editorialTheme';
-import { SceneShell, useWordReveal } from './SceneShell';
+import { EDITORIAL_FONTS } from '../theme/editorialTheme';
+import { SceneShell, useScenePalette, useWordReveal } from './SceneShell';
 
 interface HeroNetworkMapProps {
   data: BeatNetworkData;
@@ -30,7 +30,7 @@ export const HeroNetworkMap: React.FC<HeroNetworkMapProps> = ({
 }) => {
   const frame = useCurrentFrame();
   const { durationInFrames } = useVideoConfig();
-  const palette = EDITORIAL_ZONES[resolveBeatZone(zone, 'network')];
+  const palette = useScenePalette(zone, 'network');
   const logos = assets?.logos ?? [];
   const hubReveal = useWordReveal(data.hubLabel ?? data.title, 0.35);
 

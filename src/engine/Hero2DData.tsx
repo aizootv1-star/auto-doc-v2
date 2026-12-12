@@ -2,8 +2,9 @@ import React from 'react';
 import { spring, useCurrentFrame, useVideoConfig } from 'remotion';
 import type { Beat2DData, Beat2DItem, ReactionMood, ResolvedAssets, ShellMode, ZoneMode } from '../types';
 import { BrandLogoCard, CameraRig25D } from '../presets/MotionPrimitives';
-import { EDITORIAL_FONTS, EDITORIAL_ZONES, resolveBeatZone } from '../theme/editorialTheme';
-import { SceneShell, useWordReveal } from './SceneShell';
+import { useChannelId } from '../theme/channelThemes';
+import { EDITORIAL_FONTS, resolveChannelAwarePalette } from '../theme/editorialTheme';
+import { resolveShellMode, SceneShell, useWordReveal } from './SceneShell';
 
 interface Hero2DDataProps {
   data: Beat2DData;
@@ -72,7 +73,8 @@ export const Hero2DData: React.FC<Hero2DDataProps> = ({
   assets,
   sourceCitation,
 }) => {
-  const palette = EDITORIAL_ZONES[resolveBeatZone(zone, '2d')];
+  const channel = useChannelId();
+  const palette = resolveChannelAwarePalette(channel, zone, '2d', resolveShellMode(shellMode, '2d'));
 
   const numReveal = useWordReveal(String(data.value), 0.3);
   const animatedCounter = Math.round(data.value * numReveal);
@@ -90,8 +92,19 @@ export const Hero2DData: React.FC<Hero2DDataProps> = ({
       sourceCitation={sourceCitation}
       assets={assets}
     >
-      <CameraRig25D zoomPunch={1.04} tiltDeg={0.6}>
-        <div style={{ width: '100%', height: '100%', display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 36 }}>
+      <CameraRig25D zoomPunch={1.02} tiltDeg={0.5}>
+        <div
+          style={{
+            width: '100%',
+            height: '100%',
+            display: 'flex',
+            flexDirection: 'column',
+            justifyContent: 'center',
+            gap: 32,
+            padding: '16px 32px',
+            boxSizing: 'border-box',
+          }}
+        >
           {assets?.logos && assets.logos.length > 0 && (
             <div style={{ display: 'flex', gap: 14 }}>
               {assets.logos.slice(0, 3).map((logo) => (

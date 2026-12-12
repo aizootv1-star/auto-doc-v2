@@ -1,33 +1,84 @@
 import React from 'react';
-import { Img, interpolate, staticFile, useCurrentFrame } from 'remotion';
+import { Img, interpolate, spring, staticFile, useCurrentFrame, useVideoConfig } from 'remotion';
 import { MAP_HEIGHT, MAP_WIDTH, WORLD_LAND_PATHS } from '../../data/worldLandPaths';
+import { BrandLogoCard, CameraRig25D } from '../../presets/MotionPrimitives';
+import { getDarkBentoCardStyle } from '../../theme/channelThemes';
 import { EDITORIAL_FONTS } from '../../theme/editorialTheme';
-import { SceneShell, useWordReveal } from '../SceneShell';
+import { SceneShell, useCaptionsVisible, useScenePalette, useWordReveal } from '../SceneShell';
 import type { FamilyProps } from './familyUtils';
+
+interface ScanRow {
+  label: string;
+  value: string;
+}
+
+const ScanTelemetryRow: React.FC<{
+  row: ScanRow;
+  index: number;
+  accent: string;
+  ink: string;
+  mutedInk: string;
+  cardStyle: { background: string; border: string; boxShadow: string };
+}> = ({ row, index, accent, ink, mutedInk, cardStyle }) => {
+  const frame = useCurrentFrame();
+  const { fps } = useVideoConfig();
+  const rev = useWordReveal(row.value, 0.25 + index * 0.22);
+  const pop = spring({ frame: Math.max(0, frame - (6 + index * 7)), fps, config: { damping: 15, stiffness: 140 } });
+  const k = Math.max(rev, pop * 0.4);
+  return (
+    <div
+      style={{
+        ...cardStyle,
+        borderRadius: 14,
+        padding: '18px 24px',
+        display: 'flex',
+        justifyContent: 'space-between',
+        alignItems: 'center',
+        opacity: k,
+        transform: `translateX(${interpolate(k, [0, 1], [-18, 0])}px)`,
+      }}
+    >
+      <span style={{ fontFamily: EDITORIAL_FONTS.mono, fontSize: 16, fontWeight: 700, color: mutedInk }}>{row.label}</span>
+      <span style={{ fontFamily: EDITORIAL_FONTS.poster, fontSize: 48, color: index === 0 ? accent : ink }}>{row.value}</span>
+    </div>
+  );
+};
 
 export const InstrumentScan: React.FC<FamilyProps> = ({
   variant,
   heroTitle,
   displayText,
   zone,
+  shellMode,
+  allowCutout,
   assets,
   sourceCitation,
   data,
 }) => {
   const frame = useCurrentFrame();
-  const sweepDeg = (frame * 3.2) % 360;
+  const captionsVisible = useCaptionsVisible();
+  const palette = useScenePalette(zone, variant, shellMode ?? 'dark-cinema');
+  const cardStyle = getDarkBentoCardStyle(palette);
+  const sweepDeg = (frame * 3.0) % 360;
   const rev = useWordReveal(displayText ?? heroTitle, 0.3);
 
   const isThermal = variant === 'thermal-camera';
   const isXray = variant === 'security-xray';
-  const accent = isThermal ? '#F97316' : isXray ? '#38BDF8' : '#10B981';
-  const bg = isThermal ? '#1A0B2E' : isXray ? '#041E2B' : '#090D12';
-  const cutout = assets?.cutout ?? assets?.photo;
+  const accent = isThermal ? '#F97316' : isXray ? '#38BDF8' : palette.accent;
+  const cutout = allowCutout !== false && assets?.cutout ? assets.cutout : assets?.photo;
+
+  const rows: ScanRow[] = Array.isArray(data?.specs) && data.specs.length > 0
+    ? data.specs
+    : [
+        { label: 'TELEMETRY LOCK', value: displayText ?? 'ACTIVE' },
+        { label: 'SIGNAL INTEGRITY', value: data?.stat ?? 'VERIFIED' },
+      ];
 
   return (
     <SceneShell
       style={variant}
       zone={zone}
+      shellMode={shellMode ?? 'dark-cinema'}
       heroTitle={heroTitle}
       badgeText={`SCAN // ${variant.toUpperCase()}`}
       sourceCitation={sourceCitation}
@@ -35,78 +86,130 @@ export const InstrumentScan: React.FC<FamilyProps> = ({
       hideHeader
       fullBleedStage
     >
-      <div style={{ width: '100%', height: '100%', backgroundColor: bg, position: 'relative', padding: '72px 84px 160px' }}>
-        <svg width={1920} height={880} viewBox="0 0 1920 880" style={{ position: 'absolute', inset: 0, opacity: 0.65 }}>
-          {(variant === 'satellite-briefing' || variant === 'dark-documentary') &&
-            WORLD_LAND_PATHS.map((d, idx) => (
-              <path
-                key={`land-${idx}`}
-                d={d}
-                fill="rgba(16, 185, 129, 0.14)"
-                stroke="rgba(52, 211, 153, 0.35)"
-                strokeWidth={1.2}
-                transform={`scale(${1920 / MAP_WIDTH} ${880 / MAP_HEIGHT})`}
-              />
-            ))}
-          <circle cx={1420} cy={420} r={280} fill="none" stroke={accent} strokeWidth={3} strokeDasharray="8 8" />
-          <circle cx={1420} cy={420} r={170} fill="none" stroke={accent} strokeWidth={2} opacity={0.6} />
-          <line
-            x1={1420}
-            y1={420}
-            x2={1420 + Math.cos((sweepDeg * Math.PI) / 180) * 280}
-            y2={420 + Math.sin((sweepDeg * Math.PI) / 180) * 280}
-            stroke={accent}
-            strokeWidth={5}
-          />
-          {variant === 'lidar-survey' &&
-            Array.from({ length: 64 }).map((_, i) => (
-              <circle key={i} cx={1160 + ((i * 47) % 520)} cy={160 + ((i * 83) % 520)} r={3.5} fill={accent} />
-            ))}
-        </svg>
+      <CameraRig25D zoomPunch={1.03} tiltDeg={0.7}>
+        <div
+          style={{
+            width: '100%',
+            height: '100%',
+            position: 'relative',
+            padding: `60px 88px ${captionsVisible ? 186 : 72}px`,
+            boxSizing: 'border-box',
+            display: 'grid',
+            gridTemplateColumns: '1.15fr 0.85fr',
+            gap: 32,
+          }}
+        >
+          {/* Ambient Satellite Coastline + Radar Grid SVG */}
+          <svg width={1920} height={1080} viewBox="0 0 1920 1080" style={{ position: 'absolute', inset: 0, opacity: 0.42, pointerEvents: 'none' }}>
+            {(variant === 'satellite-briefing' || variant === 'dark-documentary' || variant === 'briefing-board') &&
+              WORLD_LAND_PATHS.map((d, idx) => (
+                <path
+                  key={`land-${idx}`}
+                  d={d}
+                  fill="rgba(56, 189, 248, 0.12)"
+                  stroke="rgba(56, 189, 248, 0.32)"
+                  strokeWidth={1.2}
+                  transform={`scale(${1920 / MAP_WIDTH} ${1080 / MAP_HEIGHT})`}
+                />
+              ))}
+            <circle cx={1420} cy={460} r={280} fill="none" stroke={accent} strokeWidth={2.5} strokeDasharray="8 8" />
+            <circle cx={1420} cy={460} r={170} fill="none" stroke={accent} strokeWidth={1.8} opacity={0.55} />
+            <line
+              x1={1420}
+              y1={460}
+              x2={1420 + Math.cos((sweepDeg * Math.PI) / 180) * 280}
+              y2={460 + Math.sin((sweepDeg * Math.PI) / 180) * 280}
+              stroke={accent}
+              strokeWidth={4}
+            />
+          </svg>
 
-        {cutout && (
-          <Img
-            src={staticFile(cutout)}
-            style={{
-              position: 'absolute',
-              right: 140,
-              top: 140,
-              width: 560,
-              height: 520,
-              objectFit: assets?.cutout ? 'contain' : 'cover',
-              filter: isXray
-                ? 'invert(1) hue-rotate(180deg) contrast(1.4)'
-                : isThermal
-                ? 'sepia(1) hue-rotate(-30deg) saturate(3) contrast(1.3)'
-                : 'grayscale(1) contrast(1.35)',
-              opacity: 0.85,
-            }}
-          />
-        )}
+          {/* Left Column: HUD Title + Telemetry Rows */}
+          <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', position: 'relative', zIndex: 4 }}>
+            <div style={{ opacity: rev }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+                <span style={{ fontFamily: EDITORIAL_FONTS.mono, fontSize: 18, fontWeight: 800, color: accent, letterSpacing: 4 }}>
+                  TELEMETRY // {variant.toUpperCase()}
+                </span>
+                {assets?.logos && assets.logos.length > 0 && (
+                  <div style={{ display: 'flex', gap: 8 }}>
+                    {assets.logos.slice(0, 2).map((l) => (
+                      <BrandLogoCard key={l.slug} logoPath={l.path} size={38} />
+                    ))}
+                  </div>
+                )}
+              </div>
+              <div
+                style={{
+                  fontFamily: EDITORIAL_FONTS.poster,
+                  fontSize: 88,
+                  lineHeight: 0.95,
+                  color: palette.ink,
+                  marginTop: 18,
+                  textTransform: 'uppercase',
+                }}
+              >
+                {heroTitle}
+              </div>
+              {displayText && (
+                <div style={{ fontFamily: EDITORIAL_FONTS.mono, fontSize: 48, fontWeight: 800, color: accent, marginTop: 14 }}>
+                  {displayText}
+                </div>
+              )}
+            </div>
 
-        <div style={{ maxWidth: 1020, position: 'relative', zIndex: 4, opacity: rev }}>
-          <div style={{ fontFamily: EDITORIAL_FONTS.mono, fontSize: 22, fontWeight: 800, color: accent, letterSpacing: 4 }}>
-            TELEMETRY // {variant.toUpperCase()}
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+              {rows.slice(0, 3).map((r, idx) => (
+                <ScanTelemetryRow
+                  key={idx}
+                  row={r}
+                  index={idx}
+                  accent={accent}
+                  ink={palette.ink}
+                  mutedInk={palette.mutedInk}
+                  cardStyle={cardStyle}
+                />
+              ))}
+            </div>
           </div>
+
+          {/* Right Column: Framed Evidence / Thermal Cutout */}
           <div
             style={{
-              fontFamily: EDITORIAL_FONTS.poster,
-              fontSize: 104,
-              lineHeight: 0.94,
-              color: '#F8FAFC',
-              marginTop: 18,
-              textTransform: 'uppercase',
+              ...cardStyle,
+              borderRadius: 22,
+              overflow: 'hidden',
+              position: 'relative',
+              zIndex: 4,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              padding: 24,
             }}
           >
-            {heroTitle}
+            {cutout ? (
+              <Img
+                src={staticFile(cutout)}
+                style={{
+                  width: '100%',
+                  height: '100%',
+                  objectFit: allowCutout !== false && assets?.cutout ? 'contain' : 'cover',
+                  borderRadius: 14,
+                  filter: isXray
+                    ? 'invert(1) hue-rotate(180deg) contrast(1.35)'
+                    : isThermal
+                    ? 'sepia(1) hue-rotate(-30deg) saturate(2.5) contrast(1.25)'
+                    : 'contrast(1.18)',
+                }}
+              />
+            ) : (
+              <div style={{ fontFamily: EDITORIAL_FONTS.mono, fontSize: 22, color: accent, letterSpacing: 3 }}>
+                ACTIVE SCAN // {Math.round(sweepDeg)}°
+              </div>
+            )}
           </div>
-          {(displayText || data?.reading) && (
-            <div style={{ fontFamily: EDITORIAL_FONTS.mono, fontSize: 54, fontWeight: 800, color: accent, marginTop: 24 }}>
-              {displayText ?? data?.reading}
-            </div>
-          )}
         </div>
-      </div>
+      </CameraRig25D>
     </SceneShell>
   );
 };

@@ -5,18 +5,43 @@ ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT_DIR"
 
 FORCE=false
+KEEP_RELEASE=false
 COMMIT_MSG=""
 for arg in "$@"; do
   if [ "$arg" = "--force" ]; then
     FORCE=true
+  elif [ "$arg" = "--keep-release" ]; then
+    KEEP_RELEASE=true
   elif [ -z "$COMMIT_MSG" ]; then
     COMMIT_MSG="$arg"
   fi
 done
 [ -z "$COMMIT_MSG" ] && COMMIT_MSG="chore: episode update $(date +%Y%m%d-%H%M%S)"
 
-echo "=== 1. Running Pre-Cloud Watchdog Gate (Gates 1-4, 6-9) ==="
+echo "=== 1. Archiving Episode (Local Private) & Running Pre-Cloud Watchdog ==="
+python3 scripts/episode_manager.py save --auto || true
 node scripts/watchdog_check.js --pre-cloud
+
+echo "=== 1b. Content-Quality Gate (Hook, Citations, Ledger, Style Identity, Flow Budget) ==="
+if [ "${SKIP_CONTENT_GATE:-0}" = "1" ]; then
+  echo "[content-gate] SKIPPED (SKIP_CONTENT_GATE=1)"
+else
+  LEDGER_PATH="${LEDGER:-output/claim_ledger.json}"
+  if [ -f "$LEDGER_PATH" ]; then
+    python3 scripts/beats_quality_gate.py beats.json --ledger "$LEDGER_PATH"
+    python3 scripts/claim_ledger_check.py "$LEDGER_PATH"
+  else
+    echo "[content-gate] No ledger at $LEDGER_PATH -> running beats_quality_gate without ledger."
+    python3 scripts/beats_quality_gate.py beats.json
+  fi
+fi
+
+echo "=== 1c. Staging Local Flow / Colab Media (Zero Git Bloat) ==="
+python3 scripts/flow_manifest.py stage
+if [ -f "$ROOT_DIR/tmp/media_stage.tar.gz" ]; then
+  gh release delete media-stage --yes --cleanup-tag 2>/dev/null || true
+  gh release create media-stage "$ROOT_DIR/tmp/media_stage.tar.gz" --title "Media Stage" --notes "Ephemeral Flow/Colab media stage" --prerelease
+fi
 
 HASH_FILE="$ROOT_DIR/.last_shipped_beats.sha256"
 CURRENT_BEATS_HASH="$(sha256sum beats.json | awk '{print $1}')"
@@ -29,26 +54,32 @@ if [ "$FORCE" = false ] && [ -f "$HASH_FILE" ]; then
   fi
 fi
 
-echo "=== 2. Pushing Lightweight Source & Beats to GitHub ==="
-git add beats.json src/ scripts/ .github/ channels/ public/vault_fonts/ public/assets/logos/ AGENTS.md GEMINI.md CLAUDE.md package.json pnpm-lock.yaml .env.example .gitignore
+echo "=== 2. Pushing Lightweight Engine, Templates & Beats (No Private episodes/ Leak) ==="
+git add beats.json bible/ templates/ src/ scripts/ .github/ channels/ public/vault_fonts/ public/assets/logos/ AGENTS.md GEMINI.md CLAUDE.md V7_STUDIO_CONSTITUTION.md package.json pnpm-lock.yaml .env.example .gitignore 2>/dev/null || \
+git add beats.json bible/ templates/ src/ scripts/ .github/ channels/ public/vault_fonts/ public/assets/logos/ AGENTS.md GEMINI.md CLAUDE.md package.json pnpm-lock.yaml .env.example .gitignore
 if ! git diff --cached --quiet; then
   git commit -m "$COMMIT_MSG"
 fi
 git push -u origin main
 
-echo "=== 3. Triggering V6 Cloud Factory (workflow_dispatch) ==="
+echo "=== 3. Triggering V7 Cloud Factory (workflow_dispatch) ==="
+START_TS="$(python3 -c "from datetime import datetime, timezone, timedelta; print((datetime.now(timezone.utc) - timedelta(seconds=25)).strftime('%Y-%m-%dT%H:%M:%SZ'))")"
 gh workflow run parallel-render.yml
-sleep 6
-RUN_ID=$(gh run list --workflow=parallel-render.yml --limit 1 --json databaseId --jq '.[0].databaseId')
-if [ -z "$RUN_ID" ] || [ "$RUN_ID" = "null" ]; then
-  echo "Could not find GitHub Actions run ID."
+RUN_ID=""
+for _ in $(seq 1 20); do
+  sleep 4
+  RUN_ID=$(gh run list --workflow=parallel-render.yml --limit 5 --json databaseId,createdAt --jq "[.[] | select(.createdAt >= \"$START_TS\")] | sort_by(.createdAt) | last | .databaseId // empty")
+  [ -n "$RUN_ID" ] && break
+done
+if [ -z "$RUN_ID" ]; then
+  echo "Could not find the GitHub Actions run created after dispatch."
   exit 1
 fi
 
 echo "Watching Run ID: $RUN_ID"
 gh run watch "$RUN_ID" --exit-status
 
-echo "=== 4. Downloading 4K Master + Preview + Thumbnails + SRT + Kit ==="
+echo "=== 4. Downloading Master + Preview + Thumbnails + SRT + Kit ==="
 DEST_DIR=""
 for candidate in "/sdcard/Download/Yt final video" "$HOME/storage/downloads/Yt final video" "$ROOT_DIR/output"; do
   PARENT_DIR="$(dirname "$candidate")"
@@ -66,7 +97,7 @@ TIMESTAMP="$(date +%Y%m%d_%H%M%S)"
 BUNDLE_DIR="$DEST_DIR/episode_${TIMESTAMP}"
 mkdir -p "$BUNDLE_DIR"
 
-LATEST_TAG=$(gh release list --limit 1 --json tagName --jq '.[0].tagName')
+LATEST_TAG=$(gh release list --limit 10 --json tagName --jq '[.[] | select(.tagName | startswith("render-"))][0].tagName')
 gh release download "$LATEST_TAG" --dir "$BUNDLE_DIR" --clobber
 DIRECT_URL=$(gh release view "$LATEST_TAG" --json url --jq .url)
 
@@ -79,10 +110,16 @@ mkdir -p "$ROOT_DIR/output"
 [ -f "$BUNDLE_DIR/THUMB_C.png" ] && cp -f "$BUNDLE_DIR/THUMB_C.png" "$ROOT_DIR/output/THUMB_C.png"
 [ -f "$BUNDLE_DIR/subtitles.srt" ] && cp -f "$BUNDLE_DIR/subtitles.srt" "$ROOT_DIR/output/subtitles.srt"
 
+if [ "$KEEP_RELEASE" = false ] && [ -n "$LATEST_TAG" ] && [ "$LATEST_TAG" != "null" ]; then
+  gh release delete "$LATEST_TAG" --yes --cleanup-tag 2>/dev/null || true
+  echo "[privacy] Cleaned public release $LATEST_TAG after local delivery (pass --keep-release to keep)."
+fi
+
 printf '%s\n' "$CURRENT_BEATS_HASH" > "$HASH_FILE"
+python3 scripts/episode_manager.py save --auto || true
 
 echo ""
-echo "=== V6 RENDER DELIVERED ==="
+echo "=== V7 RENDER DELIVERED ==="
 echo "Bundle Folder: $BUNDLE_DIR"
 echo "Chat Video:    $ROOT_DIR/output/latest_final.mp4"
 echo "Chat Preview:  $ROOT_DIR/output/preview_720p.mp4"

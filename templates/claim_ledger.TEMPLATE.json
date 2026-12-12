@@ -1,0 +1,32 @@
+{
+  "episode": "REPLACE-slug",
+  "claims": [
+    {
+      "id": "C01",
+      "beat": "b01",
+      "text": "One precise, checkable statement exactly as the script will say it",
+      "type": "number",
+      "value": "312 crore",
+      "framing": "fact",
+      "sensitive": false,
+      "confidence": "high",
+      "sources": [
+        {"kind": "primary", "title": "Company Annual Report FY22", "url": "https://example.com/annual-report.pdf", "locator": "p.47", "retrieved": "2026-12-11"}
+      ]
+    },
+    {
+      "id": "C02",
+      "beat": "b05",
+      "text": "Regulator X issued a show-cause notice to the company in March 2023",
+      "type": "legal",
+      "framing": "reported",
+      "attribution": "according to the regulator's order dated ...",
+      "sensitive": true,
+      "confidence": "high",
+      "sources": [
+        {"kind": "regulator", "title": "Regulator order no. ...", "url": "https://example.com/order.pdf", "locator": "para 12", "retrieved": "2026-12-11"},
+        {"kind": "news", "title": "Newspaper report headline", "url": "https://news.example.org/story", "retrieved": "2026-12-11"}
+      ]
+    }
+  ]
+}

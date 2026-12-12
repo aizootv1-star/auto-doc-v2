@@ -1,4 +1,4 @@
-import type { BeatStyle, ResolvedAssets, ZoneMode } from '../../types';
+import type { BeatStyle, ResolvedAssets, ShellMode, SubBeatCue, ZoneMode } from '../../types';
 
 export interface FamilyProps {
   variant: BeatStyle;
@@ -6,6 +6,9 @@ export interface FamilyProps {
   displayText?: string;
   narration?: string;
   zone?: ZoneMode;
+  shellMode?: ShellMode;
+  allowCutout?: boolean;
+  subBeats?: SubBeatCue[];
   assets?: ResolvedAssets;
   sourceCitation?: string;
   data?: Record<string, any>;

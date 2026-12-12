@@ -2,8 +2,8 @@ import React from 'react';
 import { ThreeCanvas } from '@remotion/three';
 import { interpolate, useCurrentFrame, useVideoConfig } from 'remotion';
 import type { Beat3DScene, ReactionMood, ResolvedAssets, ShellMode, ZoneMode } from '../types';
-import { EDITORIAL_FONTS, EDITORIAL_ZONES, resolveBeatZone } from '../theme/editorialTheme';
-import { SceneShell, useCaptionsVisible, useWordReveal } from './SceneShell';
+import { EDITORIAL_FONTS } from '../theme/editorialTheme';
+import { SceneShell, useCaptionsVisible, useScenePalette, useWordReveal } from './SceneShell';
 
 interface Hero3DSceneProps {
   data: Beat3DScene;
@@ -26,7 +26,7 @@ export const Hero3DScene: React.FC<Hero3DSceneProps> = ({
   const frame = useCurrentFrame();
   const { width, height, durationInFrames } = useVideoConfig();
   const captionsVisible = useCaptionsVisible();
-  const palette = EDITORIAL_ZONES[resolveBeatZone(zone, '3d')];
+  const palette = useScenePalette(zone, '3d', shellMode);
   const accent = data.accentColor ?? palette.accentSecondary;
 
   const rotY = interpolate(frame, [0, durationInFrames], [0, Math.PI * 0.85]);

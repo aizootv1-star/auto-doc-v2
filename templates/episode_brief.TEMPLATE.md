@@ -1,0 +1,13 @@
+# EPISODE BRIEF (fill before research; 5 minutes)
+- slug:
+- channel series: BUSINESS | FAILED-UNICORNS | MARKET | CORRIDOR | MYSTERY | SCIENCE
+- series: POSTMORTEM | FORENSICS | RED-FLAG-REPLAY | NUMBER-DETECTIVE
+- the ONE NUMBER (the number the whole episode orbits):
+- central question (one sentence a stranger would click):
+- the popular story (what most people believe):
+- our counter-reading (what the documents actually show):
+- protagonist (a person/decision, not just a company):
+- primary documents we expect to find (filings, orders, annual reports, regulator notices):
+- Indian-viewer relevance ("aapke liye"): EMI / UPI / job / SIP / savings / startup career
+- legal sensitivity (1 low - 5 high) + how we frame it (reported / alleged / court-found):
+- target length (min): 9-12

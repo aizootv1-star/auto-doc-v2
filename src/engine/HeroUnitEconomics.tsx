@@ -1,9 +1,9 @@
 import React from 'react';
 import { interpolate } from 'remotion';
 import { CameraRig25D } from '../presets/MotionPrimitives';
-import { EDITORIAL_FONTS, EDITORIAL_ZONES, resolveBeatZone } from '../theme/editorialTheme';
+import { EDITORIAL_FONTS } from '../theme/editorialTheme';
 import type { ResolvedAssets, ShellMode, ZoneMode } from '../types';
-import { SceneShell, useWordReveal } from './SceneShell';
+import { SceneShell, useScenePalette, useWordReveal } from './SceneShell';
 
 interface EconStep {
   label: string;
@@ -47,7 +47,7 @@ export const HeroUnitEconomics: React.FC<{
     steps?: EconStep[];
   };
 }> = ({ heroTitle, zone, shellMode, assets, sourceCitation, data }) => {
-  const palette = EDITORIAL_ZONES[resolveBeatZone(zone, 'unitecon')];
+  const palette = useScenePalette(zone, 'unitecon', shellMode);
   const steps: EconStep[] = data?.steps ?? [
     { label: 'GROSS REVENUE', value: '₹5,298 Cr', kind: 'in' },
     { label: 'MARKETING & CAC', value: '-₹4,100 Cr', kind: 'cost' },

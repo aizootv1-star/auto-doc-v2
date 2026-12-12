@@ -1,43 +1,37 @@
-# `auto-doc-v2` — Single Source of Truth (`V6 Studio`)
+# `auto-doc-v2` — Single Source of Truth (`V7 Smart Cloud Studio`)
 
-**Workspace Lock**: `/data/user/0/ai.antigem/files/home/auto-doc-v2` (Android phone = lightweight planning/QA; GitHub Actions = heavy TTS/Whisper/media/4K60 render).
+**Workspace Lock**: `/data/user/0/ai.antigem/files/home/auto-doc-v2`
+- **Phone (`Termux/AntiGem`)** = Lightweight Control Room ONLY (research, `v7_draft.py`, Flow batch queue, `watchdog_check.js --pre-cloud`, `ship_and_fetch.sh`). Never run heavy TTS, Whisper, `rembg`, or Remotion rendering on phone.
+- **GitHub Cloud (`5–20` parallel PCs)** = TTS (`Enceladus`), `faster-whisper`, optional Pixabay, `rembg`, 4-mood `-14 LUFS` mix, 4K60 Remotion shard rendering, 12-tile QA contact sheet.
+- **Google Flow** = Unlimited batch photos (`flowPhotoPrompt`, 0 video credits) + strict-budget hero videos (`flowVideoPrompt`, max `3–4` per episode with Upscale from 1,050/day credits).
+- **Google Colab (`T4 GPU`)** = On-demand only for custom 3D Blender / Three.js hero clips (`colab3dPrompt`), always disconnected after export.
 
 ---
 
-## 1. Story, Hook & Episode Modes
-- **Conflict / Stakes Cold-Open Hook**: Open EVERY episode in seconds `0–10` with concrete stakes, conflict, money trapped, or systemic paradox — **never** a Wikipedia summary or chronological bio intro.
-- **Narration & Evidence**: Natural Hinglish/Hindi spoken text (`0` markdown/`[tags]`/`*`), backed by `python3 scripts/web_research.py` (`output/research_brief.json`) and genuine per-beat `sourceCitation` (zero invented URLs, years, or fake quotes).
-- **Episode Modes (`episodeMode` in `beats.json`)**:
-  - `full` (default, 16:9 `1920x1080`): `>= 70` beats, `>= 480s` (`8–12 min` target).
-  - `short-test`: explicit engine QA (`>= 10` beats).
-  - `shorts-9x16`: explicit vertical `1080x1920` (`>= 8` beats, `<= 90s`).
+## 1. Zero-Data-Loss & Pre-Set Pipeline (Always Run in Order)
+1. `python3 scripts/v7_doctor.py` — Verify local CLIs, keys, secrets, and watchdog status.
+2. `python3 scripts/episode_manager.py new <slug> --channel <niche> --mode <full|short-test|shorts-9x16>` — Archives any active episode into `episodes/<slug>/` before starting fresh.
+3. `python3 scripts/web_research.py "<topic>"` — Gather live factual brief into `output/research_brief.json`.
+4. `python3 scripts/v7_draft.py "<topic>" --slug <slug> --channel <niche> --mode <mode>` — Uses your **Google AI Studio API keys** (`GEMINI_API_KEYS`, 0 Antigravity chat quota!) + `bible/` Style Bibles + `style_agent.py` to craft `beats.json`.
+5. `python3 scripts/flow_manifest.py extract --max-hero-videos 4` — Extracts unlimited Flow photo prompts + max 4 hero video prompts (`output/flow_batch_prompts.txt`).
+   - Run `deepx-google-flow` batch generation → download into a folder → `python3 scripts/flow_manifest.py ingest <folder>`.
+6. `bash scripts/ship_and_fetch.sh "feat: <slug>"` — Auto-archives episode, stages Flow/Colab media into rolling `media-stage` release (zero git bloat!), runs 5–20 GitHub Cloud PCs, and delivers `final_video.mp4` + `preview_720p.mp4` + `qa_grid.png` + 3 thumbnails + SRT to `/sdcard/Download/Yt final video/` and `output/`.
 
-## 2. Asymmetric Pacing & Editorial Rhythm
-- Mix `~1.8s–3s` sharp punch beats with `4s–6s+` deep evidence/data breakdowns (`subBeats` staggered reveals + continuous `CameraRig25D` micro-drift).
-- **Anti-Robotic Lock**: When `beats.length >= 8`, narration word-count `stdDev >= 2.5` and **zero** `3+` consecutive beats cloned within a `±1` word band. Any beat `> 3.5s` must carry real sub-motion (`subBeats`, `entities`, `imageQuery`, `videoQuery`, `reactionMood`, or multi-item chart/table data).
+---
 
-## 3. 9 High-Craft Core Engines & Visual Rules
-Prioritize these 9 purpose-built engines in `src/engine/` (out of 19 Core + 99 Lemo-Opuscar `src/engine/families/` = 118 styles; **zero consecutive duplicate `style`**, **zero consecutive duplicate `sfx`**):
-1. `2.5d` (`Hero25DVox`) — Cutout/portrait hook (`fullbleed` / `editorial`, `CameraRig25D`)
-2. `dossier` (`HeroDossierCard`) — Forensic case dossier with verified `facts[]` & header `stamp`
-3. `candlestick` (`HeroCandlestickWipe`) — **`chartMode: 'area-trend'` mandatory for `%`/share data** (`'candles'` strictly for OHLC price data)
-4. `archival` (`HeroArchivalVideo`) — Full-bleed documentary video/evidence (`shellMode: 'dark-cinema'` / `'fullbleed'`)
-5. `geomap` (`HeroGeoMap`) — Natural Earth routes (`src/data/worldLandPaths.ts`), `r=5..6` pulsing pin & multi-`destinations[]`
-6. `evidence` (`HeroEvidenceBoard`) — Noir evidence wall & linked investigation nodes
-7. `newswall` (`HeroNewsWall`) — Sequential press clipping cards with yellow highlighter marker sweep
-8. `rivalry` (`HeroSplitRivalry`) — Head-to-head dual-entity comparison (`leftName`/`rightName` + SVG logos)
-9. `unitecon` (`HeroUnitEconomics`) — Cost/revenue breakdown (`steps[]`: `in`/`cost`/`loss`)
+## 2. Visual, Pacing & Credit Rules (V7 Upgrade)
+- **Hook & Arc**: Open `0–10s` (Beat 0) with concrete conflict/stakes + a `flowVideoPrompt` hero clip or `2.5d`/`candlestick`/`news-package`. Never start with a slow logo or chronological bio.
+- **Flow-First Hybrid Media (Pixabay is OPTIONAL `0–15%`, NEVER forced)**:
+  - Primary custom visuals: Unlimited Google Flow photos + Remotion 118 styles (`CameraRig25D`, `HeroGeoMap`, `HeroNewsWall`, `HeroUnitEconomics`, `HeroDossierCard`, `HeroSplitRivalry`, `HeroCandlestickWipe`).
+  - Hero motion (`<= 4` clips/episode): Google Flow upscaled video hooks (`flowVideoPrompt`) or Colab T4 3D (`colab3dPrompt`).
+  - Optional Stock (`0–15%`): `videoQuery` / `imageQuery` ONLY when real-world authentic footage genuinely beats custom visuals.
+- **Anti-Robotic Pacing**: Mix `1.8s–2.8s` punch beats with `4.0s–6.5s` evidence breakdowns (`wordCount stdDev >= 2.5`), zero consecutive duplicate `style` or `sfx`, max `2` consecutive `pan` transitions.
+- **One Focal Text (`<= 4` words)**: Never duplicate text across `hero`, `displayText`, and `subtext`. Keep `showBurnedSubtitles: false` by default (`subtitles.srt` handles CC).
+- **Voiceover & Mix**: Gemini 3.8 Flash TTS (`Enceladus`) with locked documentary `speech_metadata.style` (`-14 LUFS`, `-1.5 dBTP`, `0.35s–0.45s` silence before major reveals). Whole-episode `edge-tts` fallback only — never mix voices mid-video.
 
-- **One Focal Text (`<= 4` words)**: Short punchy `displayText` (`<= 4` words ideal, `>= 48px–140px` hammer scale). **Never duplicate** focal text (`hero === displayText`, `displayText === subtext/caption`, or `displayText === data25d.headline`).
-- **Burned Subtitles**: Off by default (`showBurnedSubtitles: false`, `subtitles.srt` handles YouTube CC). Whenever enabled, respect bottom safe-zone (`>= 168–195px`).
-- **Deterministic Transitions (`0ms` A/V Sync Lock)**: `src/engine/transitionUtils.ts` ↔ `scripts/cloud_preprocess.py` ↔ `scripts/watchdog_check.js` share identical `transitionFramesOut` (`0` for `hard-cut`/last beat, `12` otherwise) with **max `2` consecutive `'pan'`** transitions.
+---
 
-## 4. Media, Audio & Security Locks
-- **ZERO AI-Generated Images**: Real stock photos/videos (Pixabay/Openverse/Wikimedia) filtered by `METADATA_BLOCKLIST` + single-call Gemini Vision relevance scoring, `rembg` cutouts only on isolated foreground subjects (`allow_cutout` + not panoramas/crowds), vector SVGs (`public/assets/logos/`), and code graphics only. `videoQuery` capped at `<= 35%` beats.
-- **Audio & Single-Voice Lock (`scripts/cloud_preprocess.py`)**: 3–5 beat paragraph batches to Gemini `Achird` TTS (`timeout=45s`, `2s/5s/10s` backoff, whole-episode `edge-tts` fallback only — never mid-video voice switch), `faster-whisper` (`language="hi"`) + Hinglish/Devanagari DP + silence-valley snap, broadcast vocal chain (`-14 LUFS`, `-1.5 dBTP`).
-- **Remotion Determinism & Privacy**: Use `useCurrentFrame()`, `spring()`, `interpolate()` cleanly; never hooks inside `.map()`, never `useFrame()`, never `Math.random()`. Never track `.env` or `.agents/` (`.agents/` internal playbooks stay local via `.gitignore`).
-
-## 5. Phone-to-Cloud Pipeline Commands
-1. Research & 4-pass script: `python3 scripts/web_research.py "<topic>"` → craft `beats.json` (guided by `.agents/` playbooks).
-2. Pre-cloud QA: `node scripts/watchdog_check.js --pre-cloud` (all 9 gates, including Gate 6 quality locks).
-3. Ship & fetch 4K master: `bash scripts/ship_and_fetch.sh [--force] ["commit msg"]` (blocks duplicate `beats.json` SHA256 via `.last_shipped_beats.sha256` unless `--force`; runs `.github/workflows/parallel-render.yml` Jobs 1–4 with `VAULT_DEPLOY_KEY` + 4K stitch + 12-tile QA freeze check → delivers to phone + `output/`).
+## 3. Agent Deployment Discipline (Save Antigravity Quota)
+- **1 Main Agent** for planning, `beats.json` polish, and post-QA fixes (`Medium` thinking for fixes; `High` only for final review).
+- **Flow Batch Agent** deployed ONLY when generating `output/flow_manifest.json` assets via `deepx-google-flow`.
+- **Zero local `/swarm` on fixes or rendering**: GitHub Actions (`5–20` runners) is your free parallel swarm.

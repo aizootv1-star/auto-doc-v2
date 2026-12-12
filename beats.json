@@ -1,376 +1,390 @@
 {
-  "title": "UPI vs Visa & Mastercard: How India Broke the Card Duopoly",
+  "title": "10-Minute Delivery Economics: Rs 11,000 Cr Truth",
+  "slug": "qcom-10min-test",
   "channel": "business",
-  "episodeMode": "short-test",
-  "fps": 60,
-  "width": 1920,
-  "height": 1080,
-  "transitionFrames": 12,
+  "episodeMode": "shorts-9x16",
+  "fps": 30,
+  "width": 1080,
+  "height": 1920,
+  "transitionFrames": 10,
   "showBurnedSubtitles": false,
-  "audioDurationSec": 52.6,
-  "totalFrames": 3156,
+  "audioDurationSec": 0,
+  "totalFrames": 0,
+  "captions": [],
+  "wordTimestamps": [],
   "beats": [
     {
-      "id": "beat_01_hook",
-      "style": "2.5d",
-      "zone": "paper",
-      "shellMode": "fullbleed",
-      "transitionMode": "hard-cut",
-      "transitionFramesOut": 0,
-      "worldPos": { "x": 0, "y": 0, "zoom": 1.0 },
-      "hero": "3% CARD TOLLGATE",
-      "narration": "हर स्वाइप पर तीन प्रतिशत गायब!",
-      "displayText": "3% SWIPE TAX",
-      "sourceCitation": "RBI MDR Guidelines (2018)",
-      "sfx": "paper_slap",
-      "durationInFrames": 144,
-      "entities": ["visa", "mastercard", "upi"],
-      "imageQuery": "smartphone upi qr payment shop",
-      "allowCutout": true,
-      "reactionMood": "shock",
-      "data25d": {
-        "headline": "3% CARD TOLLGATE",
-        "highlightText": "RETAIL MARGINS DRAINED",
-        "subtext": "Every card swipe bled private network fees",
-        "tag": "COLD OPEN"
-      },
-      "subBeats": [
-        { "atRatio": 0.4, "focus": "stat", "zoom": 1.06 }
-      ]
-    },
-    {
-      "id": "beat_02_lobby_friction",
-      "style": "evidence",
-      "zone": "noir",
-      "shellMode": "dark-cinema",
-      "transitionMode": "zoom-in",
-      "transitionFramesOut": 12,
-      "worldPos": { "x": 1800, "y": -200, "zoom": 1.0 },
-      "hero": "GLOBAL CARD LOBBY FRICTION",
-      "narration": "दो हज़ार अठारह में भारत के डिजिटल पेमेंट पर विदेशी कार्ड नेटवर्क का कब्ज़ा था, और उन्होंने मुफ़्त लोकल रेल का विरोध किया।",
-      "displayText": "FOREIGN CARD GRIP",
-      "sourceCitation": "RBI Payment Systems & Reuters (2018-2020)",
-      "sfx": "sub_bass_boom",
-      "durationInFrames": 396,
-      "entities": ["visa", "mastercard", "npci"],
-      "imageQuery": "mumbai stock exchange financial district",
-      "allowCutout": false,
-      "reactionMood": "warning",
-      "sceneData": {
-        "clockTag": "2018 CONFLICT",
-        "nodes": [
-          { "title": "43% CARD SHARE", "detail": "Foreign card rails dominated digital retail spending" },
-          { "title": "FEE & DATA FIGHT", "detail": "Global lobbies flagged zero-fee domestic rules" },
-          { "title": "RBI LOCAL RULE", "detail": "Mandated domestic servers for Indian payment data" }
-        ]
-      },
-      "subBeats": [
-        { "atRatio": 0.25, "focus": "node-1" },
-        { "atRatio": 0.62, "focus": "node-2" }
-      ]
-    },
-    {
-      "id": "beat_03_unitecon",
-      "style": "unitecon",
-      "zone": "paper",
-      "shellMode": "editorial",
-      "transitionMode": "pan",
-      "transitionFramesOut": 12,
-      "worldPos": { "x": 3800, "y": 240, "zoom": 1.0 },
-      "hero": "CARD FEES VS ZERO",
-      "narration": "क्रेडिट कार्ड दो से तीन प्रतिशत काटते थे, जबकि छोटा यूपीआई बिल्कुल शून्य।",
-      "displayText": "2-3% VS 0% FEE",
-      "sourceCitation": "RBI Merchant Discount Circular (2019)",
-      "sfx": "data_tally_ticks",
-      "durationInFrames": 240,
-      "entities": ["visa", "upi", "rupay"],
-      "allowCutout": false,
-      "sceneData": {
-        "steps": [
-          { "label": "CARD MDR", "value": "2% - 3%", "kind": "loss" },
-          { "label": "SETTLEMENT", "value": "T+2 DAYS", "kind": "cost" },
-          { "label": "UPI RETAIL", "value": "0% MDR", "kind": "in" },
-          { "label": "RUPAY DEBIT", "value": "ZERO FEE", "kind": "in" }
-        ]
-      },
-      "subBeats": [
-        { "atRatio": 0.3, "focus": "steps-2" },
-        { "atRatio": 0.65, "focus": "steps-4" }
-      ]
-    },
-    {
-      "id": "beat_04_archival",
+      "id": "b00",
       "style": "archival",
       "zone": "noir",
       "shellMode": "fullbleed",
-      "showCaptions": true,
-      "transitionMode": "hard-cut",
-      "transitionFramesOut": 0,
-      "worldPos": { "x": 5800, "y": 240, "zoom": 1.0 },
-      "hero": "ZERO HARDWARE QR CODE",
-      "narration": "फिर एक छोटे कागज़ ने पूरा खेल ही पलट दिया।",
-      "displayText": "QR PER STALL",
-      "sourceCitation": "NPCI Merchant Network Data (2024)",
-      "sfx": "shutter_click",
-      "durationInFrames": 144,
-      "entities": ["upi", "bhim"],
-      "videoQuery": "indian street vendor qr code scan",
-      "allowCutout": false,
+      "hero": "10-Minute Dark Store Rush",
+      "displayText": "₹11,000 CR / MONTH",
+      "narration": "11,000 करोड़, और 10 मिनट का खेल।",
+      "sourceCitation": "Digital in Asia Report 2026",
+      "durationInFrames": 100,
+      "worldPos": {
+        "x": 0,
+        "y": 0
+      },
+      "flowVideoPrompt": "Vertical 9:16 cinematic dark warehouse aisle with glowing amber shelf lights, delivery picker rushing past steel racks in moody contrast, shallow depth of field, documentary film look, no text",
       "sceneData": {
-        "caption": "NO EXPENSIVE SWIPE MACHINE",
-        "yearTag": "GROUND REALITY"
+        "caption": "INDIA QUICK-COMMERCE GMV · 2026",
+        "yearTag": "FILE 01"
       },
-      "subBeats": [
-        { "atRatio": 0.45, "focus": "caption" }
-      ]
+      "resolvedAssets": {
+        "video": "assets/flow/qcom-10min-test/b00.mp4"
+      }
     },
     {
-      "id": "beat_05_network",
-      "style": "network",
-      "zone": "atlas",
-      "shellMode": "editorial",
-      "transitionMode": "pan",
-      "transitionFramesOut": 12,
-      "worldPos": { "x": 7900, "y": -180, "zoom": 1.0 },
-      "hero": "NPCI OPEN BANK RAIL",
-      "narration": "एनपीसीआई ने प्राइवेट टोलगेट हटाकर ओपन बैंक रेल बनाई, जिससे भीम, गूगल पे, फोनपे, पेटीएम और रूपे तुरंत आपस में जुड़े।",
-      "displayText": "ONE INTEROPERABLE SWITCH",
-      "sourceCitation": "NPCI Unified Payments Architecture Spec",
-      "sfx": "map_ping",
-      "durationInFrames": 372,
-      "entities": ["npci", "bhim", "gpay", "phonepe"],
-      "allowCutout": false,
-      "dataNetwork": {
-        "title": "NPCI OPEN RAIL",
-        "subtitle": "REAL-TIME BANK-TO-BANK SWITCH",
-        "hubLabel": "NPCI UPI"
-      },
-      "subBeats": [
-        { "atRatio": 0.35, "focus": "links" },
-        { "atRatio": 0.7, "focus": "hub" }
-      ]
-    },
-    {
-      "id": "beat_06_candlestick",
-      "style": "candlestick",
-      "zone": "noir",
-      "shellMode": "dark-cinema",
-      "chartMode": "area-trend",
-      "transitionMode": "hard-cut",
-      "transitionFramesOut": 0,
-      "worldPos": { "x": 9900, "y": -180, "zoom": 1.0 },
-      "hero": "CARD VOLUME SHARE COLLAPSE",
-      "narration": "नतीजा यह हुआ कि भारत के डिजिटल पेमेंट में कार्ड्स का हिस्सा तैंतालीस प्रतिशत से गिरकर इक्कीस प्रतिशत तक आ गया।",
-      "displayText": "43% TO 21% DROP",
-      "sourceCitation": "RBI & NPCI Retail Payments Data (2018-2025)",
-      "sfx": "sub_bass_boom",
-      "durationInFrames": 348,
-      "entities": ["visa", "mastercard", "upi"],
-      "allowCutout": false,
-      "reactionMood": "warning",
-      "sceneData": {
-        "ticker": "CARD SHARE (%)",
-        "dropStat": "43% -> 21%",
-        "unit": "%",
-        "candles": [
-          { "label": "2018", "open": 41, "close": 43, "high": 45, "low": 39 },
-          { "label": "2020", "open": 43, "close": 35, "high": 43, "low": 33 },
-          { "label": "2022", "open": 35, "close": 28, "high": 36, "low": 27 },
-          { "label": "2024", "open": 28, "close": 23, "high": 29, "low": 22 },
-          { "label": "2025", "open": 23, "close": 21, "high": 24, "low": 19 }
-        ]
-      },
-      "subBeats": [
-        { "atRatio": 0.35, "focus": "area" },
-        { "atRatio": 0.72, "focus": "drop" }
-      ]
-    },
-    {
-      "id": "beat_07_dossier",
+      "id": "b01",
       "style": "dossier",
-      "zone": "paper",
-      "shellMode": "editorial",
-      "transitionMode": "zoom-in",
-      "transitionFramesOut": 12,
-      "worldPos": { "x": 11900, "y": 220, "zoom": 1.0 },
-      "hero": "18 BILLION MONTHLY TXNS",
-      "narration": "अठारह बिलियन मासिक लेनदेन पार हो चुके।",
-      "displayText": "18B+ MONTHLY",
-      "sourceCitation": "NPCI UPI Product Statistics (FY 2024-25)",
-      "sfx": "paper_slap",
-      "durationInFrames": 150,
-      "entities": ["upi", "npci", "gpay", "phonepe"],
-      "imageQuery": "mobile payment qr counter store",
-      "allowCutout": true,
+      "zone": "noir",
+      "hero": "Quick Commerce Scale 2026",
+      "displayText": "GMV DOUBLED 2026",
+      "narration": "2026 में भारत का क्विक कॉमर्स हर महीने 11,000 करोड़ पार कर गया।",
+      "sourceCitation": "Digital in Asia Report 2026",
+      "durationInFrames": 185,
+      "worldPos": {
+        "x": 2100,
+        "y": 0
+      },
+      "flowPhotoPrompt": "Vertical dark editorial desk flatlay with glowing amber ledger paper, barcode scanner, grocery delivery crate silhouette, dramatic chiaroscuro lighting, no text",
       "sceneData": {
-        "stamp": "VERIFIED",
-        "caseId": "NPCI FY25",
+        "stamp": "EXHIBIT A",
         "facts": [
-          { "label": "MONTHLY TXNS", "value": "18B+ VOL", "highlight": true },
-          { "label": "MEMBER BANKS", "value": "600+ LIVE" },
-          { "label": "RETAIL P2P", "value": "0% FEE" }
-        ],
-        "summary": "Instant bank-to-bank retail scale"
-      },
-      "subBeats": [
-        { "atRatio": 0.4, "focus": "facts" }
-      ]
-    },
-    {
-      "id": "beat_08_rivalry",
-      "style": "rivalry",
-      "zone": "paper",
-      "shellMode": "editorial",
-      "transitionMode": "pan",
-      "transitionFramesOut": 12,
-      "worldPos": { "x": 14000, "y": -140, "zoom": 1.0 },
-      "hero": "UPI RUPAY VS DUOPOLY",
-      "narration": "आज अस्सी प्रतिशत से ज़्यादा डिजिटल लेनदेन यूपीआई पर चलते हैं, और रूपे ने भी कार्ड बाज़ार में सेंध लगाई।",
-      "displayText": "80%+ VOL VS 21%",
-      "sourceCitation": "RBI Digital Payments Index & NPCI FY25",
-      "sfx": "whoosh",
-      "durationInFrames": 342,
-      "entities": ["visa", "mastercard", "upi", "rupay"],
-      "imageQuery": "mumbai stock exchange financial district",
-      "allowCutout": false,
-      "sceneData": {
-        "leftName": "VISA + MASTERCARD",
-        "leftStat": "~21% VOL",
-        "leftLogoSlug": "visa",
-        "rightName": "UPI + RUPAY",
-        "rightStat": "80%+ VOL",
-        "rightLogoSlug": "rupay"
-      },
-      "subBeats": [
-        { "atRatio": 0.3, "focus": "left" },
-        { "atRatio": 0.65, "focus": "right" }
-      ]
-    },
-    {
-      "id": "beat_09_newswall",
-      "style": "newswall",
-      "zone": "paper",
-      "shellMode": "editorial",
-      "transitionMode": "zoom-in",
-      "transitionFramesOut": 12,
-      "worldPos": { "x": 16000, "y": 160, "zoom": 1.0 },
-      "hero": "INTERCHANGE POLICY REALITY CHECK",
-      "narration": "वॉलेट इंटरचेंज नियम आने पर भी आम बैंक यूपीआई मुफ़्त ही रहा।",
-      "displayText": "RETAIL STAYED FREE",
-      "sourceCitation": "NPCI PPI Interchange Circular & Reuters",
-      "sfx": "marker_scritch",
-      "durationInFrames": 246,
-      "entities": ["upi", "razorpay", "paytm"],
-      "allowCutout": false,
-      "sceneData": {
-        "headlines": [
           {
-            "outlet": "REUTERS",
-            "date": "2023",
-            "title": "NPCI clarifies normal bank-to-bank UPI stays zero-fee for customers"
+            "label": "Monthly GMV",
+            "value": "₹11,000 Cr"
           },
           {
-            "outlet": "BUSINESS STANDARD",
-            "date": "2024",
-            "title": "RuPay credit card on UPI drives surging domestic merchant spend"
+            "label": "Market Leader",
+            "value": "Blinkit"
           },
           {
-            "outlet": "RBI BULLETIN",
-            "date": "2025",
-            "title": "UPI handles over four-fifths of India retail digital payments"
+            "label": "Year",
+            "value": "2026"
           }
         ]
       },
-      "subBeats": [
-        { "atRatio": 0.25, "focus": "clip-1" },
-        { "atRatio": 0.65, "focus": "clip-3" }
-      ]
+      "resolvedAssets": {
+        "photo": "assets/flow/qcom-10min-test/b01.webp"
+      }
     },
     {
-      "id": "beat_10_geomap",
-      "style": "geomap",
-      "zone": "atlas",
-      "shellMode": "fullbleed",
-      "transitionMode": "pan",
-      "transitionFramesOut": 12,
-      "worldPos": { "x": 18100, "y": 0, "zoom": 1.0 },
-      "hero": "INDIA EXPORTS PUBLIC RAILS",
-      "narration": "अब मुंबई से निकलकर यूपीआई सिंगापुर, यूएई और फ्रांस तक फैल रहा है, जहां भारतीय यात्री सीधे स्कैन करके पेमेंट करते हैं।",
-      "displayText": "MUMBAI TO GLOBAL",
-      "sourceCitation": "NPCI International & Natural Earth 110m",
-      "sfx": "map_ping",
-      "durationInFrames": 372,
-      "entities": ["npci", "upi", "bhim"],
-      "allowCutout": false,
-      "sceneData": {
-        "origin": "MUMBAI",
-        "destination": "SINGAPORE",
-        "destinations": ["SINGAPORE", "UAE", "FRANCE"],
-        "metric": "7+ NATIONS LIVE"
-      },
-      "subBeats": [
-        { "atRatio": 0.35, "focus": "arcs" },
-        { "atRatio": 0.72, "focus": "hubs" }
-      ]
-    },
-    {
-      "id": "beat_11_archival_scale",
-      "style": "archival",
+      "id": "b02",
+      "style": "evidence",
       "zone": "noir",
-      "shellMode": "dark-cinema",
-      "showCaptions": true,
-      "transitionMode": "hard-cut",
-      "transitionFramesOut": 0,
-      "worldPos": { "x": 20100, "y": 0, "zoom": 1.0 },
-      "hero": "SOVEREIGN DIGITAL RAIL MODEL",
-      "narration": "आज दुनिया भारत का मॉडल देखती है।",
-      "displayText": "GLOBAL MODEL",
-      "sourceCitation": "BIS & IMF Digital Public Infrastructure Brief",
-      "sfx": "shutter_click",
-      "durationInFrames": 144,
-      "entities": ["upi", "npci"],
-      "videoQuery": "mumbai stock exchange financial district",
-      "allowCutout": false,
-      "sceneData": {
-        "caption": "PUBLIC INFRASTRUCTURE AT NATIONAL SCALE",
-        "yearTag": "GLOBAL IMPACT"
+      "hero": "Profitability Question",
+      "displayText": "WHERE IS PROFIT?",
+      "narration": "पर इसमें असली मुनाफा कहाँ है?",
+      "sourceCitation": "Storyboard18 Report 2026",
+      "durationInFrames": 95,
+      "worldPos": {
+        "x": 4200,
+        "y": 0
       },
-      "subBeats": [
-        { "atRatio": 0.45, "focus": "caption" }
-      ]
-    },
-    {
-      "id": "beat_12_2d_verdict",
-      "style": "2d",
-      "zone": "noir",
-      "shellMode": "dark-cinema",
-      "transitionMode": "zoom-in",
-      "transitionFramesOut": 0,
-      "worldPos": { "x": 22000, "y": 0, "zoom": 1.0 },
-      "hero": "OPEN RAIL BEATS DUOPOLY",
-      "narration": "अंत में सबक बिल्कुल साफ है, सस्ती पब्लिक डिजिटल रेल किसी भी ग्लोबल कार्ड मोनोपॉली को हमेशा के लिए तोड़ सकती है।",
-      "displayText": "80% VS 21% VERDICT",
-      "sourceCitation": "NPCI & RBI Annual Payments Review (2025)",
-      "sfx": "pop",
-      "durationInFrames": 342,
-      "entities": ["upi", "rupay", "visa", "mastercard"],
-      "allowCutout": false,
-      "data2d": {
-        "variant": "bar-chart",
-        "label": "RETAIL PAYMENT SHIFT (%)",
-        "value": 79,
-        "unit": "%",
-        "items": [
-          { "label": "2018 CARD SHARE", "value": 43, "color": "#F59E0B" },
-          { "label": "2025 CARD SHARE", "value": 21, "color": "#EF4444" },
-          { "label": "2025 UPI SHARE", "value": 79, "color": "#10B981" }
+      "reactionMood": "warning",
+      "sceneData": {
+        "nodes": [
+          {
+            "title": "6,000+ Dark Stores",
+            "detail": "Rapid Expansion"
+          },
+          {
+            "title": "Margin Squeeze",
+            "detail": "High Burn"
+          }
         ]
       },
+      "resolvedAssets": {}
+    },
+    {
+      "id": "b03",
+      "style": "geomap",
+      "zone": "atlas",
+      "hero": "6000 Dark Stores Across India",
+      "displayText": "6,000+ DARK STORES",
+      "narration": "देश भर में छह हजार से ज्यादा डार्क स्टोर्स खुल चुके हैं, लेकिन छोटे शहरों में गणित बिगड़ रहा है।",
+      "sourceCitation": "Storyboard18 Report 2026",
+      "durationInFrames": 225,
+      "worldPos": {
+        "x": 6300,
+        "y": 0
+      },
+      "sceneData": {
+        "origin": {
+          "label": "Metro Hubs",
+          "lat": 19.07,
+          "lon": 72.87
+        },
+        "destinations": [
+          {
+            "label": "Delhi NCR",
+            "lat": 28.61,
+            "lon": 77.2
+          },
+          {
+            "label": "Bengaluru",
+            "lat": 12.97,
+            "lon": 77.59
+          },
+          {
+            "label": "Tier-2 Pullback",
+            "lat": 26.91,
+            "lon": 75.78
+          }
+        ]
+      },
+      "resolvedAssets": {}
+    },
+    {
+      "id": "b04",
+      "style": "newswall",
+      "zone": "paper",
+      "shellMode": "editorial",
+      "hero": "Instamart Gross Order Value",
+      "displayText": "₹9,230 CR GOV",
+      "narration": "स्विगी इंस्टामार्ट का ग्रॉस ऑर्डर वॉल्यूम नौ हजार दो सौ तीस करोड़ रुपये रहा।",
+      "sourceCitation": "News Report Dec 2026",
+      "durationInFrames": 145,
+      "worldPos": {
+        "x": 8400,
+        "y": 0
+      },
+      "flowPhotoPrompt": "Moody vertical editorial close-up of financial newspaper clippings on a dark wooden table with amber highlighter streak and magnifying glass, no readable gibberish text",
+      "sceneData": {
+        "headlines": [
+          {
+            "outlet": "Market Filing",
+            "headline": "Swiggy Instamart GOV hits Rs 9,230 Cr"
+          },
+          {
+            "outlet": "2026 Review",
+            "headline": "Smaller-city economics under pressure"
+          }
+        ]
+      },
+      "resolvedAssets": {
+        "photo": "assets/flow/qcom-10min-test/b04.webp"
+      }
+    },
+    {
+      "id": "b05",
+      "style": "candlestick",
+      "chartMode": "area-trend",
+      "zone": "noir",
+      "hero": "10 City Exit & Job Cuts",
+      "displayText": "10 CITIES EXIT",
+      "narration": "फिर भी रिपोर्ट्स के मुताबिक कंपनी दस छोटे शहरों से बाहर निकल रही है और तीन सौ चालीस नौकरियां घटीं।",
+      "sourceCitation": "News Report Dec 2026",
+      "durationInFrames": 220,
+      "worldPos": {
+        "x": 10500,
+        "y": 0
+      },
+      "reactionMood": "shock",
+      "flowPhotoPrompt": "Vertical moody dark urban night shuttered micro-warehouse storefront with rain reflections and subtle red-amber neon rim light, documentary photo style, no text",
+      "sceneData": {
+        "ticker": "TIER-2 PULLBACK",
+        "dropStat": "-10 Cities / 340 Jobs",
+        "unit": "reported shift",
+        "candles": [
+          {
+            "label": "Scale",
+            "open": 40,
+            "close": 68,
+            "high": 72,
+            "low": 38
+          },
+          {
+            "label": "Peak",
+            "open": 68,
+            "close": 92,
+            "high": 95,
+            "low": 65
+          },
+          {
+            "label": "Pivot",
+            "open": 92,
+            "close": 58,
+            "high": 94,
+            "low": 54
+          }
+        ]
+      },
+      "resolvedAssets": {
+        "photo": "assets/flow/qcom-10min-test/b05.webp"
+      }
+    },
+    {
+      "id": "b06",
+      "style": "quote",
+      "zone": "noir",
+      "hero": "Scale vs Margin Paradox",
+      "displayText": "VOLUME != MARGIN",
+      "narration": "ऑर्डर बढ़ रहे हैं, पर मार्जिन अटका है।",
+      "sourceCitation": "Fortune India Report 2026",
+      "durationInFrames": 100,
+      "worldPos": {
+        "x": 12600,
+        "y": 0
+      },
+      "dataQuote": {
+        "quote": "Growth without margins runs out of cash.",
+        "attribution": "Quick Commerce Unit Economics 2026",
+        "highlightWord": "margins"
+      },
+      "resolvedAssets": {}
+    },
+    {
+      "id": "b07",
+      "style": "rivalry",
+      "zone": "noir",
+      "hero": "Blinkit Zepto Flipkart Instamart",
+      "displayText": "TOP 10 CITY WAR",
+      "narration": "बड़े दस शहरों में फ्लिपकार्ट मिनट्स ने डार्क स्टोर गिनती में इंस्टामार्ट को पीछे छोड़ा, जबकि ब्लिंकिट और जेप्टो आमने-सामने हैं।",
+      "sourceCitation": "ET Retail Report Aug 2026",
+      "durationInFrames": 230,
+      "worldPos": {
+        "x": 14700,
+        "y": 0
+      },
+      "flowPhotoPrompt": "Vertical dramatic split silhouette of two electric delivery scooters facing each other on a rain-slicked dark Indian city street at night, amber and cyan rim lights, no logos",
+      "sceneData": {
+        "leftName": "Blinkit / Zepto",
+        "rightName": "Flipkart / Instamart",
+        "leftLogoSlug": "blinkit",
+        "rightLogoSlug": "flipkart"
+      },
+      "resolvedAssets": {
+        "photo": "assets/flow/qcom-10min-test/b07.webp"
+      }
+    },
+    {
+      "id": "b08",
+      "style": "unitecon",
+      "zone": "noir",
+      "hero": "Dark Store Cost Stack",
+      "displayText": "COST PER ORDER",
+      "narration": "हर दस मिनट ऑर्डर के पीछे स्टोर किराया और पिकर खर्च जुड़ा है।",
+      "sourceCitation": "RevQ Dark Store Study 2026",
+      "durationInFrames": 135,
+      "worldPos": {
+        "x": 16800,
+        "y": 0
+      },
+      "sceneData": {
+        "steps": [
+          {
+            "label": "Dark Store Rent",
+            "kind": "cost",
+            "amount": "Fixed Overhead"
+          },
+          {
+            "label": "Picker + Rider",
+            "kind": "loss",
+            "amount": "Per Order Cost"
+          }
+        ]
+      },
+      "resolvedAssets": {}
+    },
+    {
+      "id": "b09",
+      "style": "dataviz",
+      "zone": "blueprint",
+      "hero": "2030 Market Projection",
+      "displayText": "$70B BY 2030",
+      "narration": "फॉर्च्यून इंडिया रिपोर्ट कहती है कि 2030 तक यह बाजार 70 अरब डॉलर तक पहुंचेगा।",
+      "sourceCitation": "Fortune India Report 2026",
+      "durationInFrames": 165,
+      "worldPos": {
+        "x": 18900,
+        "y": 0
+      },
       "subBeats": [
-        { "atRatio": 0.35, "focus": "bars" },
-        { "atRatio": 0.72, "focus": "verdict" }
-      ]
+        {
+          "atRatio": 0.45,
+          "focus": "70 Billion Target",
+          "zoom": 1.07
+        }
+      ],
+      "familyData": {
+        "items": [
+          {
+            "label": "2026 Monthly",
+            "value": 11000
+          },
+          {
+            "label": "2030 Target ($B)",
+            "value": 70
+          }
+        ]
+      },
+      "sceneData": {
+        "items": [
+          {
+            "label": "2026 Monthly",
+            "value": 11000
+          },
+          {
+            "label": "2030 Target ($B)",
+            "value": 70
+          }
+        ]
+      },
+      "resolvedAssets": {}
+    },
+    {
+      "id": "b10",
+      "style": "chapter",
+      "zone": "noir",
+      "hero": "Metro Focus Shift",
+      "displayText": "METROS ONLY?",
+      "narration": "असली जंग अब सिर्फ बड़े शहरों में।",
+      "sourceCitation": "The Arc Report 2026",
+      "durationInFrames": 95,
+      "worldPos": {
+        "x": 21000,
+        "y": 0
+      },
+      "reactionMood": "secret",
+      "resolvedAssets": {}
+    },
+    {
+      "id": "b11",
+      "style": "2d",
+      "zone": "noir",
+      "hero": "Final Viewer Takeaway",
+      "displayText": "SPEED OR FEE?",
+      "narration": "तो सवाल सीधा है: दस मिनट की रफ्तार बचेगी, या इसकी कीमत ग्राहक चुकाएगा?",
+      "sourceCitation": "Fortune India Report 2026",
+      "durationInFrames": 175,
+      "worldPos": {
+        "x": 23100,
+        "y": 0
+      },
+      "flowPhotoPrompt": "Vertical minimal dark studio shot of a glowing smartphone screen showing a 10:00 countdown timer next to a brown paper grocery bag on dark slate, rim lighting, no brand text",
+      "data2d": {
+        "variant": "comparison",
+        "label": "10-Min Economics",
+        "value": 10,
+        "unit": "min",
+        "items": [
+          {
+            "label": "Metro Density",
+            "value": 85
+          },
+          {
+            "label": "Tier-2 Viability",
+            "value": 30
+          }
+        ]
+      },
+      "resolvedAssets": {
+        "photo": "assets/flow/qcom-10min-test/b11.webp"
+      }
     }
-  ],
-  "captions": []
+  ]
 }

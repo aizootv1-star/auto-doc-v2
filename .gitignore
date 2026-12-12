@@ -29,3 +29,11 @@ Thumbs.db
 
 # Downloaded third-party skills & internal agent guides (never publish to public repo)
 .agents/
+
+# Private episodes, analytics & heavy local Flow / Colab media (never expose unreleased episodes on public repo)
+episodes/
+public/assets/flow/
+public/assets/colab/
+public/assets/photos/
+public/assets/videos/
+public/assets/cutouts/

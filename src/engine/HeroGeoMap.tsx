@@ -1,9 +1,10 @@
 import React from 'react';
 import { interpolate, useCurrentFrame, useVideoConfig } from 'remotion';
 import { CITY_COORDS, MAP_HEIGHT, MAP_WIDTH, WORLD_LAND_PATHS, projectLonLat } from '../data/worldLandPaths';
-import { EDITORIAL_FONTS } from '../theme/editorialTheme';
+import { useChannelId } from '../theme/channelThemes';
+import { EDITORIAL_FONTS, resolveChannelAwarePalette } from '../theme/editorialTheme';
 import type { ResolvedAssets, ShellMode, ZoneMode } from '../types';
-import { SceneShell, useCaptionsVisible, useWordReveal } from './SceneShell';
+import { resolveShellMode, SceneShell, useCaptionsVisible, useWordReveal } from './SceneShell';
 
 function resolveCity(name: string | undefined, fallback: [number, number]): [number, number] {
   if (!name) return projectLonLat(fallback[0], fallback[1]);
@@ -64,6 +65,8 @@ export const HeroGeoMap: React.FC<{
   const frame = useCurrentFrame();
   const { durationInFrames } = useVideoConfig();
   const captionsVisible = useCaptionsVisible();
+  const channel = useChannelId();
+  const palette = resolveChannelAwarePalette(channel, zone, 'geomap', resolveShellMode(shellMode, 'geomap'));
 
   const arcProgress = interpolate(frame, [8, 48], [0, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
   const pulseCycle = (frame % 45) / 45;
@@ -103,7 +106,7 @@ export const HeroGeoMap: React.FC<{
       hideHeader
       fullBleedStage
     >
-      <div style={{ width: '100%', height: '100%', position: 'relative', overflow: 'hidden', backgroundColor: '#081D38' }}>
+      <div style={{ width: '100%', height: '100%', position: 'relative', overflow: 'hidden', backgroundColor: '#051124' }}>
         <div
           style={{
             width: '100%',
@@ -119,7 +122,14 @@ export const HeroGeoMap: React.FC<{
             preserveAspectRatio="xMidYMid slice"
             style={{ width: '100%', height: '100%' }}
           >
-            {/* Subtle Latitude/Longitude Graticule */}
+            {/* Subtle Bathymetric Ocean Glow & Graticule */}
+            <defs>
+              <radialGradient id="oceanGlow" cx="55%" cy="48%" r="60%">
+                <stop offset="0%" stopColor="rgba(56, 189, 248, 0.16)" />
+                <stop offset="100%" stopColor="rgba(5, 17, 36, 0)" />
+              </radialGradient>
+            </defs>
+            <rect x={0} y={0} width={MAP_WIDTH} height={MAP_HEIGHT} fill="url(#oceanGlow)" />
             {Array.from({ length: 24 }).map((_, i) => (
               <line
                 key={`lon-${i}`}
@@ -170,7 +180,8 @@ export const HeroGeoMap: React.FC<{
                     strokeDasharray={2200 * sf}
                     strokeDashoffset={2200 * sf * (1 - arcProgress)}
                   />
-                  {/* Radar pulse ring + crisp 5px destination pin */}
+                  {/* Soft vector halo + radar pulse ring + crisp destination pin */}
+                  <circle cx={x2} cy={y2} r={12 * sf} fill={palette.danger} opacity={0.22} />
                   <circle
                     cx={x2}
                     cy={y2}
@@ -183,9 +194,12 @@ export const HeroGeoMap: React.FC<{
                   <circle cx={x2} cy={y2} r={5.5 * sf} fill="#EF4444" stroke="#FFFFFF" strokeWidth={2 * sf} />
                   <text
                     x={x2}
-                    y={y2 + 20 * sf}
+                    y={y2 + 22 * sf}
                     textAnchor="middle"
                     fill="#F8FAFC"
+                    stroke="#051124"
+                    strokeWidth={4 * sf}
+                    paintOrder="stroke"
                     fontSize={16 * sf}
                     fontWeight={800}
                     fontFamily={EDITORIAL_FONTS.mono}
@@ -196,7 +210,8 @@ export const HeroGeoMap: React.FC<{
               );
             })}
 
-            {/* Crisp Origin Pin + Radar Pulse */}
+            {/* Crisp Origin Pin + Glow Halo + Non-Overlapping Label */}
+            <circle cx={originPt[0]} cy={originPt[1]} r={14 * sf} fill="#38BDF8" opacity={0.22} />
             <circle
               cx={originPt[0]}
               cy={originPt[1]}
@@ -215,10 +230,13 @@ export const HeroGeoMap: React.FC<{
               strokeWidth={2.2 * sf}
             />
             <text
-              x={originPt[0]}
-              y={originPt[1] - 14 * sf}
-              textAnchor="middle"
+              x={originPt[0] - 12 * sf}
+              y={originPt[1] + 24 * sf}
+              textAnchor="end"
               fill="#38BDF8"
+              stroke="#051124"
+              strokeWidth={4.5 * sf}
+              paintOrder="stroke"
               fontSize={17 * sf}
               fontWeight={900}
               fontFamily={EDITORIAL_FONTS.mono}

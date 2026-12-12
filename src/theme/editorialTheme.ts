@@ -1,5 +1,6 @@
 import { staticFile } from 'remotion';
-import type { BeatStyle, ZoneMode } from '../types';
+import type { BeatStyle, ChannelId, ShellMode, ZoneMode } from '../types';
+import { getChannelTheme } from './channelThemes';
 
 export interface ZonePalette {
   mode: ZoneMode;
@@ -40,25 +41,25 @@ export const EDITORIAL_ZONES: Record<ZoneMode, ZonePalette> = {
   },
   blueprint: {
     mode: 'blueprint',
-    bg: '#EEF3F9',
+    bg: '#071626',
     bgGradient:
-      'radial-gradient(circle at 75% 25%, rgba(56, 189, 248, 0.12), transparent 55%), radial-gradient(circle at 20% 80%, rgba(16, 185, 129, 0.10), transparent 55%)',
-    dotColor: '#CBD5E1',
-    gridLineColor: 'rgba(15, 23, 42, 0.065)',
-    ink: '#0F172A',
-    mutedInk: '#475569',
-    accent: '#D97706',
-    accentSecondary: '#0284C7',
-    danger: '#DC2626',
-    emerald: '#059669',
-    cardBg: '#FFFFFF',
-    cardBorder: '#CBD5E1',
-    cardShadow: '0 22px 46px rgba(15, 23, 42, 0.10)',
-    isDark: false,
+      'radial-gradient(circle at 75% 25%, rgba(34, 211, 238, 0.16), transparent 55%), radial-gradient(circle at 20% 80%, rgba(16, 185, 129, 0.10), transparent 55%)',
+    dotColor: 'rgba(56, 189, 248, 0.22)',
+    gridLineColor: 'rgba(34, 211, 238, 0.09)',
+    ink: '#EFF6FF',
+    mutedInk: '#94A3B8',
+    accent: '#22D3EE',
+    accentSecondary: '#38BDF8',
+    danger: '#F87171',
+    emerald: '#34D399',
+    cardBg: 'rgba(10, 26, 46, 0.90)',
+    cardBorder: 'rgba(34, 211, 238, 0.28)',
+    cardShadow: '0 24px 52px rgba(2, 10, 22, 0.65)',
+    isDark: true,
   },
   atlas: {
     mode: 'atlas',
-    bg: '#0B2545',
+    bg: '#051124',
     bgGradient:
       'radial-gradient(circle at 50% 45%, rgba(56, 189, 248, 0.18), transparent 62%), radial-gradient(circle at 85% 20%, rgba(245, 158, 11, 0.10), transparent 45%)',
     dotColor: 'rgba(147, 197, 253, 0.22)',
@@ -69,27 +70,27 @@ export const EDITORIAL_ZONES: Record<ZoneMode, ZonePalette> = {
     accentSecondary: '#38BDF8',
     danger: '#F87171',
     emerald: '#34D399',
-    cardBg: 'rgba(15, 42, 78, 0.90)',
+    cardBg: 'rgba(10, 30, 62, 0.90)',
     cardBorder: 'rgba(147, 197, 253, 0.28)',
-    cardShadow: '0 26px 56px rgba(3, 12, 28, 0.55)',
+    cardShadow: '0 26px 56px rgba(3, 12, 28, 0.62)',
     isDark: true,
   },
   noir: {
     mode: 'noir',
-    bg: '#141619',
+    bg: '#090C12',
     bgGradient:
-      'radial-gradient(circle at 50% 35%, rgba(220, 38, 38, 0.14), transparent 60%), radial-gradient(circle at 15% 85%, rgba(245, 158, 11, 0.08), transparent 50%)',
+      'radial-gradient(circle at 50% 35%, rgba(239, 68, 68, 0.14), transparent 60%), radial-gradient(circle at 15% 85%, rgba(245, 158, 11, 0.08), transparent 50%)',
     dotColor: 'rgba(148, 163, 184, 0.16)',
-    gridLineColor: 'rgba(148, 163, 184, 0.08)',
+    gridLineColor: 'rgba(148, 163, 184, 0.075)',
     ink: '#F8FAFC',
     mutedInk: '#94A3B8',
     accent: '#EF4444',
     accentSecondary: '#F59E0B',
     danger: '#EF4444',
     emerald: '#10B981',
-    cardBg: 'rgba(24, 27, 32, 0.94)',
-    cardBorder: 'rgba(239, 68, 68, 0.30)',
-    cardShadow: '0 28px 60px rgba(0, 0, 0, 0.65)',
+    cardBg: 'rgba(16, 20, 28, 0.92)',
+    cardBorder: 'rgba(255, 255, 255, 0.12)',
+    cardShadow: '0 28px 60px rgba(0, 0, 0, 0.72)',
     isDark: true,
   },
 };
@@ -127,7 +128,33 @@ export function resolveBeatZone(zone?: ZoneMode, style?: BeatStyle): ZoneMode {
   if (style && STYLE_ZONE_OVERRIDES[style]) {
     return STYLE_ZONE_OVERRIDES[style]!;
   }
-  return 'paper';
+  return 'noir';
+}
+
+/**
+ * 2026 Dark-First multi-niche palette resolver.
+ * Keeps warm cream 'paper' strictly for intentional editorial-contrast beats;
+ * defaults to the active channel theme from channels/*.json otherwise.
+ */
+export function resolveChannelAwarePalette(
+  channel?: ChannelId,
+  zone?: ZoneMode,
+  style?: BeatStyle,
+  shellMode?: ShellMode
+): ZonePalette {
+  if (zone === 'paper' && shellMode === 'editorial') {
+    return EDITORIAL_ZONES.paper;
+  }
+  if (zone && zone !== 'paper' && EDITORIAL_ZONES[zone]) {
+    return EDITORIAL_ZONES[zone];
+  }
+  if (style && STYLE_ZONE_OVERRIDES[style] && STYLE_ZONE_OVERRIDES[style] !== 'paper') {
+    const mapped = STYLE_ZONE_OVERRIDES[style]!;
+    if (mapped === 'atlas' || mapped === 'blueprint') {
+      return EDITORIAL_ZONES[mapped];
+    }
+  }
+  return getChannelTheme(channel).palette;
 }
 
 export const EDITORIAL_FONTS = {

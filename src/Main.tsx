@@ -26,6 +26,7 @@ import { InfiniteWorldCanvas } from './engine/InfiniteWorldCanvas';
 import { GlobalAtmosphere } from './engine/GlobalAtmosphere';
 import { SubtitleOverlay } from './engine/SubtitleOverlay';
 import { buildDeterministicTimeline } from './engine/transitionUtils';
+import { ChannelContext, getChannelTheme } from './theme/channelThemes';
 import { FONT_FACE_CSS } from './theme/editorialTheme';
 
 const renderBeatScene = (beat: Beat): React.ReactNode => {
@@ -249,6 +250,9 @@ const renderBeatScene = (beat: Beat): React.ReactNode => {
           displayText={beat.displayText}
           narration={beat.narration}
           zone={beat.zone}
+          shellMode={beat.shellMode}
+          allowCutout={beat.allowCutout}
+          subBeats={beat.subBeats}
           assets={beat.resolvedAssets}
           sourceCitation={beat.sourceCitation}
           data={beat.familyData ?? beat.sceneData}
@@ -263,7 +267,7 @@ export const Main: React.FC<{ doc: BeatsDocument }> = ({ doc }) => {
   const captions =
     doc.wordTimestamps && doc.wordTimestamps.length > 0
       ? doc.wordTimestamps
-      : doc.captions;
+      : (doc.captions ?? []);
   const beatGrid = doc.beatGrid ?? [];
 
   const timeline = useMemo(
@@ -278,20 +282,23 @@ export const Main: React.FC<{ doc: BeatsDocument }> = ({ doc }) => {
 
   const showSubtitlesNow =
     doc.showBurnedSubtitles === true || activeBeat?.showCaptions === true;
+  const channelBg = getChannelTheme(doc.channel).palette.bg;
 
   return (
-    <BeatGridContext.Provider value={beatGrid}>
-      <SubtitleSafeContext.Provider value={showSubtitlesNow}>
-        <AbsoluteFill style={{ backgroundColor: '#F6F4EE' }}>
-          <style>{FONT_FACE_CSS}</style>
-          <Audio src={staticFile('master_audio.mp3')} />
+    <ChannelContext.Provider value={doc.channel}>
+      <BeatGridContext.Provider value={beatGrid}>
+        <SubtitleSafeContext.Provider value={showSubtitlesNow}>
+          <AbsoluteFill style={{ backgroundColor: channelBg }}>
+            <style>{FONT_FACE_CSS}</style>
+            <Audio src={staticFile('master_audio.mp3')} />
 
-          <InfiniteWorldCanvas doc={doc} renderBeat={renderBeatScene} />
+            <InfiniteWorldCanvas doc={doc} renderBeat={renderBeatScene} />
 
-          <GlobalAtmosphere />
-          {showSubtitlesNow && <SubtitleOverlay captions={captions} />}
-        </AbsoluteFill>
-      </SubtitleSafeContext.Provider>
-    </BeatGridContext.Provider>
+            <GlobalAtmosphere />
+            {showSubtitlesNow && <SubtitleOverlay captions={captions} />}
+          </AbsoluteFill>
+        </SubtitleSafeContext.Provider>
+      </BeatGridContext.Provider>
+    </ChannelContext.Provider>
   );
 };

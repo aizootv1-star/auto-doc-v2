@@ -1,8 +1,8 @@
 import React from 'react';
 import { Easing, interpolate, useCurrentFrame } from 'remotion';
-import { EDITORIAL_FONTS, EDITORIAL_ZONES, resolveBeatZone } from '../theme/editorialTheme';
+import { EDITORIAL_FONTS } from '../theme/editorialTheme';
 import type { ResolvedAssets, ZoneMode } from '../types';
-import { SceneShell, useWordReveal } from './SceneShell';
+import { SceneShell, useScenePalette, useWordReveal } from './SceneShell';
 
 interface SaasCard {
   title: string;
@@ -57,7 +57,7 @@ export const HeroSaasFlythrough: React.FC<{
   };
 }> = ({ heroTitle, zone, assets, sourceCitation, data }) => {
   const frame = useCurrentFrame();
-  const palette = EDITORIAL_ZONES[resolveBeatZone(zone, 'saas')];
+  const palette = useScenePalette(zone, 'saas');
 
   const cards = data?.cards ?? [
     { title: 'USER ACQUISITION', metric: '150M+ INSTALLS', status: 'ACTIVE' },

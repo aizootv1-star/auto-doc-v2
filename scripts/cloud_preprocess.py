@@ -1954,7 +1954,7 @@ async def run_pipeline() -> None:
 
         # Smart rembg Gate: support dedicated cutoutSrc foregrounds AND verified foreground photos across animated beats
         cutout_source_rel = ra.get("cutoutSrc")
-        has_dedicated_cutout_src = Boolean(cutout_source_rel and (PUBLIC_DIR / cutout_source_rel).exists())
+        has_dedicated_cutout_src = bool(cutout_source_rel and (PUBLIC_DIR / cutout_source_rel).exists())
         wants_cutout = (
             beat.get("allowCutout") is not False
             and (

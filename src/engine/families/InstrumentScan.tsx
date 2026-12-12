@@ -4,7 +4,7 @@ import { MAP_HEIGHT, MAP_WIDTH, WORLD_LAND_PATHS } from '../../data/worldLandPat
 import { BrandLogoCard, CameraRig25D } from '../../presets/MotionPrimitives';
 import { getDarkBentoCardStyle } from '../../theme/channelThemes';
 import { EDITORIAL_FONTS } from '../../theme/editorialTheme';
-import { SceneShell, useCaptionsVisible, useScenePalette, useWordReveal } from '../SceneShell';
+import { SceneShell, useViewportMetrics, useScenePalette, useWordReveal } from '../SceneShell';
 import type { FamilyProps } from './familyUtils';
 
 interface ScanRow {
@@ -56,7 +56,7 @@ export const InstrumentScan: React.FC<FamilyProps> = ({
   data,
 }) => {
   const frame = useCurrentFrame();
-  const captionsVisible = useCaptionsVisible();
+  const { width: vpW, height: vpH, isVertical, padX, bottomSafe } = useViewportMetrics();
   const palette = useScenePalette(zone, variant, shellMode ?? 'dark-cinema');
   const cardStyle = getDarkBentoCardStyle(palette);
   const sweepDeg = (frame * 3.0) % 360;
@@ -92,15 +92,15 @@ export const InstrumentScan: React.FC<FamilyProps> = ({
             width: '100%',
             height: '100%',
             position: 'relative',
-            padding: `60px 88px ${captionsVisible ? 186 : 72}px`,
+            padding: `${isVertical ? 76 : 62}px ${padX}px ${bottomSafe}px`,
             boxSizing: 'border-box',
             display: 'grid',
-            gridTemplateColumns: '1.15fr 0.85fr',
+            gridTemplateColumns: isVertical ? '1fr' : '1.15fr 0.85fr',
             gap: 32,
           }}
         >
           {/* Ambient Satellite Coastline + Radar Grid SVG */}
-          <svg width={1920} height={1080} viewBox="0 0 1920 1080" style={{ position: 'absolute', inset: 0, opacity: 0.42, pointerEvents: 'none' }}>
+          <svg width={vpW} height={vpH} viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice" style={{ position: 'absolute', inset: 0, opacity: 0.42, pointerEvents: 'none' }}>
             {(variant === 'satellite-briefing' || variant === 'dark-documentary' || variant === 'briefing-board') &&
               WORLD_LAND_PATHS.map((d, idx) => (
                 <path
@@ -142,7 +142,7 @@ export const InstrumentScan: React.FC<FamilyProps> = ({
               <div
                 style={{
                   fontFamily: EDITORIAL_FONTS.poster,
-                  fontSize: 88,
+                  fontSize: isVertical ? 60 : 88,
                   lineHeight: 0.95,
                   color: palette.ink,
                   marginTop: 18,

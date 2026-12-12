@@ -1,9 +1,14 @@
 import React from 'react';
 import { Img, interpolate, spring, staticFile, useCurrentFrame, useVideoConfig } from 'remotion';
-import { CameraRig25D, useMicroBeat } from '../presets/MotionPrimitives';
+import {
+  CameraRig25D,
+  HalftoneCutoutFrame,
+  MicroBeatZoom,
+  useMicroBeat,
+} from '../presets/MotionPrimitives';
 import { EDITORIAL_FONTS } from '../theme/editorialTheme';
 import type { ResolvedAssets, ResolvedLogo, ShellMode, ZoneMode } from '../types';
-import { SceneShell, useScenePalette, useTactileFrame, useWordReveal } from './SceneShell';
+import { SceneShell, useScenePalette, useViewportMetrics, useWordReveal } from './SceneShell';
 
 function resolveSideLogo(
   logos: ResolvedLogo[] | undefined,
@@ -39,24 +44,35 @@ export const HeroSplitRivalry: React.FC<{
   };
 }> = ({ heroTitle, zone, shellMode, allowCutout, assets, sourceCitation, data }) => {
   const frame = useCurrentFrame();
-  const tactile = useTactileFrame(12);
   const { fps } = useVideoConfig();
+  const { width, height, isVertical } = useViewportMetrics();
   const { isReactionPhase } = useMicroBeat(2.0);
   const palette = useScenePalette(zone, 'rivalry', shellMode);
 
-  const leftName = data?.leftName ?? 'INCUMBENT';
-  const leftStat = data?.leftStat ?? '$22B PEAK';
-  const rightName = data?.rightName ?? 'CHALLENGER';
-  const rightStat = data?.rightStat ?? 'PROFITABLE';
+  const leftName = data?.leftName?.trim() || 'SIDE A';
+  const leftStat = data?.leftStat?.trim() || '—';
+  const rightName = data?.rightName?.trim() || 'SIDE B';
+  const rightStat = data?.rightStat?.trim() || '—';
 
-  const leftRev = useWordReveal(leftStat, 0.3);
-  const rightRev = useWordReveal(rightStat, 0.75);
-  const vsPop = spring({ frame: Math.max(0, frame - 12), fps, config: { damping: 10, stiffness: 180 } });
+  const leftRev = useWordReveal(leftStat, 0.2);
+  const rightRev = useWordReveal(rightStat, 0.65);
+  const vsPop = spring({
+    frame: Math.max(0, frame - 8),
+    fps,
+    config: { damping: 10, stiffness: 190 },
+  });
+  const barLeft = interpolate(frame, [6, 32], [0, 100], {
+    extrapolateLeft: 'clamp',
+    extrapolateRight: 'clamp',
+  });
+  const barRight = interpolate(frame, [14, 42], [0, 100], {
+    extrapolateLeft: 'clamp',
+    extrapolateRight: 'clamp',
+  });
 
   const leftLogo = resolveSideLogo(assets?.logos, leftName, data?.leftLogoSlug, 0);
   const rightLogo = resolveSideLogo(assets?.logos, rightName, data?.rightLogoSlug, 1);
-  // Prevent generic object cutouts from cluttering VS center divider unless explicitly enabled
-  const centerCutout = allowCutout === true ? assets?.cutout : undefined;
+  const centerCutout = allowCutout !== false ? assets?.cutout : undefined;
 
   return (
     <SceneShell
@@ -64,147 +80,207 @@ export const HeroSplitRivalry: React.FC<{
       zone={zone}
       shellMode={shellMode}
       heroTitle={heroTitle}
-      badgeText="RIVALRY MAP"
+      badgeText="VS SPLIT"
       sourceCitation={sourceCitation}
       assets={assets}
-      fullBleedStage
+      fullBleedStage={!isVertical}
     >
-      <CameraRig25D zoomPunch={1.04} tiltDeg={0.7}>
-        <div style={{ width: '100%', height: '100%', position: 'relative', display: 'flex', alignItems: 'center' }}>
-          {/* Full-Bleed Map-Dot Density Backdrop */}
-          <svg width={1920} height={820} viewBox="0 0 1920 820" style={{ position: 'absolute', inset: 0, opacity: 0.45 }}>
-            {Array.from({ length: 28 }).map((_, i) => {
-              const lx = 140 + ((i * 73) % 720);
-              const ly = 120 + ((i * 97) % 560);
-              const rx = 1060 + ((i * 89) % 720);
-              const ry = 120 + ((i * 61) % 560);
-              return (
-                <g key={i}>
-                  <circle cx={lx} cy={ly} r={8 + (i % 4) * 3} fill={palette.accentSecondary} opacity={0.55} />
-                  <circle cx={rx} cy={ry} r={8 + ((i + 1) % 4) * 3} fill={palette.accent} opacity={0.65} />
-                </g>
-              );
-            })}
-            <line x1={960} y1={40} x2={960} y2={780} stroke={palette.danger} strokeWidth={4} strokeDasharray="14 10" />
-          </svg>
-
-          {/* Left Side */}
+      <CameraRig25D zoomPunch={1.06} tiltDeg={0.7}>
+        <MicroBeatZoom peakScale={1.06}>
           <div
             style={{
-              flex: 1,
-              padding: '40px 80px',
-              transform: `translateX(${interpolate(leftRev, [0, 1], [-60, 0])}px)`,
-              opacity: leftRev,
+              width: '100%',
+              height: '100%',
+              position: 'relative',
+              display: 'flex',
+              flexDirection: isVertical ? 'column' : 'row',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: isVertical ? 28 : 0,
             }}
           >
-            {leftLogo && (
+            {/* Responsive Ambient Density Vectors + Clash Axis */}
+            <svg
+              width={width}
+              height={height}
+              viewBox={`0 0 ${width} ${height}`}
+              style={{ position: 'absolute', inset: 0, opacity: 0.35, pointerEvents: 'none' }}
+            >
+              {Array.from({ length: 22 }).map((_, i) => {
+                const lx = (isVertical ? 80 : 120) + ((i * 73) % Math.max(120, isVertical ? width - 160 : width * 0.36));
+                const ly = (isVertical ? 120 : 100) + ((i * 97) % Math.max(120, isVertical ? height * 0.3 : height * 0.65));
+                const rx = (isVertical ? 80 : width * 0.56) + ((i * 89) % Math.max(120, isVertical ? width - 160 : width * 0.36));
+                const ry = (isVertical ? height * 0.58 : 100) + ((i * 61) % Math.max(120, isVertical ? height * 0.28 : height * 0.65));
+                return (
+                  <g key={i}>
+                    <circle cx={lx} cy={ly} r={6 + (i % 4) * 2.5} fill={palette.accentSecondary} opacity={0.55} />
+                    <circle cx={rx} cy={ry} r={6 + ((i + 1) % 4) * 2.5} fill={palette.accent} opacity={0.65} />
+                  </g>
+                );
+              })}
+              {isVertical ? (
+                <line
+                  x1={60}
+                  y1={height / 2}
+                  x2={width - 60}
+                  y2={height / 2}
+                  stroke={palette.danger}
+                  strokeWidth={4}
+                  strokeDasharray="14 10"
+                />
+              ) : (
+                <line
+                  x1={width / 2}
+                  y1={60}
+                  x2={width / 2}
+                  y2={height - 60}
+                  stroke={palette.danger}
+                  strokeWidth={4}
+                  strokeDasharray="14 10"
+                />
+              )}
+            </svg>
+
+            {/* Side A */}
+            <div
+              style={{
+                flex: isVertical ? undefined : 1,
+                width: isVertical ? '100%' : undefined,
+                padding: isVertical ? '26px 32px' : '40px 64px',
+                borderRadius: isVertical ? 18 : 0,
+                backgroundColor: isVertical ? 'rgba(15, 23, 42, 0.72)' : undefined,
+                border: isVertical ? `2px solid ${palette.accentSecondary}` : undefined,
+                transform: isVertical
+                  ? `translateY(${interpolate(leftRev, [0, 1], [-36, 0])}px)`
+                  : `translateX(${interpolate(leftRev, [0, 1], [-60, 0])}px)`,
+                opacity: leftRev,
+                boxSizing: 'border-box',
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: 18, marginBottom: 12 }}>
+                {leftLogo && (
+                  <div
+                    style={{
+                      display: 'inline-flex',
+                      padding: 10,
+                      borderRadius: 12,
+                      backgroundColor: '#FFFFFF',
+                      border: `2px solid ${palette.cardBorder}`,
+                    }}
+                  >
+                    <Img src={staticFile(leftLogo)} style={{ width: isVertical ? 56 : 80, height: isVertical ? 56 : 80, objectFit: 'contain' }} />
+                  </div>
+                )}
+                <div style={{ fontFamily: EDITORIAL_FONTS.editorial, fontSize: isVertical ? 38 : 48, fontWeight: 900, color: palette.ink }}>
+                  {leftName}
+                </div>
+              </div>
               <div
                 style={{
-                  display: 'inline-flex',
-                  padding: 14,
-                  borderRadius: 16,
-                  backgroundColor: '#FFFFFF',
-                  border: `2px solid ${palette.cardBorder}`,
-                  boxShadow: '0 10px 26px rgba(15, 23, 42, 0.10)',
-                  marginBottom: 20,
+                  fontFamily: EDITORIAL_FONTS.poster,
+                  fontSize: isVertical ? 82 : 104,
+                  lineHeight: 0.94,
+                  color: palette.accentSecondary,
                 }}
               >
-                <Img src={staticFile(leftLogo)} style={{ width: 92, height: 92, objectFit: 'contain' }} />
+                {leftStat}
               </div>
-            )}
-            <div style={{ fontFamily: EDITORIAL_FONTS.editorial, fontSize: 50, fontWeight: 900, color: palette.ink }}>
-              {leftName}
+              <div style={{ marginTop: 14, width: '100%', height: 10, backgroundColor: 'rgba(255,255,255,0.12)', borderRadius: 6, overflow: 'hidden' }}>
+                <div style={{ width: `${barLeft}%`, height: '100%', backgroundColor: palette.accentSecondary }} />
+              </div>
             </div>
-            <div
-              style={{
-                fontFamily: EDITORIAL_FONTS.poster,
-                fontSize: 112,
-                lineHeight: 0.94,
-                color: palette.accentSecondary,
-                marginTop: 12,
-              }}
-            >
-              {leftStat}
-            </div>
-          </div>
 
-          {/* Center VS Stamp (plus optional explicit cutout) */}
-          <div style={{ zIndex: 5, display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-            {centerCutout && (
-              <Img
-                src={staticFile(centerCutout)}
-                style={{
-                  width: 300,
-                  height: 340,
-                  objectFit: 'contain',
-                  transform: `rotate(${Math.sin(tactile * 0.12) * 1.4}deg)`,
-                  filter: 'drop-shadow(0 20px 32px rgba(17,24,39,0.35))',
-                  marginBottom: 14,
-                }}
-              />
-            )}
-            <div
-              style={{
-                width: 108,
-                height: 108,
-                borderRadius: '50%',
-                backgroundColor: palette.danger,
-                color: '#FFFFFF',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                fontFamily: EDITORIAL_FONTS.poster,
-                fontSize: 48,
-                transform: `scale(${vsPop * (isReactionPhase ? 1.08 : 1)})`,
-                boxShadow: '0 14px 32px rgba(220,38,38,0.45)',
-              }}
-            >
-              VS
-            </div>
-          </div>
-
-          {/* Right Side */}
-          <div
-            style={{
-              flex: 1,
-              padding: '40px 80px',
-              textAlign: 'right',
-              transform: `translateX(${interpolate(rightRev, [0, 1], [60, 0])}px)`,
-              opacity: rightRev,
-            }}
-          >
-            {rightLogo && (
+            {/* Center VS Stamp + Animated Cutout */}
+            <div style={{ zIndex: 5, display: 'flex', flexDirection: 'column', alignItems: 'center', flexShrink: 0 }}>
+              {centerCutout && (
+                <div style={{ marginBottom: 10 }}>
+                  <HalftoneCutoutFrame
+                    src={staticFile(centerCutout)}
+                    width={isVertical ? 220 : 280}
+                    height={isVertical ? 220 : 300}
+                    delaySec={0.08}
+                  />
+                </div>
+              )}
               <div
                 style={{
-                  display: 'inline-flex',
-                  padding: 14,
-                  borderRadius: 16,
-                  backgroundColor: '#FFFFFF',
-                  border: `2px solid ${palette.accent}`,
-                  boxShadow: '0 10px 26px rgba(15, 23, 42, 0.12)',
-                  marginBottom: 20,
-                  marginLeft: 'auto',
+                  width: isVertical ? 88 : 108,
+                  height: isVertical ? 88 : 108,
+                  borderRadius: '50%',
+                  backgroundColor: palette.danger,
+                  color: '#FFFFFF',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  fontFamily: EDITORIAL_FONTS.poster,
+                  fontSize: isVertical ? 40 : 48,
+                  transform: `scale(${vsPop * (isReactionPhase ? 1.09 : 1)})`,
+                  boxShadow: '0 14px 32px rgba(220,38,38,0.45)',
                 }}
               >
-                <Img src={staticFile(rightLogo)} style={{ width: 92, height: 92, objectFit: 'contain' }} />
+                VS
               </div>
-            )}
-            <div style={{ fontFamily: EDITORIAL_FONTS.editorial, fontSize: 50, fontWeight: 900, color: palette.ink }}>
-              {rightName}
             </div>
+
+            {/* Side B */}
             <div
               style={{
-                fontFamily: EDITORIAL_FONTS.poster,
-                fontSize: 112,
-                lineHeight: 0.94,
-                color: palette.accent,
-                marginTop: 12,
+                flex: isVertical ? undefined : 1,
+                width: isVertical ? '100%' : undefined,
+                padding: isVertical ? '26px 32px' : '40px 64px',
+                borderRadius: isVertical ? 18 : 0,
+                backgroundColor: isVertical ? 'rgba(15, 23, 42, 0.72)' : undefined,
+                border: isVertical ? `2px solid ${palette.accent}` : undefined,
+                textAlign: isVertical ? 'left' : 'right',
+                transform: isVertical
+                  ? `translateY(${interpolate(rightRev, [0, 1], [36, 0])}px)`
+                  : `translateX(${interpolate(rightRev, [0, 1], [60, 0])}px)`,
+                opacity: rightRev,
+                boxSizing: 'border-box',
               }}
             >
-              {rightStat}
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: isVertical ? 'flex-start' : 'flex-end',
+                  gap: 18,
+                  marginBottom: 12,
+                }}
+              >
+                {rightLogo && (
+                  <div
+                    style={{
+                      display: 'inline-flex',
+                      padding: 10,
+                      borderRadius: 12,
+                      backgroundColor: '#FFFFFF',
+                      border: `2px solid ${palette.accent}`,
+                    }}
+                  >
+                    <Img src={staticFile(rightLogo)} style={{ width: isVertical ? 56 : 80, height: isVertical ? 56 : 80, objectFit: 'contain' }} />
+                  </div>
+                )}
+                <div style={{ fontFamily: EDITORIAL_FONTS.editorial, fontSize: isVertical ? 38 : 48, fontWeight: 900, color: palette.ink }}>
+                  {rightName}
+                </div>
+              </div>
+              <div
+                style={{
+                  fontFamily: EDITORIAL_FONTS.poster,
+                  fontSize: isVertical ? 82 : 104,
+                  lineHeight: 0.94,
+                  color: palette.accent,
+                }}
+              >
+                {rightStat}
+              </div>
+              <div style={{ marginTop: 14, width: '100%', height: 10, backgroundColor: 'rgba(255,255,255,0.12)', borderRadius: 6, overflow: 'hidden' }}>
+                <div style={{ width: `${barRight}%`, height: '100%', backgroundColor: palette.accent }} />
+              </div>
             </div>
           </div>
-        </div>
+        </MicroBeatZoom>
       </CameraRig25D>
     </SceneShell>
   );

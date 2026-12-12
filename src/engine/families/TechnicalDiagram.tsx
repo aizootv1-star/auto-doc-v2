@@ -3,7 +3,7 @@ import { interpolate, spring, useCurrentFrame, useVideoConfig } from 'remotion';
 import { BrandLogoCard, CameraRig25D } from '../../presets/MotionPrimitives';
 import { getDarkBentoCardStyle } from '../../theme/channelThemes';
 import { EDITORIAL_FONTS } from '../../theme/editorialTheme';
-import { SceneShell, useCaptionsVisible, useScenePalette, useWordReveal } from '../SceneShell';
+import { SceneShell, useViewportMetrics, useScenePalette, useWordReveal } from '../SceneShell';
 import type { FamilyProps } from './familyUtils';
 
 interface CadSpec {
@@ -61,7 +61,7 @@ export const TechnicalDiagram: React.FC<FamilyProps> = ({
   data,
 }) => {
   const frame = useCurrentFrame();
-  const captionsVisible = useCaptionsVisible();
+  const { width: vpW, height: vpH, isVertical, padX, bottomSafe } = useViewportMetrics();
   const palette = useScenePalette(zone, variant, shellMode ?? 'dark-cinema');
   const cardStyle = getDarkBentoCardStyle(palette);
   const lineCol = palette.accent;
@@ -98,16 +98,16 @@ export const TechnicalDiagram: React.FC<FamilyProps> = ({
             width: '100%',
             height: '100%',
             position: 'relative',
-            padding: `64px 88px ${captionsVisible ? 186 : 72}px`,
+            padding: `${isVertical ? 76 : 62}px ${padX}px ${bottomSafe}px`,
             boxSizing: 'border-box',
             display: 'grid',
-            gridTemplateColumns: '1.05fr 0.95fr',
+            gridTemplateColumns: isVertical ? '1fr' : '1.05fr 0.95fr',
             gap: 36,
             alignItems: 'center',
           }}
         >
           {/* Subtle CAD Schematic Vector Background */}
-          <svg width={1920} height={1080} viewBox="0 0 1920 1080" style={{ position: 'absolute', inset: 0, opacity: 0.24, pointerEvents: 'none' }}>
+          <svg width={vpW} height={vpH} viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice" style={{ position: 'absolute', inset: 0, opacity: 0.24, pointerEvents: 'none' }}>
             <path
               d="M 160 200 L 1760 200 M 160 880 L 1760 880 M 960 120 L 960 960"
               stroke={lineCol}
@@ -143,7 +143,7 @@ export const TechnicalDiagram: React.FC<FamilyProps> = ({
             <div
               style={{
                 fontFamily: EDITORIAL_FONTS.poster,
-                fontSize: 88,
+                fontSize: isVertical ? 60 : 88,
                 lineHeight: 0.95,
                 color: palette.ink,
                 textTransform: 'uppercase',

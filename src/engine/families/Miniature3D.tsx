@@ -2,7 +2,7 @@ import React from 'react';
 import { interpolate, spring, useCurrentFrame, useVideoConfig } from 'remotion';
 import { BrandLogoCard, CameraRig25D } from '../../presets/MotionPrimitives';
 import { EDITORIAL_FONTS } from '../../theme/editorialTheme';
-import { SceneShell, useCaptionsVisible, useScenePalette, useWordReveal } from '../SceneShell';
+import { SceneShell, useViewportMetrics, useScenePalette, useWordReveal } from '../SceneShell';
 import type { FamilyProps } from './familyUtils';
 
 interface PillarItem {
@@ -58,7 +58,7 @@ export const Miniature3D: React.FC<FamilyProps> = ({
 }) => {
   const frame = useCurrentFrame();
   const { durationInFrames } = useVideoConfig();
-  const captionsVisible = useCaptionsVisible();
+  const { width: vpW, height: vpH, isVertical, padX, bottomSafe } = useViewportMetrics();
   const palette = useScenePalette(zone, variant, shellMode ?? 'dark-cinema');
   const rev = useWordReveal(displayText ?? heroTitle, 0.3);
   const rot = interpolate(frame, [0, Math.max(1, durationInFrames)], [-5, 5]);
@@ -96,10 +96,10 @@ export const Miniature3D: React.FC<FamilyProps> = ({
             width: '100%',
             height: '100%',
             position: 'relative',
-            padding: `64px 88px ${captionsVisible ? 186 : 72}px`,
+            padding: `${isVertical ? 76 : 62}px ${padX}px ${bottomSafe}px`,
             boxSizing: 'border-box',
             display: 'grid',
-            gridTemplateColumns: '1fr 1fr',
+            gridTemplateColumns: isVertical ? '1fr' : '1fr 1fr',
             gap: 40,
             alignItems: 'center',
             perspective: 1400,
@@ -118,7 +118,7 @@ export const Miniature3D: React.FC<FamilyProps> = ({
                 </div>
               )}
             </div>
-            <div style={{ fontFamily: EDITORIAL_FONTS.poster, fontSize: 88, lineHeight: 0.95, color: palette.ink, textTransform: 'uppercase' }}>
+            <div style={{ fontFamily: EDITORIAL_FONTS.poster, fontSize: isVertical ? 60 : 88, lineHeight: 0.95, color: palette.ink, textTransform: 'uppercase' }}>
               {heroTitle}
             </div>
             {(displayText || data?.metric) && (

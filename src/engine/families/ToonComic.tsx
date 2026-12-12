@@ -3,7 +3,7 @@ import { Img, staticFile } from 'remotion';
 import { BrandLogoCard, CameraRig25D } from '../../presets/MotionPrimitives';
 import { getDarkBentoCardStyle } from '../../theme/channelThemes';
 import { EDITORIAL_FONTS } from '../../theme/editorialTheme';
-import { SceneShell, useCaptionsVisible, useScenePalette, useTactileFrame, useWordReveal } from '../SceneShell';
+import { SceneShell, useViewportMetrics, useScenePalette, useTactileFrame, useWordReveal } from '../SceneShell';
 import type { FamilyProps } from './familyUtils';
 
 export const ToonComic: React.FC<FamilyProps> = ({
@@ -18,7 +18,7 @@ export const ToonComic: React.FC<FamilyProps> = ({
   data,
 }) => {
   const tactile = useTactileFrame(12);
-  const captionsVisible = useCaptionsVisible();
+  const { width: vpW, height: vpH, isVertical, padX, bottomSafe } = useViewportMetrics();
   const palette = useScenePalette(zone, variant, shellMode ?? 'dark-cinema');
   const cardStyle = getDarkBentoCardStyle(palette);
   const rev = useWordReveal(displayText ?? heroTitle, 0.25);
@@ -45,7 +45,7 @@ export const ToonComic: React.FC<FamilyProps> = ({
             width: '100%',
             height: '100%',
             position: 'relative',
-            padding: `60px 88px ${captionsVisible ? 186 : 72}px`,
+            padding: `${isVertical ? 76 : 62}px ${padX}px ${bottomSafe}px`,
             boxSizing: 'border-box',
           }}
         >
@@ -54,7 +54,7 @@ export const ToonComic: React.FC<FamilyProps> = ({
               width: '100%',
               height: '100%',
               display: 'grid',
-              gridTemplateColumns: '1.2fr 0.8fr',
+              gridTemplateColumns: isVertical ? '1fr' : '1.2fr 0.8fr',
               gap: 28,
             }}
           >
@@ -77,7 +77,7 @@ export const ToonComic: React.FC<FamilyProps> = ({
                   ))}
                 </div>
               )}
-              <div style={{ fontFamily: EDITORIAL_FONTS.poster, fontSize: 92, lineHeight: 0.94, color: palette.ink, textTransform: 'uppercase' }}>
+              <div style={{ fontFamily: EDITORIAL_FONTS.poster, fontSize: isVertical ? 60 : 92, lineHeight: 0.94, color: palette.ink, textTransform: 'uppercase' }}>
                 {heroTitle}
               </div>
               {(displayText || data?.caption) && (

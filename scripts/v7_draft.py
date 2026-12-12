@@ -3,7 +3,8 @@
 
 Uses Google AI Studio API keys from `.env` (saving Antigravity chat quota)
 to turn `output/research_brief.json` + `bible/<style>.md` into a V7 `beats.json`
-following Flow-first hybrid visuals, optional Pixabay B-roll, and Gate 6 rules.
+following Remotion-first cutout & SVG motion, unlimited Google Flow photos/cutouts,
+0 forced AI videos by default, and Gate 6 responsiveness/anti-slop rules.
 """
 
 from __future__ import annotations
@@ -13,7 +14,6 @@ import json
 import os
 import re
 import sys
-import urllib.error
 import urllib.request
 from pathlib import Path
 from typing import Any, Dict, List
@@ -26,9 +26,8 @@ ROOT = Path(__file__).resolve().parent.parent
 ENV_PATH = ROOT / ".env"
 BEATS_PATH = ROOT / "beats.json"
 RESEARCH_PATH = ROOT / "output" / "research_brief.json"
-CONTRACT_PATH = ROOT / "bible" / "STYLE_CONTRACT.json"
 
-GEMINI_MODELS = ["gemini-3.8-flash", "gemini-3.5-flash-lite"]
+GEMINI_MODELS = ["gemini-3.5-flash-lite", "gemini-3.5-flash", "gemini-2.5-flash-lite"]
 
 
 def load_env_keys() -> List[str]:
@@ -54,30 +53,49 @@ def call_gemini_json(prompt: str, api_keys: List[str]) -> Dict[str, Any]:
 
     last_err = "no keys"
     for model in GEMINI_MODELS:
-        for key in api_keys:
+        transient_failures = 0
+        for idx, key in enumerate(api_keys, 1):
             url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={key}"
             req = urllib.request.Request(url, data=body, headers={"Content-Type": "application/json"})
             try:
-                print(f"[v7_draft] Calling {model}...", flush=True)
-                with urllib.request.urlopen(req, timeout=25) as resp:
+                print(f"[v7_draft] Calling {model} (key #{idx})...", flush=True)
+                with urllib.request.urlopen(req, timeout=30) as resp:
                     data = json.loads(resp.read().decode("utf-8"))
                 txt = data["candidates"][0]["content"]["parts"][0]["text"]
                 return json.loads(txt)
             except Exception as exc:
-                last_err = f"{model}: {exc}"
+                last_err = f"{model} key#{idx}: {exc}"
+                print(f"[v7_draft] {last_err}", flush=True)
+                msg = str(exc).lower()
+                if "503" in msg or "timed out" in msg or "timeout" in msg or "404" in msg:
+                    transient_failures += 1
+                    if transient_failures >= 2 or "404" in msg:
+                        break
                 continue
     raise RuntimeError(f"Gemini AI Studio call failed across all keys: {last_err}")
 
 
-def build_prompt(topic: str, channel: str, mode: str, bible_text: str, research: Dict[str, Any]) -> str:
+def build_prompt(
+    topic: str,
+    channel: str,
+    mode: str,
+    bible_text: str,
+    research: Dict[str, Any],
+    allow_flow_video: int = 0,
+) -> str:
     target_beats = "72-80" if mode == "full" else ("10-12" if mode == "short-test" else "10-14")
     target_dur = "480-620s (8-10 min)" if mode == "full" else ("30-45s" if mode == "short-test" else "45-60s vertical 9:16")
     snippets = json.dumps(research.get("findings", research), ensure_ascii=False)[:12000]
+    video_rule = (
+        f"You MAY set flowVideoPrompt on at most {allow_flow_video} hook/climax beats."
+        if allow_flow_video > 0
+        else "Set 0 flowVideoPrompt fields (Remotion itself drives ALL motion via cutouts, SVGs, kinetic typography, and charts)."
+    )
 
-    return f"""You are the V7 Documentary Showrunner. Generate a JSON object with a `"beats"` array for:
+    return f"""You are the V7 Documentary Showrunner. Generate a JSON object with `"title"`, `"beats"`, and `"claims"` for:
 Topic: {topic}
 Channel: {channel}
-Episode Mode: {mode} ({target_beats} beats, total target {target_dur})
+Episode Mode: {mode} ({target_beats} beats, target {target_dur})
 
 STYLE BIBLE:
 {bible_text}
@@ -86,25 +104,32 @@ VERIFIED RESEARCH BRIEF:
 {snippets}
 
 STRICT RULES:
-1. Cold-open Hook in beat 0 (0-10s) with concrete ONE NUMBER + stakes/conflict/paradox — NEVER a slow intro, greeting ("नमस्कार दोस्तों"), or chronological bio.
-2. File Method Arc (for full episodes): ONE NUMBER woven 3-4 times, Exhibit document crops with real sourceCitation (filing/order/report + year), Counter-reading, Money Trail, Red-Flag Replay (3 checks), Aapke Liye bridge, and Failure DNA close.
+1. Cold-open Hook in beat 0 (0-10s) with ONE NUMBER + stakes/conflict/paradox — NEVER a greeting or chronological bio.
+2. File Method Arc: ONE NUMBER callback, real sourceCitation (filing/report/order + year), Counter-reading, Money Trail, Red-Flag Replay.
 3. Natural spoken Hinglish/Hindi narration (Devanagari body, Latin business terms, ZERO markdown/brackets/asterisks/AI slop).
-4. Asymmetric pacing: mix 4-8 word punch beats with 18-32 word evidence beats (word-count stdDev >= 2.5, NEVER 3 consecutive beats with similar word counts).
-5. Style identity discipline: use <= 16 distinct styles per episode (prioritize core styles: 2.5d, dossier, evidence, newswall, archival, candlestick, unitecon, rivalry, geomap, timeline, network, chapter, quote, 2d; never repeat same style consecutively).
-6. Each beat object MUST include:
+4. Asymmetric pacing: mix 5-8 word punch beats with 18-30 word evidence beats (word-count stdDev >= 2.5, NEVER 3 consecutive beats with similar word counts).
+5. Style identity discipline (<= 16 distinct styles/episode; never repeat same style twice in a row; limit dossier cards to <= 20% of beats; prioritize varied visual mechanics: 2.5d, rivalry, unitecon, candlestick, geomap, evidence, newswall, archival, timeline, chapter, quote, 2d).
+6. Exact Schema per Beat:
    - "id": "b00", "b01", ...
-   - "style": valid Remotion style
-   - "hero": short 3-6 word visual subject
-   - "displayText": max 4 punchy words (DIFFERENT from hero and subtext!)
+   - "style": valid Remotion style (for %-based candlestick, ALWAYS set "chartMode": "area-trend")
+   - "hero": short 3-6 word visual headline
+   - "displayText": max 4 punchy words (MUST differ from hero & sceneData subtext)
    - "narration": clean spoken line
-   - "sourceCitation": genuine short filing/report/order + year from research (mandatory on number-bearing beats)
-   - Media strategy (Flow-First Hybrid — DO NOT force Pixabay stock!):
-     * On beat 0 (hook) and 1-2 climax beats ONLY: set "flowVideoPrompt" (cinematic AI video prompt, max 3-4 total!).
-     * On visual/scene beats: set "flowPhotoPrompt" (unlimited custom Google Flow scene/cutout prompt).
-     * ONLY on beats where real-world stock footage genuinely helps (0-10% beats max): set "videoQuery" (2-3 English words).
-     * On data/map/evidence beats: include rich "sceneData" (e.g. facts[], steps[], destinations[], headlines[], nodes[]) or "subBeats".
-7. Also include a top-level "claims" array for claim_ledger.json: [{{"id":"C01","beat":"b00","text":"...","type":"number|date|event|allegation|quote|legal|other","value":"...","framing":"fact|reported|alleged|opinion","sensitive":false,"confidence":"high","sources":[{{"kind":"primary|court_order|regulator|data|news","title":"...","url":"...","locator":"..."}}]}}].
-8. Return ONLY valid JSON: {{"title": "...", "beats": [...], "claims": [...]}}."""
+   - "sourceCitation": verified source + year (required on number beats)
+   - "allowCutout": true on subject/hero beats so Remotion animates foreground PNG cutouts
+   - Media prompts (Remotion-First Motion + Cutout Separation):
+     * {video_rule}
+     * "flowPhotoPrompt": vibrant full-color scene backdrop (NO baked text/watermarks)
+     * "flowCutoutPrompt": single centered subject/object on clean plain studio background for rembg transparent PNG cutout animation
+     * ONLY if authentic real-world stock footage helps (<=10% beats max): "videoQuery"
+   - Structured data matching hero schemas:
+     * For "rivalry": sceneData MUST have non-empty leftName, leftStat, rightName, rightStat
+     * For "unitecon": sceneData.steps MUST each have label + value (plus kind: "in"|"cost"|"loss")
+     * For "2.5d": include data25d (headline, highlightText, subtext, statTarget, statPrefix, statSuffix, statLabel)
+     * For "geomap": include sceneData (origin, destinations[], metric)
+     * For "candlestick": include sceneData (ticker, dropStat, unit, candles[])
+7. Include top-level "claims" array: [{{"id":"C01","beat":"b00","text":"...","type":"number|date|event|allegation|quote|legal|other","value":"...","framing":"fact|reported|alleged|opinion","sensitive":false,"confidence":"high","sources":[{{"kind":"primary|court_order|regulator|data|news","title":"...","url":"...","locator":"..."}}]}}].
+8. Return ONLY valid JSON."""
 
 
 def main() -> None:
@@ -114,6 +139,8 @@ def main() -> None:
     parser.add_argument("--channel", default="business", choices=["business", "geopolitics", "science", "mystery", "wealth", "postmortem"])
     parser.add_argument("--mode", default="full", choices=["full", "short-test", "shorts-9x16"])
     parser.add_argument("--bible", default="vox_documentary")
+    parser.add_argument("--allow-flow-video", type=int, default=0, help="Max optional Flow hero videos (default 0: Remotion motion only)")
+    parser.add_argument("--ai-style-agent", action="store_true", help="Enable slower AI style-routing refinement")
     args = parser.parse_args()
 
     keys = load_env_keys()
@@ -128,24 +155,45 @@ def main() -> None:
     episode_manager.new_episode(slug, args.topic, args.channel, args.mode)
     doc = json.loads(BEATS_PATH.read_text(encoding="utf-8"))
 
-    prompt = build_prompt(args.topic, args.channel, args.mode, bible_text, research)
-    print(f"[v7_draft] Generating {args.mode} draft via {GEMINI_MODELS[0]} (0 Antigravity chat quota)...")
+    prompt = build_prompt(args.topic, args.channel, args.mode, bible_text, research, allow_flow_video=max(0, args.allow_flow_video))
+    print(f"[v7_draft] Generating {args.mode} draft via {GEMINI_MODELS[0]} (0 Antigravity chat quota, ai_videos={args.allow_flow_video})...")
     res = call_gemini_json(prompt, keys)
 
     beats = res.get("beats") or []
-    fps = int(doc.get("fps") or 60)
+    fps = int(doc.get("fps") or 30)
+    allowed_videos = max(0, args.allow_flow_video)
+    vid_kept = 0
     for idx, b in enumerate(beats):
         words = len(re.findall(r"\S+", str(b.get("narration") or "")))
         sec = max(1.8, round(words / 2.35, 2))
         b["durationInFrames"] = int(round(sec * fps))
-        b["worldPos"] = {"x": idx * 2100, "y": 0}
-        if sec > 3.5 and not (b.get("subBeats") or b.get("sceneData") or b.get("flowPhotoPrompt") or b.get("flowVideoPrompt") or b.get("videoQuery") or b.get("imageQuery")):
-            b["subBeats"] = [{"atRatio": 0.45, "focus": str(b.get("displayText") or b.get("hero") or "focus"), "zoom": 1.06}]
+        b.pop("worldPos", None)
+        if b.get("flowVideoPrompt"):
+            if vid_kept < allowed_videos:
+                vid_kept += 1
+            else:
+                b.pop("flowVideoPrompt", None)
+        if b.get("style") == "unitecon" and isinstance(b.get("sceneData"), dict):
+            for st in b["sceneData"].get("steps") or []:
+                if isinstance(st, dict) and not st.get("value") and st.get("amount"):
+                    st["value"] = st["amount"]
+        if sec > 3.5 and not (
+            b.get("subBeats")
+            or b.get("sceneData")
+            or b.get("flowPhotoPrompt")
+            or b.get("flowCutoutPrompt")
+            or b.get("flowVideoPrompt")
+            or b.get("videoQuery")
+            or b.get("imageQuery")
+        ):
+            b["subBeats"] = [{"atRatio": 0.45, "focus": str(b.get("displayText") or b.get("hero") or "focus"), "zoom": 1.08}]
 
     doc["title"] = str(res.get("title") or args.topic)
+    doc["showBurnedSubtitles"] = True if args.mode == "shorts-9x16" else doc.get("showBurnedSubtitles", True)
     doc["beats"] = beats
-    style_agent.run_style_agent(doc, use_ai=True)
+    style_agent.run_style_agent(doc, use_ai=bool(args.ai_style_agent))
     BEATS_PATH.write_text(json.dumps(doc, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
     claims = res.get("claims") or []
     if claims:
         ledger_obj = {"episode": slug, "claims": claims}

@@ -1952,23 +1952,28 @@ async def run_pipeline() -> None:
                 else:
                     print(f"[media-WARN] Beat '{bid}' imageQuery rejected/unavailable: {i_query!r}", file=sys.stderr)
 
-        # Smart rembg Gate: only cut out verified foreground subjects on cutout-appropriate beats
+        # Smart rembg Gate: support dedicated cutoutSrc foregrounds AND verified foreground photos across animated beats
+        cutout_source_rel = ra.get("cutoutSrc")
+        has_dedicated_cutout_src = Boolean(cutout_source_rel and (PUBLIC_DIR / cutout_source_rel).exists())
         wants_cutout = (
             beat.get("allowCutout") is not False
-            and (beat.get("style") == "2.5d" or beat.get("allowCutout") is True)
-            and (vision_cutout_ok or beat.get("allowCutout") is True)
+            and (
+                has_dedicated_cutout_src
+                or beat.get("allowCutout") is True
+                or (beat.get("style") == "2.5d" and vision_cutout_ok)
+            )
         )
-        if wants_cutout and ra.get("photo"):
+        if wants_cutout and (has_dedicated_cutout_src or ra.get("photo")):
             cutouts_eligible += 1
             if ra.get("cutout") and (PUBLIC_DIR / ra["cutout"]).exists():
                 cutouts_resolved += 1
             elif rembg_session is not None:
-                src_photo = PUBLIC_DIR / ra["photo"]
+                src_path = PUBLIC_DIR / (cutout_source_rel if has_dedicated_cutout_src else ra["photo"])
                 out_cut = CUTOUTS_DIR / f"{bid}_cutout.png"
-                if make_torn_paper_cutout(src_photo, out_cut, rembg_session):
+                if make_torn_paper_cutout(src_path, out_cut, rembg_session):
                     ra["cutout"] = f"assets/cutouts/{out_cut.name}"
                     cutouts_resolved += 1
-        elif ra.get("cutout") and not wants_cutout:
+        elif beat.get("allowCutout") is False and ra.get("cutout"):
             ra.pop("cutout", None)
 
     print(

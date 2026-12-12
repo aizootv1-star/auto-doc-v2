@@ -2,7 +2,7 @@ import React from 'react';
 import { interpolate, useCurrentFrame } from 'remotion';
 import { BrandLogoCard, CameraRig25D } from '../../presets/MotionPrimitives';
 import { EDITORIAL_FONTS } from '../../theme/editorialTheme';
-import { SceneShell, useCaptionsVisible, useScenePalette, useWordReveal } from '../SceneShell';
+import { SceneShell, useViewportMetrics, useScenePalette, useWordReveal } from '../SceneShell';
 import type { FamilyProps } from './familyUtils';
 
 export const BoardSketch: React.FC<FamilyProps> = ({
@@ -16,7 +16,7 @@ export const BoardSketch: React.FC<FamilyProps> = ({
   data,
 }) => {
   const frame = useCurrentFrame();
-  const captionsVisible = useCaptionsVisible();
+  const { width: vpW, height: vpH, isVertical, padX, bottomSafe } = useViewportMetrics();
   const palette = useScenePalette(zone, variant, shellMode ?? 'dark-cinema');
   const accent = variant === 'chalkboard' ? '#FDE047' : variant === 'marker-paper' ? palette.danger : palette.accent;
   const drawProg = interpolate(frame, [4, 54], [0, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
@@ -40,7 +40,7 @@ export const BoardSketch: React.FC<FamilyProps> = ({
             width: '100%',
             height: '100%',
             position: 'relative',
-            padding: `64px 88px ${captionsVisible ? 186 : 72}px`,
+            padding: `${isVertical ? 76 : 62}px ${padX}px ${bottomSafe}px`,
             boxSizing: 'border-box',
           }}
         >
@@ -87,7 +87,7 @@ export const BoardSketch: React.FC<FamilyProps> = ({
             <div
               style={{
                 fontFamily: EDITORIAL_FONTS.hand,
-                fontSize: 90,
+                fontSize: isVertical ? 60 : 90,
                 lineHeight: 0.98,
                 color: palette.ink,
                 maxWidth: 1560,

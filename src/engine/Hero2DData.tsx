@@ -1,10 +1,10 @@
 import React from 'react';
-import { spring, useCurrentFrame, useVideoConfig } from 'remotion';
+import { spring, staticFile, useCurrentFrame, useVideoConfig } from 'remotion';
 import type { Beat2DData, Beat2DItem, ReactionMood, ResolvedAssets, ShellMode, ZoneMode } from '../types';
-import { BrandLogoCard, CameraRig25D } from '../presets/MotionPrimitives';
+import { BrandLogoCard, CameraRig25D, HalftoneCutoutFrame, MicroBeatZoom } from '../presets/MotionPrimitives';
 import { useChannelId } from '../theme/channelThemes';
 import { EDITORIAL_FONTS, resolveChannelAwarePalette } from '../theme/editorialTheme';
-import { resolveShellMode, SceneShell, useWordReveal } from './SceneShell';
+import { resolveShellMode, SceneShell, useViewportMetrics, useWordReveal } from './SceneShell';
 
 interface Hero2DDataProps {
   data: Beat2DData;
@@ -73,6 +73,7 @@ export const Hero2DData: React.FC<Hero2DDataProps> = ({
   assets,
   sourceCitation,
 }) => {
+  const { isVertical } = useViewportMetrics();
   const channel = useChannelId();
   const palette = resolveChannelAwarePalette(channel, zone, '2d', resolveShellMode(shellMode, '2d'));
 
@@ -92,68 +93,76 @@ export const Hero2DData: React.FC<Hero2DDataProps> = ({
       sourceCitation={sourceCitation}
       assets={assets}
     >
-      <CameraRig25D zoomPunch={1.02} tiltDeg={0.5}>
-        <div
-          style={{
-            width: '100%',
-            height: '100%',
-            display: 'flex',
-            flexDirection: 'column',
-            justifyContent: 'center',
-            gap: 32,
-            padding: '16px 32px',
-            boxSizing: 'border-box',
-          }}
-        >
-          {assets?.logos && assets.logos.length > 0 && (
-            <div style={{ display: 'flex', gap: 14 }}>
-              {assets.logos.slice(0, 3).map((logo) => (
-                <BrandLogoCard key={logo.slug} logoPath={logo.path} size={52} />
-              ))}
-            </div>
-          )}
+      <CameraRig25D zoomPunch={1.04} tiltDeg={0.5}>
+        <MicroBeatZoom peakScale={1.05}>
+          <div
+            style={{
+              width: '100%',
+              height: '100%',
+              display: 'flex',
+              flexDirection: 'column',
+              justifyContent: 'center',
+              gap: isVertical ? 26 : 32,
+              padding: isVertical ? '8px 12px' : '16px 32px',
+              boxSizing: 'border-box',
+            }}
+          >
+            {assets?.cutout && isVertical && (
+              <div style={{ display: 'flex', justifyContent: 'center' }}>
+                <HalftoneCutoutFrame src={staticFile(assets.cutout)} width={340} height={260} delaySec={0.08} />
+              </div>
+            )}
 
-          {data.variant === 'counter' ? (
-            <div>
-              <div
-                style={{
-                  fontFamily: EDITORIAL_FONTS.poster,
-                  fontSize: 138,
-                  lineHeight: 0.92,
-                  color: palette.accent,
-                }}
-              >
-                {animatedCounter.toLocaleString()}
-                {data.unit ? ` ${data.unit}` : ''}
+            {assets?.logos && assets.logos.length > 0 && (
+              <div style={{ display: 'flex', gap: 14 }}>
+                {assets.logos.slice(0, 3).map((logo) => (
+                  <BrandLogoCard key={logo.slug} logoPath={logo.path} size={52} />
+                ))}
               </div>
-              <div
-                style={{
-                  fontFamily: EDITORIAL_FONTS.editorial,
-                  fontSize: 44,
-                  fontWeight: 800,
-                  color: palette.ink,
-                  marginTop: 18,
-                }}
-              >
-                {data.label}
+            )}
+
+            {data.variant === 'counter' ? (
+              <div>
+                <div
+                  style={{
+                    fontFamily: EDITORIAL_FONTS.poster,
+                    fontSize: isVertical ? 96 : 138,
+                    lineHeight: 0.92,
+                    color: palette.accent,
+                  }}
+                >
+                  {animatedCounter.toLocaleString()}
+                  {data.unit ? ` ${data.unit}` : ''}
+                </div>
+                <div
+                  style={{
+                    fontFamily: EDITORIAL_FONTS.editorial,
+                    fontSize: isVertical ? 36 : 44,
+                    fontWeight: 800,
+                    color: palette.ink,
+                    marginTop: 18,
+                  }}
+                >
+                  {data.label}
+                </div>
               </div>
-            </div>
-          ) : (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 28, width: '100%' }}>
-              {items.slice(0, 5).map((item, idx) => (
-                <BarItemRow
-                  key={idx}
-                  item={item}
-                  index={idx}
-                  maxVal={maxVal}
-                  unit={data.unit}
-                  defaultColor={idx === 0 ? palette.accent : palette.accentSecondary}
-                  trackColor={palette.cardBorder}
-                />
-              ))}
-            </div>
-          )}
-        </div>
+            ) : (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: isVertical ? 22 : 28, width: '100%' }}>
+                {items.slice(0, 5).map((item, idx) => (
+                  <BarItemRow
+                    key={idx}
+                    item={item}
+                    index={idx}
+                    maxVal={maxVal}
+                    unit={data.unit}
+                    defaultColor={idx === 0 ? palette.accent : palette.accentSecondary}
+                    trackColor={palette.cardBorder}
+                  />
+                ))}
+              </div>
+            )}
+          </div>
+        </MicroBeatZoom>
       </CameraRig25D>
     </SceneShell>
   );

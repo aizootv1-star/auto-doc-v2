@@ -3,7 +3,7 @@ import { ThreeCanvas } from '@remotion/three';
 import { interpolate, useCurrentFrame, useVideoConfig } from 'remotion';
 import type { Beat3DScene, ReactionMood, ResolvedAssets, ShellMode, ZoneMode } from '../types';
 import { EDITORIAL_FONTS } from '../theme/editorialTheme';
-import { SceneShell, useCaptionsVisible, useScenePalette, useWordReveal } from './SceneShell';
+import { SceneShell, useScenePalette, useViewportMetrics, useWordReveal } from './SceneShell';
 
 interface Hero3DSceneProps {
   data: Beat3DScene;
@@ -25,7 +25,7 @@ export const Hero3DScene: React.FC<Hero3DSceneProps> = ({
 }) => {
   const frame = useCurrentFrame();
   const { width, height, durationInFrames } = useVideoConfig();
-  const captionsVisible = useCaptionsVisible();
+  const { isVertical, padX, bottomSafe } = useViewportMetrics();
   const palette = useScenePalette(zone, '3d', shellMode);
   const accent = data.accentColor ?? palette.accentSecondary;
 
@@ -85,15 +85,16 @@ export const Hero3DScene: React.FC<Hero3DSceneProps> = ({
         <div
           style={{
             position: 'absolute',
-            left: 72,
-            bottom: captionsVisible ? 190 : 72,
+            left: padX,
+            right: padX,
+            bottom: bottomSafe,
             fontFamily: EDITORIAL_FONTS.poster,
-            fontSize: 88,
+            fontSize: isVertical ? 58 : 88,
             lineHeight: 0.95,
             color: palette.ink,
             textTransform: 'uppercase',
             opacity: statReveal,
-            maxWidth: 1480,
+            maxWidth: isVertical ? '100%' : 1480,
           }}
         >
           {data.title}

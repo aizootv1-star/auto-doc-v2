@@ -3,7 +3,7 @@ import { Img, staticFile, useCurrentFrame } from 'remotion';
 import { BrandLogoCard, CameraRig25D } from '../../presets/MotionPrimitives';
 import { getDarkBentoCardStyle } from '../../theme/channelThemes';
 import { EDITORIAL_FONTS } from '../../theme/editorialTheme';
-import { SceneShell, useCaptionsVisible, useScenePalette, useWordReveal } from '../SceneShell';
+import { SceneShell, useViewportMetrics, useScenePalette, useWordReveal } from '../SceneShell';
 import type { FamilyProps } from './familyUtils';
 
 export const RetroTape: React.FC<FamilyProps> = ({
@@ -18,7 +18,7 @@ export const RetroTape: React.FC<FamilyProps> = ({
   data,
 }) => {
   const frame = useCurrentFrame();
-  const captionsVisible = useCaptionsVisible();
+  const { width: vpW, height: vpH, isVertical, padX, bottomSafe } = useViewportMetrics();
   const palette = useScenePalette(zone, variant, shellMode ?? 'dark-cinema');
   const cardStyle = getDarkBentoCardStyle(palette);
   const isCrt = variant === 'ascii-crt';
@@ -48,11 +48,11 @@ export const RetroTape: React.FC<FamilyProps> = ({
             height: '100%',
             opacity: flicker,
             position: 'relative',
-            padding: `64px 88px ${captionsVisible ? 186 : 72}px`,
+            padding: `${isVertical ? 76 : 62}px ${padX}px ${bottomSafe}px`,
             boxSizing: 'border-box',
             backgroundImage: 'repeating-linear-gradient(0deg, rgba(255,255,255,0.04) 0px, rgba(255,255,255,0.04) 2px, transparent 2px, transparent 6px)',
             display: 'grid',
-            gridTemplateColumns: cutout ? '1.15fr 0.85fr' : '1fr',
+            gridTemplateColumns: !isVertical && cutout ? '1.15fr 0.85fr' : '1fr',
             gap: 32,
             alignItems: 'center',
           }}
@@ -77,7 +77,7 @@ export const RetroTape: React.FC<FamilyProps> = ({
             <div
               style={{
                 fontFamily: isCrt ? EDITORIAL_FONTS.mono : EDITORIAL_FONTS.poster,
-                fontSize: 88,
+                fontSize: isVertical ? 60 : 88,
                 lineHeight: 0.96,
                 color: palette.ink,
                 textTransform: 'uppercase',

@@ -44,12 +44,13 @@ def save_beats(doc: Dict[str, Any]) -> None:
     BEATS_PATH.write_text(json.dumps(doc, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
 
-def extract_manifest(max_hero_videos: int = 4) -> Dict[str, Any]:
+def extract_manifest(max_hero_videos: int = 0) -> Dict[str, Any]:
     doc = load_beats()
     beats: List[Dict[str, Any]] = doc.get("beats") or []
     ep_slug = slugify(doc.get("slug") or doc.get("title") or "episode")
 
     photos: List[Dict[str, Any]] = []
+    cutouts: List[Dict[str, Any]] = []
     videos: List[Dict[str, Any]] = []
     colab3d: List[Dict[str, Any]] = []
     pixabay_opt: List[Dict[str, Any]] = []
@@ -64,6 +65,17 @@ def extract_manifest(max_hero_videos: int = 4) -> Dict[str, Any]:
                 "targetRel": f"assets/flow/{ep_slug}/{bid}.webp",
                 "alreadyResolved": bool(ra.get("photo") and (PUBLIC_DIR / ra["photo"]).exists()),
                 "prompt": str(beat["flowPhotoPrompt"]).strip(),
+            })
+        if beat.get("flowCutoutPrompt"):
+            cutouts.append({
+                "index": idx,
+                "beatId": bid,
+                "targetRel": f"assets/flow/{ep_slug}/{bid}_cutout_src.webp",
+                "alreadyResolved": bool(
+                    (ra.get("cutoutSrc") and (PUBLIC_DIR / ra["cutoutSrc"]).exists())
+                    or (ra.get("cutout") and (PUBLIC_DIR / ra["cutout"]).exists())
+                ),
+                "prompt": str(beat["flowCutoutPrompt"]).strip(),
             })
         if beat.get("flowVideoPrompt"):
             videos.append({
@@ -101,12 +113,14 @@ def extract_manifest(max_hero_videos: int = 4) -> Dict[str, Any]:
         "totalBeats": len(beats),
         "counts": {
             "flowPhotos": len(photos),
+            "flowCutoutSubjects": len(cutouts),
             "flowHeroVideos": len(videos),
             "colab3dClips": len(colab3d),
             "optionalPixabayBeats": len(pixabay_opt),
             "pixabayRatio": round(len(pixabay_opt) / max(1, len(beats)), 3),
         },
         "flowPhotos": photos,
+        "flowCutoutSubjects": cutouts,
         "flowHeroVideos": videos,
         "colab3dClips": colab3d,
     }
@@ -114,13 +128,18 @@ def extract_manifest(max_hero_videos: int = 4) -> Dict[str, Any]:
     MANIFEST_PATH.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
     lines = [f"# Google Flow Batch Queue — {ep_slug}", ""]
+    if cutouts:
+        lines.append("## ISOLATED SUBJECT CUTOUTS (0 Video Credits — rembg in Cloud)")
+        for c in cutouts:
+            lines.append(f"[{c['beatId']}_cutout] {c['prompt']}")
+        lines.append("")
     if videos:
-        lines.append(f"## HERO VIDEOS (Max {max_hero_videos} — Enable Upscale Download)")
+        lines.append(f"## OPTIONAL HERO VIDEOS (Max {max_hero_videos})")
         for v in videos:
             lines.append(f"[{v['beatId']}] {v['prompt']}")
         lines.append("")
     if photos:
-        lines.append("## UNLIMITED BATCH PHOTOS (0 Video Credits)")
+        lines.append("## UNLIMITED SCENE BACKDROPS (0 Video Credits)")
         for p in photos:
             lines.append(f"[{p['beatId']}] {p['prompt']}")
         lines.append("")
@@ -128,7 +147,7 @@ def extract_manifest(max_hero_videos: int = 4) -> Dict[str, Any]:
 
     print(
         f"[flow_manifest] Extracted for '{ep_slug}': "
-        f"{len(photos)} Flow photos, {len(videos)}/{max_hero_videos} Flow hero videos, "
+        f"{len(photos)} backdrops, {len(cutouts)} cutout subjects, {len(videos)}/{max_hero_videos} Flow hero videos, "
         f"{len(colab3d)} Colab 3D clips, {len(pixabay_opt)} optional Pixabay beats."
     )
     return manifest
@@ -177,12 +196,13 @@ def ingest_media(source_dir: Path) -> None:
     by_stem = {p.stem.lower(): p for p in files}
 
     photo_count = 0
+    cutout_count = 0
     video_count = 0
     for idx, beat in enumerate(beats):
         bid = str(beat.get("id") or f"beat_{idx:02d}").lower()
         ra = beat.setdefault("resolvedAssets", {})
 
-        # Match image by exact beat_id or flow_<beat_id>
+        # Match backdrop photo by exact beat_id or flow_<beat_id>
         img_match = None
         for key in (bid, f"flow_{bid}", f"{idx:02d}_{bid}", f"photo_{bid}"):
             cand = by_stem.get(key)
@@ -194,6 +214,19 @@ def ingest_media(source_dir: Path) -> None:
             _convert_image_to_webp(img_match, out_webp, width=w, height=h)
             ra["photo"] = f"assets/flow/{ep_slug}/{bid}.webp"
             photo_count += 1
+
+        # Match dedicated foreground cutout subject (<bid>_cutout or cutout_<bid>)
+        cut_match = None
+        for key in (f"{bid}_cutout", f"cutout_{bid}", f"{idx:02d}_{bid}_cutout"):
+            cand = by_stem.get(key)
+            if cand and cand.suffix.lower() in IMAGE_EXTS:
+                cut_match = cand
+                break
+        if cut_match:
+            out_cut_src = FLOW_ASSET_DIR / ep_slug / f"{bid}_cutout_src.webp"
+            _convert_image_to_webp(cut_match, out_cut_src, width=1080, height=1080)
+            ra["cutoutSrc"] = f"assets/flow/{ep_slug}/{bid}_cutout_src.webp"
+            cutout_count += 1
 
         # Match video by exact beat_id or flow_<beat_id> / colab_<beat_id>
         vid_match = None
@@ -209,7 +242,7 @@ def ingest_media(source_dir: Path) -> None:
             video_count += 1
 
     save_beats(doc)
-    print(f"[flow_manifest] Ingested {photo_count} photos and {video_count} videos into beats.json ({ep_slug}).")
+    print(f"[flow_manifest] Ingested {photo_count} photos, {cutout_count} cutout subjects, and {video_count} videos into beats.json ({ep_slug}).")
 
 
 def stage_referenced_media() -> Path | None:
@@ -218,7 +251,7 @@ def stage_referenced_media() -> Path | None:
     rels: List[Path] = []
     for beat in beats:
         ra = beat.get("resolvedAssets") or {}
-        for key in ("photo", "cutout", "video"):
+        for key in ("photo", "cutoutSrc", "cutout", "video"):
             rel = ra.get(key)
             if rel and str(rel).startswith(("assets/flow/", "assets/colab/")):
                 full = PUBLIC_DIR / rel
@@ -246,7 +279,7 @@ def main() -> None:
     sub = parser.add_subparsers(dest="cmd", required=True)
 
     p_ext = sub.add_parser("extract", help="Extract Flow/Colab prompts & verify hero video budget")
-    p_ext.add_argument("--max-hero-videos", type=int, default=4)
+    p_ext.add_argument("--max-hero-videos", type=int, default=0)
 
     p_ing = sub.add_parser("ingest", help="Normalize & map downloaded Flow/Colab media into beats.json")
     p_ing.add_argument("source_dir", type=Path)

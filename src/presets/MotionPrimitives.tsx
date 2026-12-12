@@ -9,6 +9,7 @@ import {
   useCurrentFrame,
   useVideoConfig,
 } from 'remotion';
+import { Highlight, Underline } from '@remotion/rough-notation';
 import type { ReactionMood } from '../types';
 import { EDITORIAL_FONTS } from '../theme/editorialTheme';
 
@@ -407,27 +408,46 @@ export const TornPaperCutout: React.FC<{
  */
 export const HalftoneCutoutFrame: React.FC<{
   src: string;
-  width?: number;
-  height?: number;
+  width?: number | string;
+  height?: number | string;
   delaySec?: number;
   pulseScale?: number;
   accentColor?: string;
-}> = ({ src, width = 660, height = 520, delaySec = 0.12, pulseScale = 1, accentColor = '#D62E1F' }) => {
+  grayscale?: boolean;
+}> = ({
+  src,
+  width = 660,
+  height = 520,
+  delaySec = 0.08,
+  pulseScale = 1,
+  accentColor = '#D62E1F',
+  grayscale = false,
+}) => {
   const frame = useCurrentFrame();
   const tactile = useStep12fps(5);
-  const { fps } = useVideoConfig();
+  const { fps, durationInFrames } = useVideoConfig();
   const trigger = Math.round(delaySec * fps);
 
   const pop = spring({
     frame: Math.max(0, frame - trigger),
     fps,
-    config: { damping: 12, stiffness: 155 },
+    config: { damping: 12, stiffness: 165 },
   });
 
-  const enterScale = interpolate(pop, [0, 1], [0.86, 1]);
-  const enterY = interpolate(pop, [0, 1], [48, 0]);
-  const floatY = Math.cos(tactile * 0.11) * 4;
-  const tilt = -1.4 + Math.sin(tactile * 0.14) * 0.55;
+  const focusBlur = interpolate(Math.max(0, frame - trigger), [0, 12], [4.0, 0], {
+    easing: Easing.out(Easing.cubic),
+    extrapolateLeft: 'clamp',
+    extrapolateRight: 'clamp',
+  });
+  const breathe = interpolate(frame, [0, Math.max(1, durationInFrames)], [1.0, 1.09], {
+    extrapolateLeft: 'clamp',
+    extrapolateRight: 'clamp',
+  });
+
+  const enterScale = interpolate(pop, [0, 1], [0.84, 1]);
+  const enterY = interpolate(pop, [0, 1], [44, 0]);
+  const floatY = Math.cos(tactile * 0.11) * 5;
+  const tilt = -1.4 + Math.sin(tactile * 0.14) * 0.65;
 
   return (
     <Img
@@ -437,17 +457,19 @@ export const HalftoneCutoutFrame: React.FC<{
         height,
         objectFit: 'contain',
         opacity: frame < trigger ? 0 : Math.min(1, pop * 1.5),
-        transform: `translateY(${enterY + floatY}px) rotate(${tilt}deg) scale(${enterScale * pulseScale})`,
+        transform: `translateY(${enterY + floatY}px) rotate(${tilt}deg) scale(${enterScale * pulseScale * breathe})`,
         filter: [
-          'grayscale(1)',
-          'contrast(1.22)',
+          grayscale ? 'grayscale(1) contrast(1.22)' : 'contrast(1.06) saturate(1.12)',
+          focusBlur > 0.05 ? `blur(${focusBlur.toFixed(2)}px)` : '',
           'drop-shadow(2px 0 0 #FFFFFF)',
           'drop-shadow(-2px 0 0 #FFFFFF)',
           'drop-shadow(0 2px 0 #FFFFFF)',
           'drop-shadow(0 -2px 0 #FFFFFF)',
           `drop-shadow(-10px 6px 0 ${accentColor})`,
           'drop-shadow(0 24px 36px rgba(17, 24, 39, 0.34))',
-        ].join(' '),
+        ]
+          .filter(Boolean)
+          .join(' '),
       }}
     />
   );
@@ -866,7 +888,7 @@ export const MapFlyover: React.FC<{
   });
 
   return (
-    <svg width={960} height={340} viewBox="0 0 960 340">
+    <svg width="100%" height={340} viewBox="0 0 960 340" preserveAspectRatio="xMidYMid meet">
       <path
         d="M 140 240 Q 480 40 820 220"
         fill="none"
@@ -889,5 +911,166 @@ export const MapFlyover: React.FC<{
         fill="#FFFFFF"
       />
     </svg>
+  );
+};
+
+/**
+ * 6. KineticHeadline: Word-by-word spring pop with rough-notation highlight/underline on focus token.
+ */
+export const KineticHeadline: React.FC<{
+  text: string;
+  highlightToken?: string;
+  highlightMode?: 'highlight' | 'underline';
+  highlightColor?: string;
+  color?: string;
+  fontSize?: number;
+  fontFamily?: string;
+  textAlign?: 'left' | 'center' | 'right';
+}> = ({
+  text,
+  highlightToken,
+  highlightMode = 'underline',
+  highlightColor = '#D62E1F',
+  color = '#F8FAFC',
+  fontSize = 72,
+  fontFamily = EDITORIAL_FONTS.poster,
+  textAlign = 'left',
+}) => {
+  const frame = useCurrentFrame();
+  const { fps } = useVideoConfig();
+  const words = text.split(/\s+/).filter(Boolean);
+  const hlLower = highlightToken?.trim().toLowerCase() ?? '';
+  const markProg = interpolate(frame, [Math.round(fps * 0.45), Math.round(fps * 0.95)], [0, 1], {
+    extrapolateLeft: 'clamp',
+    extrapolateRight: 'clamp',
+  });
+
+  return (
+    <div
+      style={{
+        display: 'flex',
+        flexWrap: 'wrap',
+        justifyContent: textAlign === 'center' ? 'center' : textAlign === 'right' ? 'flex-end' : 'flex-start',
+        gap: `${Math.round(fontSize * 0.14)}px ${Math.round(fontSize * 0.24)}px`,
+        fontFamily,
+        fontSize,
+        lineHeight: 0.98,
+        fontWeight: 900,
+        color,
+        textTransform: 'uppercase',
+      }}
+    >
+      {words.map((word, idx) => {
+        const wSpring = spring({
+          frame: Math.max(0, frame - idx * 3),
+          fps,
+          config: { damping: 14, stiffness: 190 },
+        });
+        const clean = word.replace(/[^a-z0-9\u0900-\u097f%$₹]/gi, '').toLowerCase();
+        const isHl = Boolean(hlLower) && (clean.includes(hlLower) || hlLower.includes(clean));
+        const inner = (
+          <span
+            style={{
+              display: 'inline-block',
+              opacity: Math.min(1, wSpring * 1.4),
+              transform: `translateY(${interpolate(wSpring, [0, 1], [22, 0])}px) scale(${interpolate(
+                wSpring,
+                [0, 1],
+                [0.9, 1]
+              )})`,
+            }}
+          >
+            {word}
+          </span>
+        );
+
+        if (!isHl) return <React.Fragment key={idx}>{inner}</React.Fragment>;
+        return highlightMode === 'highlight' ? (
+          <Highlight key={idx} color={highlightColor} progress={markProg}>
+            {inner}
+          </Highlight>
+        ) : (
+          <Underline key={idx} color={highlightColor} progress={markProg} strokeWidth={5}>
+            {inner}
+          </Underline>
+        );
+      })}
+    </div>
+  );
+};
+
+/**
+ * 7. CountUpMetric: Deterministic rolling number counter synced to spring/reveal progress.
+ */
+export const CountUpMetric: React.FC<{
+  target: number;
+  start?: number;
+  prefix?: string;
+  suffix?: string;
+  decimals?: number;
+  delaySec?: number;
+  color?: string;
+  fontSize?: number;
+}> = ({
+  target,
+  start = 0,
+  prefix = '',
+  suffix = '',
+  decimals = 0,
+  delaySec = 0.2,
+  color = '#F59E0B',
+  fontSize = 86,
+}) => {
+  const frame = useCurrentFrame();
+  const { fps } = useVideoConfig();
+  const p = spring({
+    frame: Math.max(0, frame - Math.round(delaySec * fps)),
+    fps,
+    config: { damping: 18, stiffness: 110 },
+  });
+  const val = start + (target - start) * p;
+  const formatted = decimals > 0 ? val.toFixed(decimals) : Math.round(val).toLocaleString();
+
+  return (
+    <div
+      style={{
+        fontFamily: EDITORIAL_FONTS.poster,
+        fontSize,
+        lineHeight: 0.94,
+        color,
+        fontWeight: 900,
+        transform: `scale(${interpolate(p, [0, 1], [0.88, 1])})`,
+        opacity: Math.min(1, p * 1.5),
+      }}
+    >
+      {prefix}
+      {formatted}
+      {suffix}
+    </div>
+  );
+};
+
+/**
+ * 8. MicroBeatZoom: Triggers dynamic zoom-punch & shake on mid-beat milestones so no shot holds static > 2.5s.
+ */
+export const MicroBeatZoom: React.FC<{
+  children: React.ReactNode;
+  peakScale?: number;
+}> = ({ children, peakScale = 1.09 }) => {
+  const frame = useCurrentFrame();
+  const { durationInFrames } = useVideoConfig();
+  const midStart = Math.round(durationInFrames * 0.45);
+  const midPeak = Math.round(durationInFrames * 0.62);
+  const scale = interpolate(
+    frame,
+    [0, midStart, midPeak, Math.max(midPeak + 1, durationInFrames)],
+    [1.0, 1.02, peakScale, 1.04],
+    { easing: Easing.inOut(Easing.cubic), extrapolateLeft: 'clamp', extrapolateRight: 'clamp' }
+  );
+
+  return (
+    <div style={{ width: '100%', height: '100%', transform: `scale(${scale})`, transformOrigin: '50% 50%' }}>
+      {children}
+    </div>
   );
 };

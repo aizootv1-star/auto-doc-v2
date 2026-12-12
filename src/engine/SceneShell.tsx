@@ -227,6 +227,46 @@ export function useScenePalette(
   return resolveChannelAwarePalette(channel, zone, style, resolveShellMode(shellMode, style));
 }
 
+export interface ViewportMetrics {
+  width: number;
+  height: number;
+  fps: number;
+  durationInFrames: number;
+  isVertical: boolean;
+  isSquare: boolean;
+  padX: number;
+  padTop: number;
+  bottomSafe: number;
+  sourceBottomPx: number;
+  fontScale: number;
+}
+
+export function useViewportMetrics(): ViewportMetrics {
+  const { width, height, fps, durationInFrames } = useVideoConfig();
+  const captionsVisible = useCaptionsVisible();
+  const isVertical = height > width;
+  const isSquare = Math.abs(width - height) < 120;
+  const padX = isVertical ? 56 : 88;
+  const padTop = isVertical ? 84 : 44;
+  const bottomSafe = captionsVisible ? (isVertical ? 280 : 182) : isVertical ? 96 : 48;
+  const sourceBottomPx = captionsVisible ? (isVertical ? 236 : 136) : isVertical ? 44 : 28;
+  const fontScale = isVertical ? Math.min(1, width / 1080) * 0.72 : Math.min(1, height / 1080);
+
+  return {
+    width,
+    height,
+    fps,
+    durationInFrames,
+    isVertical,
+    isSquare,
+    padX,
+    padTop,
+    bottomSafe,
+    sourceBottomPx,
+    fontScale,
+  };
+}
+
 interface SceneShellProps {
   style: BeatStyle;
   zone?: ZoneMode;
@@ -255,8 +295,8 @@ export const SceneShell: React.FC<SceneShellProps> = ({
   children,
 }) => {
   const frame = useCurrentFrame();
-  const { fps, durationInFrames } = useVideoConfig();
-  const captionsVisible = useCaptionsVisible();
+  const { width, height, fps, durationInFrames, isVertical, padX, bottomSafe, sourceBottomPx } =
+    useViewportMetrics();
   const channel = useChannelId();
   const resolvedShell = resolveShellMode(shellMode, style);
   const palette = resolveChannelAwarePalette(channel, zone, style, resolvedShell);
@@ -264,8 +304,7 @@ export const SceneShell: React.FC<SceneShellProps> = ({
 
   const effectiveFullBleed = fullBleedStage;
   const showTopHeader = !hideHeader && resolvedShell === 'editorial';
-  const bottomSafePx = captionsVisible ? 182 : 48;
-  const sourceBottomPx = captionsVisible ? 136 : 28;
+  const bottomSafePx = bottomSafe;
 
   const headerEnter = spring({
     frame,
@@ -281,10 +320,20 @@ export const SceneShell: React.FC<SceneShellProps> = ({
     extrapolateLeft: 'clamp',
     extrapolateRight: 'clamp',
   });
-  const bgScale = interpolate(frame, [0, Math.max(1, durationInFrames)], [1.0, 1.07], {
+  const bgScale = interpolate(frame, [0, Math.max(1, durationInFrames)], [1.0, 1.09], {
     extrapolateLeft: 'clamp',
     extrapolateRight: 'clamp',
   });
+  const bgPanX = interpolate(frame, [0, Math.max(1, durationInFrames)], [-14, 14], {
+    extrapolateLeft: 'clamp',
+    extrapolateRight: 'clamp',
+  });
+  const hasPhotoOrVideo = !hideBackdropMedia && Boolean(assets?.video || assets?.photo);
+  const scrimOverlay = hasPhotoOrVideo
+    ? resolvedShell === 'editorial' && !palette.isDark
+      ? 'linear-gradient(180deg, rgba(246,244,238,0.82) 0%, rgba(246,244,238,0.42) 45%, rgba(246,244,238,0.88) 100%)'
+      : 'linear-gradient(180deg, rgba(8,12,20,0.68) 0%, rgba(8,12,20,0.20) 44%, rgba(8,12,20,0.78) 100%)'
+    : palette.bgGradient;
 
   return (
     <AbsoluteFill
@@ -297,7 +346,7 @@ export const SceneShell: React.FC<SceneShellProps> = ({
     >
       <PaperRoughDefs />
 
-      {/* LAYER (a): Full-Bleed Graded Backdrop (Video B-Roll / Graded Photo / Clean Procedural Texture) */}
+      {/* LAYER (a): Full-Bleed Crisp Media Backdrop + Localized Readability Scrim */}
       <AbsoluteFill style={{ pointerEvents: 'none' }}>
         {!hideBackdropMedia && assets?.video ? (
           <OffthreadVideo
@@ -307,9 +356,10 @@ export const SceneShell: React.FC<SceneShellProps> = ({
               width: '100%',
               height: '100%',
               objectFit: 'cover',
-              filter: palette.isDark || resolvedShell === 'fullbleed'
-                ? 'contrast(1.1) brightness(0.62) saturate(0.92)'
-                : 'contrast(1.06) brightness(0.95) saturate(0.55) opacity(0.24)',
+              filter:
+                palette.isDark || resolvedShell !== 'editorial'
+                  ? 'contrast(1.06) saturate(1.08) brightness(0.86)'
+                  : 'contrast(1.04) brightness(0.95) saturate(0.85) opacity(0.45)',
             }}
           />
         ) : !hideBackdropMedia && assets?.photo ? (
@@ -319,10 +369,11 @@ export const SceneShell: React.FC<SceneShellProps> = ({
               width: '100%',
               height: '100%',
               objectFit: 'cover',
-              transform: `scale(${bgScale})`,
-              filter: palette.isDark || resolvedShell === 'dark-cinema'
-                ? 'grayscale(0.55) contrast(1.16) brightness(0.38)'
-                : 'grayscale(0.7) contrast(1.08) opacity(0.18)',
+              transform: `scale(${bgScale}) translate3d(${bgPanX}px, 0, 0)`,
+              filter:
+                palette.isDark || resolvedShell !== 'editorial'
+                  ? 'contrast(1.07) saturate(1.12) brightness(0.84)'
+                  : 'contrast(1.04) saturate(0.9) brightness(0.96) opacity(0.42)',
             }}
           />
         ) : resolvedShell === 'dark-cinema' ? (
@@ -333,46 +384,55 @@ export const SceneShell: React.FC<SceneShellProps> = ({
             }}
           />
         ) : (
-          <svg width={1920} height={1080} viewBox="0 0 1920 1080" style={{ width: '100%', height: '100%' }}>
+          <svg
+            width={width}
+            height={height}
+            viewBox={`0 0 ${width} ${height}`}
+            preserveAspectRatio="xMidYMid slice"
+            style={{ width: '100%', height: '100%' }}
+          >
             <rect
-              width={1920}
-              height={1080}
+              width={width}
+              height={height}
               fill={style === '2.5d' && palette.mode === 'paper' ? '#DFD4BA' : palette.bg}
             />
             {style === '2.5d' && palette.mode === 'paper' && (
-              <g transform="translate(0, 120)" opacity={0.14}>
+              <g
+                transform={`translate(${isVertical ? -220 : 0}, ${isVertical ? Math.round(height * 0.25) : 120})`}
+                opacity={0.14}
+              >
                 {WORLD_LAND_PATHS.map((d, idx) => (
                   <path key={`w-${idx}`} d={d} fill="#8C7B5C" stroke="#6E5F45" strokeWidth={1.1} />
                 ))}
               </g>
             )}
-            {/* Procedural architectural / cartographic full-bleed grid & latitude bands */}
-            {Array.from({ length: 12 }).map((_, i) => (
+            {/* Responsive architectural / cartographic grid */}
+            {Array.from({ length: Math.ceil(width / 160) + 1 }).map((_, i) => (
               <line
                 key={`v-${i}`}
                 x1={i * 160}
                 y1={0}
                 x2={i * 160}
-                y2={1080}
+                y2={height}
                 stroke={palette.gridLineColor}
                 strokeWidth={1.5}
               />
             ))}
-            {Array.from({ length: 7 }).map((_, i) => (
+            {Array.from({ length: Math.ceil(height / 160) + 1 }).map((_, i) => (
               <line
                 key={`h-${i}`}
                 x1={0}
                 y1={i * 160}
-                x2={1920}
+                x2={width}
                 y2={i * 160}
                 stroke={palette.gridLineColor}
                 strokeWidth={1.5}
               />
             ))}
             <circle
-              cx={960}
-              cy={540}
-              r={460}
+              cx={width / 2}
+              cy={height / 2}
+              r={Math.min(width, height) * 0.42}
               fill="none"
               stroke={palette.gridLineColor}
               strokeWidth={2}
@@ -380,13 +440,15 @@ export const SceneShell: React.FC<SceneShellProps> = ({
             />
           </svg>
         )}
-        <AbsoluteFill style={{ background: palette.bgGradient }} />
+        <AbsoluteFill style={{ background: scrimOverlay }} />
       </AbsoluteFill>
 
-      {/* LAYER (b) + (c): Full-Frame Stage & Hammer Typography */}
+      {/* LAYER (b) + (c): Responsive Full-Frame Stage & Hammer Typography */}
       <AbsoluteFill
         style={{
-          padding: effectiveFullBleed ? 0 : `${showTopHeader ? 36 : 58}px 88px ${bottomSafePx}px`,
+          padding: effectiveFullBleed
+            ? 0
+            : `${isVertical ? (showTopHeader ? 72 : 84) : showTopHeader ? 36 : 58}px ${padX}px ${bottomSafePx}px`,
           display: 'flex',
           flexDirection: 'column',
           justifyContent: 'space-between',
@@ -398,18 +460,20 @@ export const SceneShell: React.FC<SceneShellProps> = ({
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'space-between',
-              padding: effectiveFullBleed ? '36px 72px 0' : 0,
+              gap: 16,
+              padding: effectiveFullBleed ? `${isVertical ? 72 : 36}px ${padX}px 0` : 0,
               zIndex: 8,
               transform: `translateY(${interpolate(headerEnter, [0, 1], [-18, 0])}px)`,
               opacity: interpolate(headerEnter, [0, 1], [0.65, 1]),
             }}
           >
-            <div style={{ display: 'flex', alignItems: 'center', gap: 18 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: isVertical ? 14 : 18, minWidth: 0, flex: 1 }}>
               <div
                 style={{
-                  width: 12,
-                  height: 68,
+                  width: isVertical ? 9 : 12,
+                  height: isVertical ? 52 : 68,
                   borderRadius: 4,
+                  flexShrink: 0,
                   backgroundColor: palette.accent,
                   transform: `scaleY(${1 + beatPulse * 0.18})`,
                 }}
@@ -417,7 +481,7 @@ export const SceneShell: React.FC<SceneShellProps> = ({
               <div
                 style={{
                   fontFamily: EDITORIAL_FONTS.poster,
-                  fontSize: 72,
+                  fontSize: isVertical ? 48 : 72,
                   lineHeight: 0.98,
                   fontWeight: 800,
                   letterSpacing: '0.01em',
@@ -432,13 +496,14 @@ export const SceneShell: React.FC<SceneShellProps> = ({
               <div
                 style={{
                   fontFamily: EDITORIAL_FONTS.mono,
-                  fontSize: 18,
+                  fontSize: isVertical ? 15 : 18,
                   fontWeight: 800,
-                  letterSpacing: '0.1em',
+                  letterSpacing: '0.08em',
                   textTransform: 'uppercase',
-                  padding: '10px 18px',
+                  padding: isVertical ? '8px 12px' : '10px 18px',
                   borderRadius: 6,
-                  backgroundColor: palette.isDark ? 'rgba(0,0,0,0.65)' : 'rgba(17,24,39,0.08)',
+                  flexShrink: 0,
+                  backgroundColor: palette.isDark ? 'rgba(0,0,0,0.68)' : 'rgba(17,24,39,0.08)',
                   border: `2px solid ${palette.accent}`,
                   color: palette.accent,
                 }}
@@ -467,12 +532,13 @@ export const SceneShell: React.FC<SceneShellProps> = ({
         <div
           style={{
             position: 'absolute',
-            right: 56,
+            right: isVertical ? 40 : 56,
+            left: isVertical ? 40 : undefined,
             bottom: sourceBottomPx,
             zIndex: 12,
             opacity: citationOpacity,
             fontFamily: EDITORIAL_FONTS.mono,
-            fontSize: 14,
+            fontSize: isVertical ? 14 : 14,
             fontWeight: 700,
             padding: '6px 12px 8px',
             borderRadius: 6,
@@ -482,6 +548,7 @@ export const SceneShell: React.FC<SceneShellProps> = ({
             border: `1.5px solid ${palette.cardBorder}`,
             color: palette.isDark || resolvedShell === 'fullbleed' ? '#CBD5E1' : palette.mutedInk,
             overflow: 'hidden',
+            textAlign: isVertical ? 'center' : 'left',
           }}
         >
           <div>SOURCE: {sourceCitation}</div>

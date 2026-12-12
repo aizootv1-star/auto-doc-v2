@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { AbsoluteFill, useCurrentFrame, useVideoConfig } from 'remotion';
+import { AbsoluteFill, interpolate, spring, useCurrentFrame, useVideoConfig } from 'remotion';
 import type { WordTimestamp } from '../types';
 import { EDITORIAL_FONTS } from '../theme/editorialTheme';
 
@@ -15,12 +15,13 @@ interface CaptionChunk {
 
 export const SubtitleOverlay: React.FC<SubtitleOverlayProps> = ({ captions }) => {
   const frame = useCurrentFrame();
-  const { fps } = useVideoConfig();
+  const { width, height, fps } = useVideoConfig();
+  const isVertical = height > width;
   const currentSec = frame / fps;
 
   const chunks = useMemo<CaptionChunk[]>(() => {
     const result: CaptionChunk[] = [];
-    const chunkSize = 6;
+    const chunkSize = isVertical ? 4 : 6;
     for (let i = 0; i < captions.length; i += chunkSize) {
       const slice = captions.slice(i, i + chunkSize);
       if (slice.length > 0) {
@@ -32,15 +33,22 @@ export const SubtitleOverlay: React.FC<SubtitleOverlayProps> = ({ captions }) =>
       }
     }
     return result;
-  }, [captions]);
+  }, [captions, isVertical]);
 
   const activeChunk = chunks.find(
-    (c) => currentSec >= c.startSec - 0.05 && currentSec <= c.endSec + 0.15
+    (c) => currentSec >= c.startSec - 0.05 && currentSec <= c.endSec + 0.16
   );
 
   if (!activeChunk) {
     return null;
   }
+
+  const chunkStartFrame = Math.round(activeChunk.startSec * fps);
+  const pillPop = spring({
+    frame: Math.max(0, frame - chunkStartFrame),
+    fps,
+    config: { damping: 16, stiffness: 200 },
+  });
 
   return (
     <AbsoluteFill
@@ -48,35 +56,39 @@ export const SubtitleOverlay: React.FC<SubtitleOverlayProps> = ({ captions }) =>
         pointerEvents: 'none',
         justifyContent: 'flex-end',
         alignItems: 'center',
-        paddingBottom: 56,
+        paddingBottom: isVertical ? 148 : 56,
       }}
     >
       <div
         style={{
-          backgroundColor: 'rgba(17, 24, 39, 0.94)',
-          border: '2px solid rgba(255, 255, 255, 0.16)',
+          backgroundColor: 'rgba(11, 15, 23, 0.90)',
+          border: '2px solid rgba(255, 255, 255, 0.18)',
           borderRadius: 16,
-          padding: '14px 30px',
-          maxWidth: '82%',
+          padding: isVertical ? '14px 26px' : '14px 30px',
+          maxWidth: isVertical ? '88%' : '80%',
           display: 'flex',
           flexWrap: 'wrap',
           justifyContent: 'center',
-          gap: '6px 12px',
-          boxShadow: '0 16px 38px rgba(17, 24, 39, 0.45)',
+          gap: isVertical ? '6px 12px' : '6px 14px',
+          boxShadow: '0 16px 38px rgba(0, 0, 0, 0.45)',
           fontFamily: EDITORIAL_FONTS.display,
+          transform: `translateY(${interpolate(pillPop, [0, 1], [10, 0])}px) scale(${interpolate(pillPop, [0, 1], [0.96, 1])})`,
         }}
       >
         {activeChunk.words.map((w, idx) => {
           const isCurrent =
-            currentSec >= w.startSec - 0.02 && currentSec <= w.endSec + 0.05;
+            currentSec >= w.startSec - 0.03 && currentSec <= w.endSec + 0.06;
           return (
             <span
               key={`${w.text}-${idx}`}
               style={{
-                fontSize: 34,
-                fontWeight: isCurrent ? 800 : 600,
-                color: isCurrent ? '#F59E0B' : '#FFFFFF',
+                fontSize: isVertical ? 40 : 34,
+                fontWeight: isCurrent ? 900 : 700,
+                color: isCurrent ? '#FACC15' : '#F8FAFC',
                 letterSpacing: 0.2,
+                transform: isCurrent ? 'scale(1.06)' : undefined,
+                display: 'inline-block',
+                textShadow: isCurrent ? '0 2px 10px rgba(250, 204, 21, 0.35)' : undefined,
               }}
             >
               {w.text}

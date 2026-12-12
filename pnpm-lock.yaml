@@ -188,6 +188,15 @@ importers:
       '@remotion/cli':
         specifier: ^4.0.548
         version: 4.0.548(postcss@8.5.34)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@8.1.1)(typescript@5.9.3)
+      '@remotion/effects':
+        specifier: 4.0.548
+        version: 4.0.548(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@remotion/media-utils':
+        specifier: 4.0.548
+        version: 4.0.548(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@remotion/rough-notation':
+        specifier: 4.0.548
+        version: 4.0.548(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@remotion/shapes':
         specifier: ^4.0.548
         version: 4.0.548(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -647,6 +656,12 @@ packages:
 
   '@remotion/renderer@4.0.548':
     resolution: {integrity: sha512-vyajuOSKIzMET1yRRbEz5yvi082A9gIfNO4KW0oNzjB5SQbG4MjwcOoZ/NEcKSodGIbGHsnBrxgy2ApQTWM6Dw==}
+    peerDependencies:
+      react: '>=16.8.0'
+      react-dom: '>=16.8.0'
+
+  '@remotion/rough-notation@4.0.548':
+    resolution: {integrity: sha512-NJaK4XUYSBm45AZan6m+Yg5tKi4HVaKwhYZkNr9ND9s2H6m3QtAHwYF+IUEc74ceKhkYacNpTa0aMuzkIgMzaA==}
     peerDependencies:
       react: '>=16.8.0'
       react-dom: '>=16.8.0'
@@ -2171,6 +2186,14 @@ snapshots:
     transitivePeerDependencies:
       - bufferutil
       - utf-8-validate
+
+  '@remotion/rough-notation@4.0.548(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+    dependencies:
+      '@remotion/paths': 4.0.548(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      react: 19.3.1
+      react-dom: 19.3.1(react@19.3.1)
+      remotion: 4.0.548(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      roughjs: 4.6.6
 
   '@remotion/sdk@4.0.548(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:

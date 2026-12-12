@@ -1,14 +1,15 @@
 import React from 'react';
 import { interpolate, spring, useCurrentFrame, useVideoConfig } from 'remotion';
-import { CameraRig25D, useMicroBeat } from '../presets/MotionPrimitives';
+import { CameraRig25D, MicroBeatZoom, useMicroBeat } from '../presets/MotionPrimitives';
 import { EDITORIAL_FONTS } from '../theme/editorialTheme';
 import type { ResolvedAssets, ShellMode, ZoneMode } from '../types';
-import { SceneShell, useScenePalette, useWordReveal } from './SceneShell';
+import { SceneShell, useScenePalette, useViewportMetrics, useWordReveal } from './SceneShell';
 
 interface NewsHeadline {
   outlet: string;
-  date: string;
-  title: string;
+  date?: string;
+  title?: string;
+  headline?: string;
 }
 
 const NewsCardItem: React.FC<{
@@ -22,6 +23,8 @@ const NewsCardItem: React.FC<{
 }> = ({ item, index, isFocused, cardBg, cardBorder, ink, danger }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
+  const { isVertical } = useViewportMetrics();
+  const displayHeadline = item.title || item.headline || item.outlet;
   const rev = useWordReveal(item.outlet, 0.2 + index * 0.35);
   const sweepProgress = interpolate(
     frame,
@@ -68,7 +71,7 @@ const NewsCardItem: React.FC<{
             letterSpacing: '0.1em',
           }}
         >
-          {item.outlet} • {item.date}
+          {item.outlet} • {item.date ?? 'REPORT'}
         </span>
         <span
           style={{
@@ -101,13 +104,13 @@ const NewsCardItem: React.FC<{
           style={{
             position: 'relative',
             fontFamily: EDITORIAL_FONTS.editorial,
-            fontSize: 44,
-            lineHeight: 1.12,
+            fontSize: isVertical ? 34 : 44,
+            lineHeight: 1.14,
             fontWeight: 900,
             color: ink,
           }}
         >
-          {item.title}
+          {displayHeadline}
         </div>
       </div>
     </div>
@@ -129,9 +132,8 @@ export const HeroNewsWall: React.FC<{
   const palette = useScenePalette(zone, 'newswall', shellMode);
 
   const headlines = data?.headlines ?? [
-    { outlet: 'ECONOMIC TIMES', date: '2023', title: 'Auditors Deloitte quit mid-term citing delayed financials' },
-    { outlet: 'BLOOMBERG', date: '2024', title: 'Valuation slashed by over 90% amid lender dispute' },
-    { outlet: 'REUTERS', date: '2024', title: 'Insolvency proceedings & US bankruptcy filings escalate' },
+    { outlet: 'PUBLIC RECORD', date: 'EXHIBIT A', title: 'Verified regulatory & market filing highlight' },
+    { outlet: 'INDUSTRY REPORT', date: 'EXHIBIT B', title: 'Structural inflection documented across primary filings' },
   ];
 
   const blurPx = interpolate(frame, [0, 12], [4, 0], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });

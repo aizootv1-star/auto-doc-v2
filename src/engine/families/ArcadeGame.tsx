@@ -3,7 +3,7 @@ import { interpolate, useCurrentFrame } from 'remotion';
 import { BrandLogoCard, CameraRig25D } from '../../presets/MotionPrimitives';
 import { getDarkBentoCardStyle } from '../../theme/channelThemes';
 import { EDITORIAL_FONTS } from '../../theme/editorialTheme';
-import { SceneShell, useCaptionsVisible, useScenePalette, useTactileFrame, useWordReveal } from '../SceneShell';
+import { SceneShell, useViewportMetrics, useScenePalette, useTactileFrame, useWordReveal } from '../SceneShell';
 import type { FamilyProps } from './familyUtils';
 
 export const ArcadeGame: React.FC<FamilyProps> = ({
@@ -18,7 +18,7 @@ export const ArcadeGame: React.FC<FamilyProps> = ({
 }) => {
   const frame = useCurrentFrame();
   const tactile = useTactileFrame(12);
-  const captionsVisible = useCaptionsVisible();
+  const { width: vpW, height: vpH, isVertical, padX, bottomSafe } = useViewportMetrics();
   const palette = useScenePalette(zone, variant, shellMode ?? 'dark-cinema');
   const cardStyle = getDarkBentoCardStyle(palette);
   const rev = useWordReveal(displayText ?? heroTitle, 0.3);
@@ -42,7 +42,7 @@ export const ArcadeGame: React.FC<FamilyProps> = ({
           style={{
             width: '100%',
             height: '100%',
-            padding: `64px 88px ${captionsVisible ? 186 : 72}px`,
+            padding: `${isVertical ? 76 : 62}px ${padX}px ${bottomSafe}px`,
             boxSizing: 'border-box',
             position: 'relative',
             display: 'flex',
@@ -73,7 +73,7 @@ export const ArcadeGame: React.FC<FamilyProps> = ({
           </div>
 
           <div style={{ ...cardStyle, borderRadius: 22, padding: '38px 44px', opacity: rev }}>
-            <div style={{ fontFamily: EDITORIAL_FONTS.poster, fontSize: 96, lineHeight: 0.94, color: palette.ink, textTransform: 'uppercase' }}>
+            <div style={{ fontFamily: EDITORIAL_FONTS.poster, fontSize: isVertical ? 60 : 96, lineHeight: 0.94, color: palette.ink, textTransform: 'uppercase' }}>
               {heroTitle}
             </div>
             {(displayText || data?.subtitle) && (

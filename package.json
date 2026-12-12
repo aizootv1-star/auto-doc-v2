@@ -13,6 +13,9 @@
   "type": "module",
   "dependencies": {
     "@remotion/cli": "^4.0.548",
+    "@remotion/effects": "4.0.548",
+    "@remotion/media-utils": "4.0.548",
+    "@remotion/rough-notation": "4.0.548",
     "@remotion/shapes": "^4.0.548",
     "@remotion/three": "^4.0.548",
     "@remotion/transitions": "^4.0.548",

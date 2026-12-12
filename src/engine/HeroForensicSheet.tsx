@@ -2,7 +2,7 @@ import React from 'react';
 import { interpolate, spring, useCurrentFrame, useVideoConfig } from 'remotion';
 import { EDITORIAL_FONTS } from '../theme/editorialTheme';
 import type { ResolvedAssets, ZoneMode } from '../types';
-import { SceneShell, useScenePalette, useWordReveal } from './SceneShell';
+import { SceneShell, useScenePalette, useViewportMetrics, useWordReveal } from './SceneShell';
 
 export const HeroForensicSheet: React.FC<{
   heroTitle: string;
@@ -19,16 +19,16 @@ export const HeroForensicSheet: React.FC<{
 }> = ({ heroTitle, zone, assets, sourceCitation, data }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
+  const { isVertical, padX } = useViewportMetrics();
   const palette = useScenePalette(zone, 'spreadsheet');
 
-  const cols = data?.columns ?? ['FISCAL YEAR', 'REVENUE', 'NET LOSS', 'AUDIT STATUS'];
+  const cols = data?.columns ?? ['METRIC', 'PERIOD A', 'PERIOD B', 'STATUS'];
   const rows = data?.rows ?? [
-    ['FY 2021', '₹2,428 Cr', '-₹4,564 Cr', 'DELAYED'],
-    ['FY 2022', '₹5,298 Cr', '-₹8,245 Cr', 'AUDITOR EXIT'],
-    ['FY 2023+', 'UNFILED', 'INSOLVENCY', 'RED FLAG'],
+    ['BASELINE', '100%', '100%', 'RECORDED'],
+    ['CURRENT', '—', '—', 'UNDER AUDIT'],
   ];
   const flaggedCol = data?.flaggedCol ?? cols.length - 1;
-  const formulaStr = data?.formula ?? '=AUDIT_FLAG(D2:D4, "MCA_FILING")';
+  const formulaStr = data?.formula ?? '=AUDIT_FLAG(D2:D4, "PRIMARY_FILING")';
   const typedLen = Math.floor(interpolate(frame, [4, 30], [0, formulaStr.length], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' }));
   const unhideRev = useWordReveal(rows[rows.length - 1]?.[flaggedCol] ?? 'FLAG', 0.55);
 
@@ -40,21 +40,21 @@ export const HeroForensicSheet: React.FC<{
       badgeText="LEDGER AUDIT"
       sourceCitation={sourceCitation}
       assets={assets}
-      fullBleedStage
+      fullBleedStage={!isVertical}
     >
-      <div style={{ width: '100%', padding: '0 72px', display: 'flex', flexDirection: 'column', gap: 18 }}>
+      <div style={{ width: '100%', padding: isVertical ? 0 : `0 ${padX}px`, display: 'flex', flexDirection: 'column', gap: 18 }}>
         {/* Formula Bar */}
         <div
           style={{
             display: 'flex',
             alignItems: 'center',
-            gap: 18,
+            gap: 14,
             backgroundColor: '#FFFFFF',
             border: '2px solid #CBD5E1',
             borderRadius: 10,
-            padding: '14px 24px',
+            padding: isVertical ? '12px 16px' : '14px 24px',
             fontFamily: EDITORIAL_FONTS.mono,
-            fontSize: 26,
+            fontSize: isVertical ? 20 : 26,
             fontWeight: 800,
           }}
         >
@@ -79,9 +79,9 @@ export const HeroForensicSheet: React.FC<{
               gridTemplateColumns: `repeat(${cols.length}, 1fr)`,
               backgroundColor: '#0F172A',
               color: '#F8FAFC',
-              padding: '18px 24px',
+              padding: isVertical ? '14px 16px' : '18px 24px',
               fontFamily: EDITORIAL_FONTS.mono,
-              fontSize: 22,
+              fontSize: isVertical ? 16 : 22,
               fontWeight: 800,
             }}
           >
@@ -97,10 +97,10 @@ export const HeroForensicSheet: React.FC<{
                 style={{
                   display: 'grid',
                   gridTemplateColumns: `repeat(${cols.length}, 1fr)`,
-                  padding: '24px 24px',
+                  padding: isVertical ? '18px 16px' : '24px 24px',
                   borderTop: '2px solid #E2E8F0',
                   fontFamily: EDITORIAL_FONTS.display,
-                  fontSize: 32,
+                  fontSize: isVertical ? 22 : 32,
                   fontWeight: 800,
                   opacity: rowEnter,
                   backgroundColor: ri === rows.length - 1 ? '#FEF2F2' : '#FFFFFF',

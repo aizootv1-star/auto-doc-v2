@@ -3,7 +3,7 @@ import { useCurrentFrame } from 'remotion';
 import { BrandLogoCard, CameraRig25D } from '../../presets/MotionPrimitives';
 import { getDarkBentoCardStyle } from '../../theme/channelThemes';
 import { EDITORIAL_FONTS } from '../../theme/editorialTheme';
-import { SceneShell, useBeatGridPulse, useCaptionsVisible, useScenePalette, useWordReveal } from '../SceneShell';
+import { SceneShell, useBeatGridPulse, useViewportMetrics, useScenePalette, useWordReveal } from '../SceneShell';
 import type { FamilyProps } from './familyUtils';
 
 export const LightSignal: React.FC<FamilyProps> = ({
@@ -18,7 +18,7 @@ export const LightSignal: React.FC<FamilyProps> = ({
 }) => {
   const frame = useCurrentFrame();
   const beatPulse = useBeatGridPulse();
-  const captionsVisible = useCaptionsVisible();
+  const { width: vpW, height: vpH, isVertical, padX, bottomSafe } = useViewportMetrics();
   const palette = useScenePalette(zone, variant, shellMode ?? 'dark-cinema');
   const cardStyle = getDarkBentoCardStyle(palette);
   const rev = useWordReveal(displayText ?? heroTitle, 0.3);
@@ -62,11 +62,11 @@ export const LightSignal: React.FC<FamilyProps> = ({
             width: '100%',
             height: '100%',
             position: 'relative',
-            padding: `64px 88px ${captionsVisible ? 186 : 72}px`,
+            padding: `${isVertical ? 76 : 62}px ${padX}px ${bottomSafe}px`,
             boxSizing: 'border-box',
           }}
         >
-          <svg width={1920} height={1080} viewBox="0 0 1920 1080" style={{ position: 'absolute', inset: 0, pointerEvents: 'none' }}>
+          <svg width={vpW} height={vpH} viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice" style={{ position: 'absolute', inset: 0, pointerEvents: 'none' }}>
             {variant === 'firefly-pointillism'
               ? Array.from({ length: 44 }).map((_, i) => (
                   <circle
@@ -107,7 +107,7 @@ export const LightSignal: React.FC<FamilyProps> = ({
             <div
               style={{
                 fontFamily: EDITORIAL_FONTS.poster,
-                fontSize: 92,
+                fontSize: isVertical ? 60 : 92,
                 lineHeight: 0.94,
                 color: palette.ink,
                 textShadow: `0 0 24px ${glowColor}44`,

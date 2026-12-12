@@ -4,7 +4,7 @@ import { CITY_COORDS, MAP_HEIGHT, MAP_WIDTH, WORLD_LAND_PATHS, projectLonLat } f
 import { useChannelId } from '../theme/channelThemes';
 import { EDITORIAL_FONTS, resolveChannelAwarePalette } from '../theme/editorialTheme';
 import type { ResolvedAssets, ShellMode, ZoneMode } from '../types';
-import { resolveShellMode, SceneShell, useCaptionsVisible, useWordReveal } from './SceneShell';
+import { resolveShellMode, SceneShell, useViewportMetrics, useWordReveal } from './SceneShell';
 
 type GeoCityInput = string | { label?: string; name?: string; lat?: number; lon?: number };
 
@@ -32,7 +32,7 @@ function resolveCity(val: GeoCityInput | undefined, fallback: [number, number]):
   return projectLonLat(ll[0], ll[1]);
 }
 
-function computeRegionalViewBox(points: Array<[number, number]>): {
+function computeRegionalViewBox(points: Array<[number, number]>, aspect: number): {
   vbX: number;
   vbY: number;
   vbW: number;
@@ -47,16 +47,18 @@ function computeRegionalViewBox(points: Array<[number, number]>): {
 
   const cx = (minX + maxX) / 2;
   const cy = (minY + maxY) / 2;
-  const spanX = Math.max(220, (maxX - minX) * 2.35);
-  const spanY = Math.max(160, (maxY - minY) * 2.55);
+  const spanX = Math.max(260, (maxX - minX) * 2.15);
+  const spanY = Math.max(220, (maxY - minY) * 2.35);
 
-  const aspect = 16 / 9;
   let vbW = Math.max(spanX, spanY * aspect);
-  vbW = Math.min(MAP_WIDTH, Math.max(580, vbW));
-  let vbH = vbW / aspect;
+  let vbH = vbW / Math.max(0.4, aspect);
   if (vbH > MAP_HEIGHT) {
     vbH = MAP_HEIGHT;
     vbW = Math.min(MAP_WIDTH, vbH * aspect);
+  }
+  if (vbW > MAP_WIDTH) {
+    vbW = MAP_WIDTH;
+    vbH = Math.min(MAP_HEIGHT, vbW / Math.max(0.4, aspect));
   }
 
   const vbX = Math.max(0, Math.min(MAP_WIDTH - vbW, cx - vbW / 2));
@@ -79,13 +81,13 @@ export const HeroGeoMap: React.FC<{
 }> = ({ heroTitle, zone, shellMode, assets, sourceCitation, data }) => {
   const frame = useCurrentFrame();
   const { durationInFrames } = useVideoConfig();
-  const captionsVisible = useCaptionsVisible();
+  const { width, height, isVertical, bottomSafe } = useViewportMetrics();
   const channel = useChannelId();
   const palette = resolveChannelAwarePalette(channel, zone, 'geomap', resolveShellMode(shellMode, 'geomap'));
 
-  const arcProgress = interpolate(frame, [8, 48], [0, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
+  const arcProgress = interpolate(frame, [8, 46], [0, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
   const pulseCycle = (frame % 45) / 45;
-  const metricRev = useWordReveal(data?.metric ?? 'CORRIDOR', 0.45);
+  const metricRev = useWordReveal(data?.metric ?? 'CORRIDOR', 0.35);
 
   const originName = cityLabel(data?.origin, 'MUMBAI');
   const originPt = resolveCity(data?.origin ?? 'MUMBAI', [72.88, 19.08]);
@@ -101,9 +103,10 @@ export const HeroGeoMap: React.FC<{
     pt: resolveCity(d, idx === 0 ? [103.82, 1.35] : [55.27, 25.2]),
   }));
 
-  const { vbX, vbY, vbW, vbH } = computeRegionalViewBox([originPt, ...destItems.map((d) => d.pt)]);
-  const sf = vbW / MAP_WIDTH; // Scale stroke/pin sizes proportionally inside regional zoom
-  const camZoom = interpolate(frame, [0, Math.max(1, durationInFrames)], [1.0, 1.07], {
+  const aspect = width / Math.max(1, height);
+  const { vbX, vbY, vbW, vbH } = computeRegionalViewBox([originPt, ...destItems.map((d) => d.pt)], aspect);
+  const sf = Math.max(0.45, vbW / MAP_WIDTH);
+  const camZoom = interpolate(frame, [0, Math.max(1, durationInFrames)], [1.0, 1.08], {
     extrapolateLeft: 'clamp',
     extrapolateRight: 'clamp',
   });
@@ -132,13 +135,12 @@ export const HeroGeoMap: React.FC<{
           }}
         >
           <svg
-            width={1920}
-            height={1080}
+            width={width}
+            height={height}
             viewBox={`${vbX} ${vbY} ${vbW} ${vbH}`}
             preserveAspectRatio="xMidYMid slice"
             style={{ width: '100%', height: '100%' }}
           >
-            {/* Subtle Bathymetric Ocean Glow & Graticule */}
             <defs>
               <radialGradient id="oceanGlow" cx="55%" cy="48%" r="60%">
                 <stop offset="0%" stopColor="rgba(56, 189, 248, 0.16)" />
@@ -169,18 +171,16 @@ export const HeroGeoMap: React.FC<{
               />
             ))}
 
-            {/* Natural Earth 110m Coastlines */}
             {WORLD_LAND_PATHS.map((d, idx) => (
               <path
                 key={idx}
                 d={d}
-                fill="rgba(30, 64, 115, 0.78)"
-                stroke="rgba(125, 211, 252, 0.62)"
+                fill="rgba(30, 64, 115, 0.82)"
+                stroke="rgba(125, 211, 252, 0.65)"
                 strokeWidth={1.8 * sf}
               />
             ))}
 
-            {/* Curved Corridor Arcs to ALL Destinations */}
             {destItems.map((dest, idx) => {
               const [x1, y1] = originPt;
               const [x2, y2] = dest.pt;
@@ -192,11 +192,10 @@ export const HeroGeoMap: React.FC<{
                     d={`M ${x1} ${y1} Q ${cx} ${cy} ${x2} ${y2}`}
                     fill="none"
                     stroke="#F59E0B"
-                    strokeWidth={4.5 * sf}
+                    strokeWidth={5 * sf}
                     strokeDasharray={2200 * sf}
                     strokeDashoffset={2200 * sf * (1 - arcProgress)}
                   />
-                  {/* Soft vector halo + radar pulse ring + crisp destination pin */}
                   <circle cx={x2} cy={y2} r={12 * sf} fill={palette.danger} opacity={0.22} />
                   <circle
                     cx={x2}
@@ -226,7 +225,6 @@ export const HeroGeoMap: React.FC<{
               );
             })}
 
-            {/* Crisp Origin Pin + Glow Halo + Non-Overlapping Label */}
             <circle cx={originPt[0]} cy={originPt[1]} r={14 * sf} fill="#38BDF8" opacity={0.22} />
             <circle
               cx={originPt[0]}
@@ -262,51 +260,65 @@ export const HeroGeoMap: React.FC<{
           </svg>
         </div>
 
-        {/* Single Focal Top-Left Title + Top-Right Metric + Bottom Route Label */}
-        <div style={{ position: 'absolute', left: 72, top: 44, maxWidth: 920 }}>
+        {/* Responsive Title + Metric Stack (Zero Horizontal Overlap on 9:16) */}
+        <div
+          style={{
+            position: 'absolute',
+            left: isVertical ? 56 : 72,
+            right: isVertical ? 56 : 72,
+            top: isVertical ? 76 : 44,
+            display: 'flex',
+            flexDirection: isVertical ? 'column' : 'row',
+            justifyContent: 'space-between',
+            alignItems: 'flex-start',
+            gap: isVertical ? 14 : 32,
+          }}
+        >
           <div
             style={{
               fontFamily: EDITORIAL_FONTS.poster,
-              fontSize: 72,
+              fontSize: isVertical ? 60 : 72,
               lineHeight: 0.96,
               color: '#F8FAFC',
               textTransform: 'uppercase',
               textShadow: '0 8px 24px rgba(0,0,0,0.65)',
+              maxWidth: isVertical ? '100%' : 920,
             }}
           >
             {heroTitle}
           </div>
-        </div>
 
-        {data?.metric && (
-          <div
-            style={{
-              position: 'absolute',
-              right: 72,
-              top: 44,
-              fontFamily: EDITORIAL_FONTS.poster,
-              fontSize: 88,
-              color: '#F59E0B',
-              opacity: metricRev,
-              textShadow: '0 10px 28px rgba(0,0,0,0.65)',
-            }}
-          >
-            {data.metric}
-          </div>
-        )}
+          {data?.metric && (
+            <div
+              style={{
+                fontFamily: EDITORIAL_FONTS.poster,
+                fontSize: isVertical ? 68 : 88,
+                lineHeight: 0.94,
+                color: '#F59E0B',
+                opacity: metricRev,
+                textShadow: '0 10px 28px rgba(0,0,0,0.65)',
+                flexShrink: 0,
+              }}
+            >
+              {data.metric}
+            </div>
+          )}
+        </div>
 
         <div
           style={{
             position: 'absolute',
-            left: 72,
-            bottom: captionsVisible ? 186 : 64,
+            left: isVertical ? 56 : 72,
+            right: isVertical ? 56 : undefined,
+            bottom: bottomSafe,
             fontFamily: EDITORIAL_FONTS.poster,
-            fontSize: 48,
+            fontSize: isVertical ? 38 : 48,
             color: '#38BDF8',
-            backgroundColor: 'rgba(8, 29, 56, 0.78)',
+            backgroundColor: 'rgba(8, 29, 56, 0.86)',
             padding: '10px 22px',
             borderRadius: 10,
-            border: '1.5px solid rgba(56, 189, 248, 0.35)',
+            border: '1.5px solid rgba(56, 189, 248, 0.42)',
+            textAlign: isVertical ? 'center' : 'left',
           }}
         >
           {labelStr}

@@ -1,9 +1,9 @@
 import React from 'react';
 import { interpolate, spring, useCurrentFrame, useVideoConfig } from 'remotion';
-import { CameraRig25D, useMicroBeat } from '../presets/MotionPrimitives';
+import { CameraRig25D, MicroBeatZoom, useMicroBeat } from '../presets/MotionPrimitives';
 import { EDITORIAL_FONTS } from '../theme/editorialTheme';
 import type { ChartMode, ResolvedAssets, ShellMode, ZoneMode } from '../types';
-import { SceneShell, useCaptionsVisible, useScenePalette, useWordReveal } from './SceneShell';
+import { SceneShell, useScenePalette, useViewportMetrics, useWordReveal } from './SceneShell';
 
 interface Candle {
   label: string;
@@ -30,7 +30,7 @@ export const HeroCandlestickWipe: React.FC<{
 }> = ({ heroTitle, zone, shellMode, chartMode, assets, sourceCitation, data }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
-  const captionsVisible = useCaptionsVisible();
+  const { width, isVertical, padX, bottomSafe } = useViewportMetrics();
   const { isCutoutPhase } = useMicroBeat(2.0);
   const palette = useScenePalette(zone, 'candlestick', shellMode);
 
@@ -73,10 +73,10 @@ export const HeroCandlestickWipe: React.FC<{
   const domainMax = maxRaw + span * 0.22;
   const domainSpan = Math.max(1, domainMax - domainMin);
 
-  const W = 1920;
-  const H = captionsVisible ? 610 : 690;
+  const W = isVertical ? Math.max(920, width) : 1920;
+  const H = isVertical ? 760 : bottomSafe > 100 ? 610 : 690;
   const topPad = 48;
-  const bottomPad = captionsVisible ? 76 : 72;
+  const bottomPad = isVertical ? 96 : 74;
   const plotH = H - topPad - bottomPad;
   const valToY = (v: number) => topPad + plotH - ((v - domainMin) / domainSpan) * plotH;
 
@@ -98,7 +98,15 @@ export const HeroCandlestickWipe: React.FC<{
     extrapolateLeft: 'clamp',
     extrapolateRight: 'clamp',
   });
-  const unitSuffix = data?.unit ?? (isShareOrPct ? '%' : '');
+  const rawUnit = String(data?.unit ?? (isShareOrPct ? '%' : '')).trim();
+  const unitSuffix =
+    rawUnit.length > 5
+      ? ''
+      : !rawUnit
+      ? ''
+      : /^[%+]/.test(rawUnit)
+      ? rawUnit
+      : ` ${rawUnit}`;
 
   return (
     <SceneShell
@@ -112,80 +120,82 @@ export const HeroCandlestickWipe: React.FC<{
       fullBleedStage
     >
       <CameraRig25D zoomPunch={1.06} tiltDeg={0.8}>
-        <div
-          style={{
-            width: '100%',
-            height: '100%',
-            position: 'relative',
-            display: 'flex',
-            flexDirection: 'column',
-            justifyContent: 'flex-end',
-            paddingBottom: captionsVisible ? 168 : 64,
-          }}
-        >
-          {/* Top-left crisp title + top-right giant crash stat (zero center clutter) */}
+        <MicroBeatZoom peakScale={1.05}>
           <div
             style={{
-              position: 'absolute',
-              left: 72,
-              right: 72,
-              top: 44,
+              width: '100%',
+              height: '100%',
+              position: 'relative',
               display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: 'flex-start',
-              gap: 32,
-              zIndex: 6,
+              flexDirection: 'column',
+              justifyContent: 'flex-end',
+              paddingBottom: bottomSafe + (isVertical ? 28 : 0),
             }}
           >
-            <div>
-              <div
-                style={{
-                  fontFamily: EDITORIAL_FONTS.mono,
-                  fontSize: 20,
-                  fontWeight: 800,
-                  color: palette.accentSecondary,
-                  letterSpacing: 3,
-                  marginBottom: 10,
-                }}
-              >
-                {data?.ticker ?? 'MARKET TREND'}
-              </div>
-              <div
-                style={{
-                  fontFamily: EDITORIAL_FONTS.poster,
-                  fontSize: 72,
-                  lineHeight: 0.96,
-                  color: '#F8FAFC',
-                  textTransform: 'uppercase',
-                  maxWidth: 920,
-                }}
-              >
-                {heroTitle}
-              </div>
-            </div>
-
+            {/* Top crisp title + giant stat */}
             <div
               style={{
-                textAlign: 'right',
-                transform: `scale(${interpolate(statReveal, [0, 1], [0.85, 1]) * (isCutoutPhase ? 1.03 : 1)})`,
-                opacity: statReveal,
+                position: 'absolute',
+                left: padX,
+                right: padX,
+                top: isVertical ? 76 : 44,
+                display: 'flex',
+                flexDirection: isVertical ? 'column' : 'row',
+                justifyContent: 'space-between',
+                alignItems: 'flex-start',
+                gap: isVertical ? 14 : 32,
+                zIndex: 6,
               }}
             >
+              <div>
+                <div
+                  style={{
+                    fontFamily: EDITORIAL_FONTS.mono,
+                    fontSize: 20,
+                    fontWeight: 800,
+                    color: palette.accentSecondary,
+                    letterSpacing: 3,
+                    marginBottom: 10,
+                  }}
+                >
+                  {data?.ticker ?? 'MARKET TREND'}
+                </div>
+                <div
+                  style={{
+                    fontFamily: EDITORIAL_FONTS.poster,
+                    fontSize: isVertical ? 58 : 72,
+                    lineHeight: 0.96,
+                    color: '#F8FAFC',
+                    textTransform: 'uppercase',
+                    maxWidth: isVertical ? '100%' : 920,
+                  }}
+                >
+                  {heroTitle}
+                </div>
+              </div>
+
               <div
                 style={{
-                  fontFamily: EDITORIAL_FONTS.poster,
-                  fontSize: 112,
-                  lineHeight: 0.9,
-                  color: palette.danger,
-                  textShadow: '0 14px 36px rgba(0,0,0,0.65)',
+                  textAlign: isVertical ? 'left' : 'right',
+                  transform: `scale(${interpolate(statReveal, [0, 1], [0.85, 1]) * (isCutoutPhase ? 1.03 : 1)})`,
+                  opacity: statReveal,
                 }}
               >
-                {dropStat}
+                <div
+                  style={{
+                    fontFamily: EDITORIAL_FONTS.poster,
+                    fontSize: isVertical ? 78 : 112,
+                    lineHeight: 0.9,
+                    color: palette.danger,
+                    textShadow: '0 14px 36px rgba(0,0,0,0.65)',
+                  }}
+                >
+                  {dropStat}
+                </div>
               </div>
             </div>
-          </div>
 
-          <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} style={{ width: '100%', height: H }}>
+            <svg width={width} height={H} viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMid meet" style={{ width: '100%', height: H }}>
             <defs>
               <linearGradient id="crashGrad" x1="0" y1="0" x2="0" y2="1">
                 <stop offset="0%" stopColor={palette.danger} stopOpacity={0.42} />
@@ -243,10 +253,10 @@ export const HeroCandlestickWipe: React.FC<{
                       </text>
                       <text
                         x={p.x}
-                        y={H - 18}
+                        y={H - (isVertical ? 36 : 18)}
                         textAnchor="middle"
                         fill={palette.mutedInk}
-                        fontSize={26}
+                        fontSize={isVertical ? 30 : 26}
                         fontWeight={800}
                         fontFamily={EDITORIAL_FONTS.mono}
                       >
@@ -292,10 +302,10 @@ export const HeroCandlestickWipe: React.FC<{
                       </text>
                       <text
                         x={p.x}
-                        y={H - 18}
+                        y={H - (isVertical ? 36 : 18)}
                         textAnchor="middle"
                         fill={palette.mutedInk}
-                        fontSize={24}
+                        fontSize={isVertical ? 28 : 24}
                         fontWeight={800}
                         fontFamily={EDITORIAL_FONTS.mono}
                       >
@@ -315,7 +325,8 @@ export const HeroCandlestickWipe: React.FC<{
               </>
             )}
           </svg>
-        </div>
+          </div>
+        </MicroBeatZoom>
       </CameraRig25D>
     </SceneShell>
   );

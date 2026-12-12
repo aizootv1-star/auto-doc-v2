@@ -165,6 +165,7 @@ for (const beat of beats) {
     const paths = [
       ...(beat.resolvedAssets.logos || []).map((l) => l.path),
       ...(beat.resolvedAssets.photo ? [beat.resolvedAssets.photo] : []),
+      ...(beat.resolvedAssets.cutoutSrc ? [beat.resolvedAssets.cutoutSrc] : []),
       ...(beat.resolvedAssets.cutout ? [beat.resolvedAssets.cutout] : []),
       ...(beat.resolvedAssets.video ? [beat.resolvedAssets.video] : []),
       ...(beat.resolvedAssets.reaction ? [beat.resolvedAssets.reaction] : []),
@@ -361,9 +362,12 @@ if (!isIdleSlate) {
       Boolean(beat.imageQuery) ||
       Boolean(beat.videoQuery) ||
       Boolean(beat.flowPhotoPrompt) ||
+      Boolean(beat.flowCutoutPrompt) ||
       Boolean(beat.flowVideoPrompt) ||
       Boolean(beat.colab3dPrompt) ||
       Boolean(beat.resolvedAssets?.photo) ||
+      Boolean(beat.resolvedAssets?.cutoutSrc) ||
+      Boolean(beat.resolvedAssets?.cutout) ||
       Boolean(beat.resolvedAssets?.video) ||
       (Array.isArray(sd.facts) && sd.facts.length >= 2) ||
       (Array.isArray(sd.steps) && sd.steps.length >= 2) ||
@@ -382,6 +386,21 @@ if (!isIdleSlate) {
       );
     }
 
+    if (beat.style === 'rivalry') {
+      if (!sd.leftName || !sd.leftStat || !sd.rightName || !sd.rightStat) {
+        editorialFailures.push(
+          `Beat "${beat.id}" (style="rivalry") requires sceneData.leftName, leftStat, rightName, and rightStat.`
+        );
+      }
+    }
+    if (beat.style === 'unitecon') {
+      const steps = Array.isArray(sd.steps) ? sd.steps : [];
+      if (steps.length < 2 || steps.some((st) => !st || (!st.value && !st.amount))) {
+        editorialFailures.push(
+          `Beat "${beat.id}" (style="unitecon") requires >= 2 steps each with label + non-empty value/amount.`
+        );
+      }
+    }
     if (beat.style === 'candlestick') {
       const pctBlob = [
         beat.hero,
@@ -461,8 +480,8 @@ if (!isIdleSlate) {
 
 // Gate 7: TypeScript Check
 try {
-  execSync('npx tsc --noEmit', { cwd: ROOT, stdio: 'inherit' });
-  ok('Gate 7 (TypeScript)', 'npx tsc --noEmit passed with 0 errors.');
+  execSync('pnpm exec tsc --noEmit', { cwd: ROOT, stdio: 'inherit' });
+  ok('Gate 7 (TypeScript)', 'pnpm exec tsc --noEmit passed with 0 errors.');
 } catch {
   fail('Gate 7 (TypeScript)', 'TypeScript compilation errors detected.');
 }
@@ -523,7 +542,11 @@ for (const dir of sceneDirs) {
       if (!code.includes('SceneShell')) {
         fail('Gate 9 (Backdrop)', `${name} must render inside SceneShell for full-bleed 3-layer backdrop & SOURCE tag.`);
       }
-      const sizes = [...code.matchAll(/fontSize:\s*(\d+)/g)].map((m) => Number(m[1]));
+      const sizes = [
+        ...[...code.matchAll(/fontSize:\s*(?:[^,}\n]*\?\s*)?(\d+)/g)].map((m) => Number(m[1])),
+        ...[...code.matchAll(/fontSize:\s*[^,}\n]*:\s*(\d+)/g)].map((m) => Number(m[1])),
+        ...[...code.matchAll(/fontSize=\{[^}]*?(\d+)/g)].map((m) => Number(m[1])),
+      ];
       const hasHammerOrShellHeader = sizes.some((sz) => sz >= 48) || !code.includes('hideHeader');
       if (!hasHammerOrShellHeader) {
         fail('Gate 9 (Hero Type)', `${name} uses hideHeader without any >= 48px hero hammer typography.`);

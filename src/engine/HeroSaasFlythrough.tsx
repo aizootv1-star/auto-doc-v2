@@ -2,7 +2,7 @@ import React from 'react';
 import { Easing, interpolate, useCurrentFrame } from 'remotion';
 import { EDITORIAL_FONTS } from '../theme/editorialTheme';
 import type { ResolvedAssets, ZoneMode } from '../types';
-import { SceneShell, useScenePalette, useWordReveal } from './SceneShell';
+import { SceneShell, useScenePalette, useViewportMetrics, useWordReveal } from './SceneShell';
 
 interface SaasCard {
   title: string;
@@ -57,20 +57,20 @@ export const HeroSaasFlythrough: React.FC<{
   };
 }> = ({ heroTitle, zone, assets, sourceCitation, data }) => {
   const frame = useCurrentFrame();
+  const { width, isVertical } = useViewportMetrics();
   const palette = useScenePalette(zone, 'saas');
 
   const cards = data?.cards ?? [
-    { title: 'USER ACQUISITION', metric: '150M+ INSTALLS', status: 'ACTIVE' },
-    { title: 'BURN RATE ALERT', metric: '-₹8,245 Cr', status: 'CRITICAL' },
-    { title: 'COVENANT BREACH', metric: '$1.2B LOAN', status: 'FLAGGED' },
+    { title: 'SIGNAL ONE', metric: '98.4%', status: 'ACTIVE' },
+    { title: 'SYSTEM LOAD', metric: '4.2X', status: 'CRITICAL' },
   ];
 
-  const cursorX = interpolate(frame, [0, 24, 38, 60], [180, 960, 960, 1140], {
+  const cursorX = interpolate(frame, [0, 24, 38, 60], [width * 0.15, width * 0.48, width * 0.48, width * 0.65], {
     easing: Easing.inOut(Easing.cubic),
     extrapolateLeft: 'clamp',
     extrapolateRight: 'clamp',
   });
-  const cursorY = interpolate(frame, [0, 24, 38, 60], [560, 340, 340, 280], {
+  const cursorY = interpolate(frame, [0, 24, 38, 60], [420, 240, 240, 180], {
     easing: Easing.inOut(Easing.cubic),
     extrapolateLeft: 'clamp',
     extrapolateRight: 'clamp',
@@ -85,7 +85,15 @@ export const HeroSaasFlythrough: React.FC<{
       sourceCitation={sourceCitation}
       assets={assets}
     >
-      <div style={{ width: '100%', position: 'relative', display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 36 }}>
+      <div
+        style={{
+          width: '100%',
+          position: 'relative',
+          display: 'grid',
+          gridTemplateColumns: isVertical ? '1fr' : 'repeat(3, 1fr)',
+          gap: isVertical ? 22 : 36,
+        }}
+      >
         {cards.slice(0, 3).map((c, i) => (
           <SaasMetricCard
             key={i}

@@ -55,6 +55,14 @@ jobs:
             echo "[media-stage] Unpacked local Flow/Colab assets into public/"
           fi
 
+      - name: Optional Cloud HyperFrames / HTML-to-Clip Pass (If public/hyperframes/ Present)
+        run: |
+          if ls public/hyperframes/*.html >/dev/null 2>&1; then
+            echo "[hyperframes] Found custom HTML motion scenes in public/hyperframes/ (handled cleanly in Cloud)"
+          else
+            echo "[hyperframes] No custom HTML clips queued; skipping."
+          fi
+
       - name: Checkout Private Cloud Vault (Read-Only Deploy Key)
         env:
           VAULT_DEPLOY_KEY: ${{ secrets.VAULT_DEPLOY_KEY }}
@@ -242,7 +250,7 @@ jobs:
           fi
           python3 -m pip install --quiet pillow
 
-      - name: Unbroken Zero-Freeze 4K60 Master Stitch + Preview + QA Grid + Upload Kit
+      - name: Master Stitch (Native 1080p Portrait / 4K Upscaled Landscape) + Preview + QA Grid + Upload Kit
         run: |
           mkdir -p out output
           ls -1 chunks/chunk_*.mp4 | sort | awk '{print "file \x27" $0 "\x27"}' > concat.txt

@@ -18,20 +18,12 @@ interface InfiniteWorldCanvasProps {
   renderBeat: (beat: Beat) => React.ReactNode;
 }
 
-const PAN_OFFSETS: Array<[number, number]> = [
-  [2100, 0],
-  [1850, 720],
-  [2100, -640],
-  [1950, 480],
-  [2100, -480],
-];
-
 export const InfiniteWorldCanvas: React.FC<InfiniteWorldCanvasProps> = ({
   doc,
   renderBeat,
 }) => {
   const frame = useCurrentFrame();
-  const { fps } = useVideoConfig();
+  const { width, height, fps } = useVideoConfig();
 
   const words = useMemo(
     () => (doc.wordTimestamps && doc.wordTimestamps.length > 0 ? doc.wordTimestamps : doc.captions ?? []),
@@ -39,6 +31,18 @@ export const InfiniteWorldCanvas: React.FC<InfiniteWorldCanvasProps> = ({
   );
 
   const overlapFrames = Math.max(0, doc.transitionFrames ?? 12);
+
+  // Cardinal edge-aligned offsets keep neighboring slots touching flush (zero dark void between beats)
+  const panOffsets = useMemo<Array<[number, number]>>(
+    () => [
+      [width, 0],
+      [0, height],
+      [-width, 0],
+      [0, height],
+      [width, 0],
+    ],
+    [width, height]
+  );
 
   const timeline = useMemo(() => {
     const base = buildDeterministicTimeline(doc.beats, overlapFrames);
@@ -48,17 +52,12 @@ export const InfiniteWorldCanvas: React.FC<InfiniteWorldCanvasProps> = ({
     return base.map((seg, idx) => {
       if (idx > 0) {
         const prev = base[idx - 1];
-        if (prev.transitionOut === 'zoom-in') {
-          // Keep exact (x, y) anchor for seamless Z-axis push-through crossfade
-        } else if (prev.transitionOut === 'pan') {
-          const [dx, dy] = PAN_OFFSETS[idx % PAN_OFFSETS.length];
+        if (prev.transitionOut === 'pan') {
+          const [dx, dy] = panOffsets[idx % panOffsets.length];
           curX += dx;
           curY += dy;
-        } else {
-          // Hard cut: instant jump to clean next spatial slot
-          curX += 2100;
-          curY = (idx % 2 === 0 ? 1 : -1) * 320;
         }
+        // For zoom-in and hard-cut, keep clean flush anchor (no void gap)
       }
 
       const wp: WorldPos | undefined = seg.beat.worldPos;
@@ -81,7 +80,7 @@ export const InfiniteWorldCanvas: React.FC<InfiniteWorldCanvasProps> = ({
         ).bg,
       };
     });
-  }, [doc.beats, doc.channel, overlapFrames]);
+  }, [doc.beats, doc.channel, overlapFrames, panOffsets]);
 
   const fallbackBg = getChannelTheme(doc.channel).palette.bg;
 
@@ -91,7 +90,7 @@ export const InfiniteWorldCanvas: React.FC<InfiniteWorldCanvasProps> = ({
     }
     if (timeline.length === 1) {
       const only = timeline[0];
-      const push = interpolate(frame, [0, only.dur], [1.0, 1.045], {
+      const push = interpolate(frame, [0, Math.max(1, only.dur)], [1.0, 1.05], {
         extrapolateLeft: 'clamp',
         extrapolateRight: 'clamp',
       });
@@ -152,8 +151,8 @@ export const InfiniteWorldCanvas: React.FC<InfiniteWorldCanvasProps> = ({
       });
       const localPush =
         curr.transitionOut === 'hard-cut'
-          ? 1.0 + 0.035 * settleT
-          : 1.0 + 0.02 * Math.sin(Math.PI * settleT);
+          ? 1.0 + 0.04 * settleT
+          : 1.0 + 0.025 * Math.sin(Math.PI * settleT);
       zoom = curr.pos.zoom * localPush;
     }
 
@@ -182,6 +181,9 @@ export const InfiniteWorldCanvas: React.FC<InfiniteWorldCanvasProps> = ({
     [timeline, activeIndex, frame]
   );
 
+  const halfW = width / 2;
+  const halfH = height / 2;
+
   return (
     <AbsoluteFill
       style={{
@@ -190,14 +192,14 @@ export const InfiniteWorldCanvas: React.FC<InfiniteWorldCanvasProps> = ({
         overflow: 'hidden',
       }}
     >
-      {/* Global 60fps Camera Rig supporting Hard-Cut, Z-Axis Zoom-In, and Spatial Pan */}
+      {/* Dynamic-Viewport Camera Rig supporting Hard-Cut, Zoom-In, and Flush Cardinal Pan */}
       <div
         style={{
           position: 'absolute',
           left: 0,
           top: 0,
           transformOrigin: '0 0',
-          transform: `translate3d(960px, 540px, 0) scale(${camera.zoom}) rotateX(${camera.tiltX}deg) rotateY(${camera.tiltY}deg) translate3d(${-camera.x}px, ${-camera.y}px, 0)`,
+          transform: `translate3d(${halfW}px, ${halfH}px, 0) scale(${camera.zoom}) rotateX(${camera.tiltX}deg) rotateY(${camera.tiltY}deg) translate3d(${-camera.x}px, ${-camera.y}px, 0)`,
         }}
       >
         {windowedTimeline.map(({ beat, idx, start, end, dur, stepOverlap, transitionOut, pos }) => {
@@ -212,7 +214,7 @@ export const InfiniteWorldCanvas: React.FC<InfiniteWorldCanvasProps> = ({
               extrapolateRight: 'clamp',
             });
             zOpacity = 1 - p;
-            zScale = interpolate(p, [0, 1], [1.0, 1.18]);
+            zScale = interpolate(p, [0, 1], [1.0, 1.16]);
             zIndex = idx + 1;
           } else if (
             prevSeg &&
@@ -233,10 +235,10 @@ export const InfiniteWorldCanvas: React.FC<InfiniteWorldCanvasProps> = ({
               key={beat.id}
               style={{
                 position: 'absolute',
-                left: pos.x - 960,
-                top: pos.y - 540,
-                width: 1920,
-                height: 1080,
+                left: pos.x - halfW,
+                top: pos.y - halfH,
+                width,
+                height,
                 overflow: 'hidden',
                 opacity: zOpacity,
                 zIndex,
@@ -244,9 +246,7 @@ export const InfiniteWorldCanvas: React.FC<InfiniteWorldCanvasProps> = ({
               }}
             >
               <Sequence from={start} durationInFrames={dur} layout="none">
-                <WordSyncContext.Provider
-                  value={{ words, beatStartSec: start / fps }}
-                >
+                <WordSyncContext.Provider value={{ words, beatStartSec: start / fps }}>
                   {renderBeat(beat)}
                 </WordSyncContext.Provider>
               </Sequence>

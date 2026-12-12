@@ -25,6 +25,7 @@ PUBLIC_DIR = ROOT / "public"
 LIGHTWEIGHT_ARTIFACTS = [
     (BEATS_PATH, "beats.json"),
     (OUTPUT_DIR / "research_brief.json", "research_brief.json"),
+    (OUTPUT_DIR / "claim_ledger.json", "claim_ledger.json"),
     (OUTPUT_DIR / "flow_manifest.json", "flow_manifest.json"),
     (OUTPUT_DIR / "flow_batch_prompts.txt", "flow_batch_prompts.txt"),
     (OUTPUT_DIR / "youtube_package.json", "youtube_package.json"),
@@ -103,7 +104,7 @@ def load_episode(slug: str) -> None:
     save_episode(auto=True)
     shutil.copy2(ep_dir / "beats.json", BEATS_PATH)
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
-    for name in ("research_brief.json", "flow_manifest.json", "flow_batch_prompts.txt", "youtube_package.json"):
+    for name in ("research_brief.json", "claim_ledger.json", "flow_manifest.json", "flow_batch_prompts.txt", "youtube_package.json"):
         if (ep_dir / name).exists():
             shutil.copy2(ep_dir / name, OUTPUT_DIR / name)
     print(f"[episode_manager] Restored '{ep_dir.name}' into active beats.json.")

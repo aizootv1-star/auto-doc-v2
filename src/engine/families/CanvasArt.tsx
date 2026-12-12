@@ -3,7 +3,7 @@ import { Img, interpolate, staticFile, useCurrentFrame, useVideoConfig } from 'r
 import { BrandLogoCard, CameraRig25D } from '../../presets/MotionPrimitives';
 import { getDarkBentoCardStyle } from '../../theme/channelThemes';
 import { EDITORIAL_FONTS } from '../../theme/editorialTheme';
-import { SceneShell, useCaptionsVisible, useScenePalette, useTactileFrame, useWordReveal } from '../SceneShell';
+import { SceneShell, useViewportMetrics, useScenePalette, useTactileFrame, useWordReveal } from '../SceneShell';
 import { hashStr, mulberry32, type FamilyProps } from './familyUtils';
 
 const VARIANT_PALETTES: Record<string, { strokes: string[] }> = {
@@ -28,7 +28,7 @@ export const CanvasArt: React.FC<FamilyProps> = ({
   const frame = useCurrentFrame();
   const tactile = useTactileFrame(12);
   const { durationInFrames } = useVideoConfig();
-  const captionsVisible = useCaptionsVisible();
+  const { width: vpW, height: vpH, isVertical, padX, bottomSafe } = useViewportMetrics();
   const palette = useScenePalette(zone, variant, shellMode ?? 'dark-cinema');
   const cardStyle = getDarkBentoCardStyle(palette);
   const spec = VARIANT_PALETTES[variant] ?? VARIANT_PALETTES.watercolor;
@@ -68,16 +68,16 @@ export const CanvasArt: React.FC<FamilyProps> = ({
             width: '100%',
             height: '100%',
             position: 'relative',
-            padding: `64px 88px ${captionsVisible ? 186 : 72}px`,
+            padding: `${isVertical ? 76 : 62}px ${padX}px ${bottomSafe}px`,
             boxSizing: 'border-box',
             display: 'grid',
-            gridTemplateColumns: cutout ? '1.15fr 0.85fr' : '1fr',
+            gridTemplateColumns: !isVertical && cutout ? '1.15fr 0.85fr' : '1fr',
             gap: 36,
             alignItems: 'center',
           }}
         >
           {/* Procedural Painterly Backdrop */}
-          <svg width={1920} height={1080} viewBox="0 0 1920 1080" style={{ position: 'absolute', inset: 0, opacity: 0.24, pointerEvents: 'none' }}>
+          <svg width={vpW} height={vpH} viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice" style={{ position: 'absolute', inset: 0, opacity: 0.24, pointerEvents: 'none' }}>
             {strokes.map((s, idx) => {
               const p = interpolate(frame, [s.delay, s.delay + 18], [0, 1], {
                 extrapolateLeft: 'clamp',
@@ -130,7 +130,7 @@ export const CanvasArt: React.FC<FamilyProps> = ({
             <div
               style={{
                 fontFamily: variant === 'crayon-book' ? EDITORIAL_FONTS.hand : EDITORIAL_FONTS.editorial,
-                fontSize: 92,
+                fontSize: isVertical ? 60 : 92,
                 lineHeight: 0.96,
                 fontWeight: 900,
                 color: palette.ink,

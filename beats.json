@@ -7,7 +7,7 @@
   "width": 1080,
   "height": 1920,
   "transitionFrames": 10,
-  "showBurnedSubtitles": false,
+  "showBurnedSubtitles": true,
   "audioDurationSec": 0,
   "totalFrames": 0,
   "captions": [],
@@ -15,7 +15,7 @@
   "beats": [
     {
       "id": "b00",
-      "style": "archival",
+      "style": "2.5d",
       "zone": "noir",
       "shellMode": "fullbleed",
       "hero": "10-Minute Dark Store Rush",
@@ -23,17 +23,25 @@
       "narration": "11,000 करोड़, और 10 मिनट का खेल।",
       "sourceCitation": "Digital in Asia Report 2026",
       "durationInFrames": 100,
-      "worldPos": {
-        "x": 0,
-        "y": 0
-      },
-      "flowVideoPrompt": "Vertical 9:16 cinematic dark warehouse aisle with glowing amber shelf lights, delivery picker rushing past steel racks in moody contrast, shallow depth of field, documentary film look, no text",
       "sceneData": {
         "caption": "INDIA QUICK-COMMERCE GMV · 2026",
         "yearTag": "FILE 01"
       },
       "resolvedAssets": {
-        "video": "assets/flow/qcom-10min-test/b00.mp4"
+        "photo": "assets/flow/qcom-10min-test/b00.webp"
+      },
+      "allowCutout": true,
+      "flowPhotoPrompt": "Vertical 9:16 moody dark warehouse aisle with amber shelf lighting and courier silhouette",
+      "data25d": {
+        "headline": "₹11,000 CR MONTHLY GAME",
+        "highlightText": "INDIA Q-COMMERCE",
+        "subtext": "Quick-commerce GMV surge across India",
+        "tag": "FILE 01",
+        "statFrom": 0,
+        "statTarget": 11000,
+        "statPrefix": "₹",
+        "statSuffix": " Cr",
+        "statLabel": "MONTHLY GMV"
       }
     },
     {
@@ -45,10 +53,6 @@
       "narration": "2026 में भारत का क्विक कॉमर्स हर महीने 11,000 करोड़ पार कर गया।",
       "sourceCitation": "Digital in Asia Report 2026",
       "durationInFrames": 185,
-      "worldPos": {
-        "x": 2100,
-        "y": 0
-      },
       "flowPhotoPrompt": "Vertical dark editorial desk flatlay with glowing amber ledger paper, barcode scanner, grocery delivery crate silhouette, dramatic chiaroscuro lighting, no text",
       "sceneData": {
         "stamp": "EXHIBIT A",
@@ -69,7 +73,8 @@
       },
       "resolvedAssets": {
         "photo": "assets/flow/qcom-10min-test/b01.webp"
-      }
+      },
+      "allowCutout": true
     },
     {
       "id": "b02",
@@ -80,10 +85,6 @@
       "narration": "पर इसमें असली मुनाफा कहाँ है?",
       "sourceCitation": "Storyboard18 Report 2026",
       "durationInFrames": 95,
-      "worldPos": {
-        "x": 4200,
-        "y": 0
-      },
       "reactionMood": "warning",
       "sceneData": {
         "nodes": [
@@ -108,10 +109,6 @@
       "narration": "देश भर में छह हजार से ज्यादा डार्क स्टोर्स खुल चुके हैं, लेकिन छोटे शहरों में गणित बिगड़ रहा है।",
       "sourceCitation": "Storyboard18 Report 2026",
       "durationInFrames": 225,
-      "worldPos": {
-        "x": 6300,
-        "y": 0
-      },
       "sceneData": {
         "origin": {
           "label": "Metro Hubs",
@@ -148,20 +145,20 @@
       "narration": "स्विगी इंस्टामार्ट का ग्रॉस ऑर्डर वॉल्यूम नौ हजार दो सौ तीस करोड़ रुपये रहा।",
       "sourceCitation": "News Report Dec 2026",
       "durationInFrames": 145,
-      "worldPos": {
-        "x": 8400,
-        "y": 0
-      },
       "flowPhotoPrompt": "Moody vertical editorial close-up of financial newspaper clippings on a dark wooden table with amber highlighter streak and magnifying glass, no readable gibberish text",
       "sceneData": {
         "headlines": [
           {
             "outlet": "Market Filing",
-            "headline": "Swiggy Instamart GOV hits Rs 9,230 Cr"
+            "headline": "Swiggy Instamart GOV hits Rs 9,230 Cr",
+            "title": "Swiggy Instamart GOV hits Rs 9,230 Cr",
+            "date": "2026"
           },
           {
             "outlet": "2026 Review",
-            "headline": "Smaller-city economics under pressure"
+            "headline": "Smaller-city economics under pressure",
+            "title": "Smaller-city economics under pressure",
+            "date": "2026"
           }
         ]
       },
@@ -179,10 +176,6 @@
       "narration": "फिर भी रिपोर्ट्स के मुताबिक कंपनी दस छोटे शहरों से बाहर निकल रही है और तीन सौ चालीस नौकरियां घटीं।",
       "sourceCitation": "News Report Dec 2026",
       "durationInFrames": 220,
-      "worldPos": {
-        "x": 10500,
-        "y": 0
-      },
       "reactionMood": "shock",
       "flowPhotoPrompt": "Vertical moody dark urban night shuttered micro-warehouse storefront with rain reflections and subtle red-amber neon rim light, documentary photo style, no text",
       "sceneData": {
@@ -226,10 +219,6 @@
       "narration": "ऑर्डर बढ़ रहे हैं, पर मार्जिन अटका है।",
       "sourceCitation": "Fortune India Report 2026",
       "durationInFrames": 100,
-      "worldPos": {
-        "x": 12600,
-        "y": 0
-      },
       "dataQuote": {
         "quote": "Growth without margins runs out of cash.",
         "attribution": "Quick Commerce Unit Economics 2026",
@@ -246,20 +235,19 @@
       "narration": "बड़े दस शहरों में फ्लिपकार्ट मिनट्स ने डार्क स्टोर गिनती में इंस्टामार्ट को पीछे छोड़ा, जबकि ब्लिंकिट और जेप्टो आमने-सामने हैं।",
       "sourceCitation": "ET Retail Report Aug 2026",
       "durationInFrames": 230,
-      "worldPos": {
-        "x": 14700,
-        "y": 0
-      },
       "flowPhotoPrompt": "Vertical dramatic split silhouette of two electric delivery scooters facing each other on a rain-slicked dark Indian city street at night, amber and cyan rim lights, no logos",
       "sceneData": {
-        "leftName": "Blinkit / Zepto",
-        "rightName": "Flipkart / Instamart",
+        "leftName": "BLINKIT & ZEPTO",
+        "rightName": "FLIPKART / INSTAMART",
         "leftLogoSlug": "blinkit",
-        "rightLogoSlug": "flipkart"
+        "rightLogoSlug": "flipkart",
+        "leftStat": "LEADER SHARE",
+        "rightStat": "TOP 10 CITIES"
       },
       "resolvedAssets": {
         "photo": "assets/flow/qcom-10min-test/b07.webp"
-      }
+      },
+      "allowCutout": true
     },
     {
       "id": "b08",
@@ -270,21 +258,19 @@
       "narration": "हर दस मिनट ऑर्डर के पीछे स्टोर किराया और पिकर खर्च जुड़ा है।",
       "sourceCitation": "RevQ Dark Store Study 2026",
       "durationInFrames": 135,
-      "worldPos": {
-        "x": 16800,
-        "y": 0
-      },
       "sceneData": {
         "steps": [
           {
             "label": "Dark Store Rent",
             "kind": "cost",
-            "amount": "Fixed Overhead"
+            "amount": "Fixed Overhead",
+            "value": "Fixed Overhead"
           },
           {
             "label": "Picker + Rider",
             "kind": "loss",
-            "amount": "Per Order Cost"
+            "amount": "Per Order Cost",
+            "value": "Per Order Cost"
           }
         ]
       },
@@ -299,10 +285,6 @@
       "narration": "फॉर्च्यून इंडिया रिपोर्ट कहती है कि 2030 तक यह बाजार 70 अरब डॉलर तक पहुंचेगा।",
       "sourceCitation": "Fortune India Report 2026",
       "durationInFrames": 165,
-      "worldPos": {
-        "x": 18900,
-        "y": 0
-      },
       "subBeats": [
         {
           "atRatio": 0.45,
@@ -345,10 +327,6 @@
       "narration": "असली जंग अब सिर्फ बड़े शहरों में।",
       "sourceCitation": "The Arc Report 2026",
       "durationInFrames": 95,
-      "worldPos": {
-        "x": 21000,
-        "y": 0
-      },
       "reactionMood": "secret",
       "resolvedAssets": {}
     },
@@ -361,10 +339,6 @@
       "narration": "तो सवाल सीधा है: दस मिनट की रफ्तार बचेगी, या इसकी कीमत ग्राहक चुकाएगा?",
       "sourceCitation": "Fortune India Report 2026",
       "durationInFrames": 175,
-      "worldPos": {
-        "x": 23100,
-        "y": 0
-      },
       "flowPhotoPrompt": "Vertical minimal dark studio shot of a glowing smartphone screen showing a 10:00 countdown timer next to a brown paper grocery bag on dark slate, rim lighting, no brand text",
       "data2d": {
         "variant": "comparison",

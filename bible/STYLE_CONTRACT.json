@@ -1,5 +1,5 @@
 {
-  "version": "7.0",
+  "version": "7.1",
   "audio": {
     "primaryTtsModel": "gemini-3.8-flash-tts",
     "primaryVoice": "Enceladus",
@@ -14,32 +14,40 @@
     "shortPunchSec": [1.8, 2.8],
     "deepEvidenceSec": [4.0, 6.5],
     "minWordCountStdDev": 2.5,
-    "maxConsecutivePanTransitions": 2
+    "maxConsecutivePanTransitions": 2,
+    "maxStaticHoldSec": 2.5
   },
   "visuals": {
-    "strategy": "flow-first-hybrid",
+    "strategy": "remotion-cutout-first",
     "flowPhotosBudget": "unlimited",
-    "flowHeroVideosMaxPerEpisode": 4,
-    "flowHeroVideoUseCases": ["cold-open-hook", "climax-reveal"],
+    "flowCutoutSubjectsBudget": "unlimited",
+    "flowHeroVideosMaxDefault": 0,
+    "flowHeroVideosMaxOptIn": 4,
     "pixabayBrollMode": "optional-only",
     "pixabayBrollMaxRatio": 0.15,
+    "maxStyleIdentityPerEpisode": 16,
+    "maxDossierRatio": 0.25,
     "maxFocalDisplayWords": 4,
     "bottomSafeZonePx1080p": 188,
+    "bottomSafeZonePxVertical": 280,
+    "minImageBrightness": 0.80,
+    "localStillQaRequired": true,
     "neverDo": [
+      "Never generate AI videos by default when Remotion cutouts, SVGs, kinetic typography, and charts can drive the motion",
       "Never start with a slow logo or Wikipedia chronological bio",
-      "Never force Pixabay stock footage when custom Flow art or Remotion data visuals fit better",
-      "Never repeat the same beat style or SFX twice in a row",
-      "Never duplicate focal text between hero, displayText, and subtext",
-      "Never burn Flow video credits on ordinary talking/chart/diagram beats"
+      "Never crush photos into murky dark grayscale or opacity washes (use crisp full-color imagery with localized text scrims)",
+      "Never hardcode 1920x1080 origins/SVGs without reading useVideoConfig()",
+      "Never ship hardcoded fake fallback stats or silent missing data fields",
+      "Never repeat the same beat style or SFX twice in a row"
     ]
   },
   "qa8To10Rubric": [
     "Hook (0-10s conflict/stakes)",
     "Readability (mobile safe zone & contrast)",
-    "Motion (visual shift every <=2.5s)",
-    "Continuity (0ms A/V & camera flow)",
+    "Motion (visual shift every <=2.5s via Remotion)",
+    "Continuity (0ms A/V & void-free transitions)",
     "Sync (word timestamps within 0.1s)",
-    "Light & Colour (strict palette, zero white-outs)",
+    "Light & Colour (vivid full-color media, zero muddy crushing)",
     "Sound (-14 LUFS, clear voice + pre-reveal silence)",
     "Ending (strong takeaway & 1.5s hold)"
   ]

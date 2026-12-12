@@ -1,9 +1,14 @@
 import React from 'react';
 import { Img, OffthreadVideo, interpolate, spring, staticFile, useCurrentFrame, useVideoConfig } from 'remotion';
-import { useMicroBeat } from '../presets/MotionPrimitives';
+import {
+  HalftoneCutoutFrame,
+  KineticHeadline,
+  MicroBeatZoom,
+  useMicroBeat,
+} from '../presets/MotionPrimitives';
 import { EDITORIAL_FONTS } from '../theme/editorialTheme';
 import type { ResolvedAssets, ShellMode, ZoneMode } from '../types';
-import { SceneShell, useCaptionsVisible, useWordReveal } from './SceneShell';
+import { SceneShell, useViewportMetrics, useWordReveal } from './SceneShell';
 
 export const HeroArchivalVideo: React.FC<{
   heroTitle: string;
@@ -18,16 +23,16 @@ export const HeroArchivalVideo: React.FC<{
 }> = ({ heroTitle, zone, shellMode, assets, sourceCitation, data }) => {
   const frame = useCurrentFrame();
   const { fps, durationInFrames } = useVideoConfig();
-  const captionsVisible = useCaptionsVisible();
+  const { width, isVertical, padX, bottomSafe } = useViewportMetrics();
   const { isCutoutPhase } = useMicroBeat(2.0);
   const enter = spring({ frame, fps, config: { damping: 16, stiffness: 120 } });
-  const capRev = useWordReveal(data?.caption ?? heroTitle, 0.25);
+  const capRev = useWordReveal(data?.caption ?? heroTitle, 0.2);
 
-  const lowerBottom = captionsVisible ? 192 : 72;
-  const barW = interpolate(frame, [0, Math.max(20, durationInFrames * 0.65)], [0, 240], {
+  const barW = interpolate(frame, [0, Math.max(20, durationInFrames * 0.6)], [0, isVertical ? 200 : 240], {
     extrapolateLeft: 'clamp',
     extrapolateRight: 'clamp',
   });
+  const headlineText = data?.caption ?? heroTitle;
 
   return (
     <SceneShell
@@ -42,78 +47,95 @@ export const HeroArchivalVideo: React.FC<{
       fullBleedStage
       hideBackdropMedia
     >
-      <div style={{ width: '100%', height: '100%', position: 'relative' }}>
-        {assets?.video ? (
-          <OffthreadVideo
-            src={staticFile(assets.video)}
-            muted
-            style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-          />
-        ) : assets?.photo ? (
-          <Img
-            src={staticFile(assets.photo)}
-            style={{
-              width: '100%',
-              height: '100%',
-              objectFit: 'cover',
-              transform: `scale(${interpolate(frame, [0, Math.max(1, durationInFrames)], [1.0, 1.09])})`,
-            }}
-          />
-        ) : null}
-
-        <div
-          style={{
-            position: 'absolute',
-            inset: 0,
-            background:
-              'linear-gradient(180deg, rgba(0,0,0,0.42) 0%, transparent 45%, rgba(0,0,0,0.82) 100%)',
-          }}
-        />
-
-        {/* Single clean lower-third editorial caption block with guaranteed safe clearance */}
-        <div
-          style={{
-            position: 'absolute',
-            left: 72,
-            right: 72,
-            bottom: lowerBottom,
-            maxWidth: 1460,
-            opacity: capRev * enter,
-            transform: `translateY(${interpolate(enter, [0, 1], [24, 0])}px)`,
-          }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginBottom: 14 }}>
-            <div style={{ width: barW, height: 5, backgroundColor: '#F59E0B', borderRadius: 3 }} />
-            <span
+      <MicroBeatZoom peakScale={1.06}>
+        <div style={{ width: '100%', height: '100%', position: 'relative' }}>
+          {assets?.video ? (
+            <OffthreadVideo
+              src={staticFile(assets.video)}
+              muted
+              style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+            />
+          ) : assets?.photo ? (
+            <Img
+              src={staticFile(assets.photo)}
               style={{
-                fontFamily: EDITORIAL_FONTS.mono,
-                fontSize: 18,
-                fontWeight: 800,
-                letterSpacing: 3,
-                color: '#F59E0B',
-                textTransform: 'uppercase',
+                width: '100%',
+                height: '100%',
+                objectFit: 'cover',
+                transform: `scale(${interpolate(frame, [0, Math.max(1, durationInFrames)], [1.0, 1.09])})`,
               }}
-            >
-              {data?.yearTag ?? 'GROUND REALITY'}
-            </span>
-          </div>
+            />
+          ) : null}
 
           <div
             style={{
-              fontFamily: EDITORIAL_FONTS.poster,
-              fontSize: 72,
-              lineHeight: 0.98,
-              color: '#F8FAFC',
-              textTransform: 'uppercase',
-              textShadow: '0 8px 26px rgba(0,0,0,0.72)',
-              transform: `scale(${isCutoutPhase ? 1.015 : 1})`,
+              position: 'absolute',
+              inset: 0,
+              background:
+                'linear-gradient(180deg, rgba(0,0,0,0.34) 0%, transparent 40%, rgba(0,0,0,0.84) 100%)',
+            }}
+          />
+
+          {/* Optional Floating Animated Foreground Cutout */}
+          {assets?.cutout && (
+            <div
+              style={{
+                position: 'absolute',
+                left: 0,
+                right: 0,
+                top: isVertical ? 120 : 64,
+                display: 'flex',
+                justifyContent: 'center',
+                pointerEvents: 'none',
+              }}
+            >
+              <HalftoneCutoutFrame
+                src={staticFile(assets.cutout)}
+                width={isVertical ? Math.min(620, width - 160) : 520}
+                height={isVertical ? 560 : 420}
+                delaySec={0.12}
+              />
+            </div>
+          )}
+
+          {/* Responsive Lower-Third Editorial Kinetic Headline */}
+          <div
+            style={{
+              position: 'absolute',
+              left: padX,
+              right: padX,
+              bottom: bottomSafe,
+              opacity: capRev * enter,
+              transform: `translateY(${interpolate(enter, [0, 1], [24, 0])}px) scale(${isCutoutPhase ? 1.015 : 1})`,
               transformOrigin: 'left bottom',
             }}
           >
-            {data?.caption ?? heroTitle}
+            <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginBottom: 14 }}>
+              <div style={{ width: barW, height: 5, backgroundColor: '#F59E0B', borderRadius: 3 }} />
+              <span
+                style={{
+                  fontFamily: EDITORIAL_FONTS.mono,
+                  fontSize: 18,
+                  fontWeight: 800,
+                  letterSpacing: 3,
+                  color: '#F59E0B',
+                  textTransform: 'uppercase',
+                }}
+              >
+                {data?.yearTag ?? 'GROUND REALITY'}
+              </span>
+            </div>
+
+            <KineticHeadline
+              text={headlineText}
+              highlightToken={headlineText.split(/\s+/)[0]}
+              highlightColor="#F59E0B"
+              color="#F8FAFC"
+              fontSize={isVertical ? 64 : 74}
+            />
           </div>
         </div>
-      </div>
+      </MicroBeatZoom>
     </SceneShell>
   );
 };

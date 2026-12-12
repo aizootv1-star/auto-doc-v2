@@ -95,6 +95,7 @@ export interface ResolvedLogo {
 export interface ResolvedAssets {
   logos?: ResolvedLogo[];
   photo?: string;
+  cutoutSrc?: string;
   cutout?: string;
   video?: string;
   reaction?: string;
@@ -176,6 +177,7 @@ export interface Beat {
   imageQuery?: string;
   videoQuery?: string;
   flowPhotoPrompt?: string;
+  flowCutoutPrompt?: string;
   flowVideoPrompt?: string;
   colab3dPrompt?: string;
   reactionMood?: ReactionMood;

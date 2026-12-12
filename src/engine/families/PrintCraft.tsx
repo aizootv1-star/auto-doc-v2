@@ -3,7 +3,7 @@ import { Img, interpolate, staticFile } from 'remotion';
 import { BrandLogoCard, CameraRig25D } from '../../presets/MotionPrimitives';
 import { getDarkBentoCardStyle } from '../../theme/channelThemes';
 import { EDITORIAL_FONTS } from '../../theme/editorialTheme';
-import { SceneShell, useCaptionsVisible, useScenePalette, useTactileFrame, useWordReveal } from '../SceneShell';
+import { SceneShell, useViewportMetrics, useScenePalette, useTactileFrame, useWordReveal } from '../SceneShell';
 import type { FamilyProps } from './familyUtils';
 
 export const PrintCraft: React.FC<FamilyProps> = ({
@@ -18,7 +18,7 @@ export const PrintCraft: React.FC<FamilyProps> = ({
   data,
 }) => {
   const tactile = useTactileFrame(12);
-  const captionsVisible = useCaptionsVisible();
+  const { width: vpW, height: vpH, isVertical, padX, bottomSafe } = useViewportMetrics();
   const palette = useScenePalette(zone, variant, shellMode ?? 'dark-cinema');
   const cardStyle = getDarkBentoCardStyle(palette);
   const rev = useWordReveal(displayText ?? heroTitle, 0.3);
@@ -55,16 +55,16 @@ export const PrintCraft: React.FC<FamilyProps> = ({
             width: '100%',
             height: '100%',
             position: 'relative',
-            padding: `64px 88px ${captionsVisible ? 186 : 72}px`,
+            padding: `${isVertical ? 76 : 62}px ${padX}px ${bottomSafe}px`,
             boxSizing: 'border-box',
             display: 'grid',
-            gridTemplateColumns: cutout ? '1.15fr 0.85fr' : '1fr',
+            gridTemplateColumns: !isVertical && cutout ? '1.15fr 0.85fr' : '1fr',
             gap: 36,
             alignItems: 'center',
           }}
         >
           {/* Halftone / Printmaking Vector Backdrop */}
-          <svg width={1920} height={1080} viewBox="0 0 1920 1080" style={{ position: 'absolute', inset: 0, opacity: 0.2, pointerEvents: 'none' }}>
+          <svg width={vpW} height={vpH} viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice" style={{ position: 'absolute', inset: 0, opacity: 0.2, pointerEvents: 'none' }}>
             {variant === 'stained-glass'
               ? Array.from({ length: 18 }).map((_, i) => (
                   <polygon
@@ -100,7 +100,7 @@ export const PrintCraft: React.FC<FamilyProps> = ({
             <div
               style={{
                 fontFamily: EDITORIAL_FONTS.editorial,
-                fontSize: 90,
+                fontSize: isVertical ? 60 : 90,
                 lineHeight: 0.95,
                 fontWeight: 900,
                 color: palette.ink,

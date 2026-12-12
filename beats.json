@@ -27,7 +27,13 @@
       },
       "dataPraman": {
         "plate": "cover-monolith",
+        "reveal": "rip",
+        "tetherTag": "FILE-01 // QCOM",
         "kicker": "INDIA QUICK-COMMERCE GMV · 2026",
+        "odometerFrom": 5500,
+        "odometerTo": 11000,
+        "odometerPrefix": "₹",
+        "odometerSuffix": " CR",
         "statValue": "₹11,000 CR",
         "statLabel": "MONTHLY GMV",
         "verdictNote": "10-MIN RUSH",
@@ -52,10 +58,17 @@
       },
       "dataPraman": {
         "plate": "exhibit-loupe",
+        "reveal": "iris",
+        "tetherTag": "EXHIBIT-A // AUDIT",
         "stamp": "EXHIBIT A // 2026",
         "highlightPhrase": "क्विक कॉमर्स",
         "loupeExtract": "हर महीने ₹11,000 करोड़ पार, ब्लिंकिट सबसे आगे",
         "loupeDetail": "MONTHLY GMV DOUBLED YEAR-OVER-YEAR",
+        "receiptRows": [
+          { "label": "MONTHLY GMV", "value": "₹11,000 CR" },
+          { "label": "MARKET LEADER", "value": "BLINKIT" },
+          { "label": "SURGE YEAR", "value": "2026", "alert": true }
+        ],
         "rows": [
           { "label": "MONTHLY GMV", "value": "₹11,000 CR" },
           { "label": "MARKET LEADER", "value": "BLINKIT" },
@@ -75,6 +88,10 @@
       "allowCutout": false,
       "dataPraman": {
         "plate": "counter-flip",
+        "terminalText": "AUDITING UNIT PROFIT",
+        "odometerFrom": 1000,
+        "odometerTo": 6000,
+        "odometerSuffix": "+",
         "claimText": "\"2X GMV HYPERGROWTH EVERY MONTH\"",
         "counterLabel": "COUNTER-READING // MARGIN SQUEEZE",
         "statValue": "6,000+",
@@ -146,6 +163,8 @@
       },
       "dataPraman": {
         "plate": "redflag-strip",
+        "reveal": "flash",
+        "terminalText": "TIER-2 PULLBACK SCAN",
         "kicker": "RED-FLAG REPLAY // TIER-2 PULLBACK",
         "stamp": "EXH-B // EXIT",
         "verdictNote": "-10 CITIES / 340 JOBS",
@@ -208,10 +227,17 @@
       "durationInFrames": 240,
       "dataPraman": {
         "plate": "money-trail",
+        "reveal": "origami",
+        "tetherTag": "COST STACK",
         "kicker": "MONEY TRAIL // ORDER STACK",
         "statValue": "HIGH BURN",
         "statLabel": "PER ORDER COST",
         "highlightPhrase": "छिपा खर्च",
+        "liquidSegments": [
+          { "label": "DARK STORE RENT", "pct": 42, "value": "42%" },
+          { "label": "PICKER + RIDER", "pct": 38, "value": "38%" },
+          { "label": "TECH & SHRINK", "pct": 20, "value": "20%" }
+        ],
         "rows": [
           { "label": "DARK STORE RENT", "value": "FIXED OVERHEAD" },
           { "label": "PICKER + RIDER", "value": "PER ORDER COST", "alert": true }

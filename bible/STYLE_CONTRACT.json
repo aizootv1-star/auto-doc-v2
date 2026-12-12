@@ -1,5 +1,5 @@
 {
-  "version": "7.1",
+  "version": "7.2",
   "audio": {
     "primaryTtsModel": "gemini-3.8-flash-tts",
     "primaryVoice": "Enceladus",
@@ -7,7 +7,10 @@
     "targetLufs": -14,
     "truePeakDb": -1.5,
     "preRevealSilenceSec": 0.35,
-    "bgmDuckDb": -20
+    "bgmDuckDb": -21,
+    "maxClimaxSubHits": 3,
+    "banAutoRiserSpam": true,
+    "earshotAudioQaRequired": true
   },
   "pacing": {
     "targetWordsPerSec": 2.35,
@@ -15,7 +18,8 @@
     "deepEvidenceSec": [4.0, 6.5],
     "minWordCountStdDev": 2.5,
     "maxConsecutivePanTransitions": 2,
-    "maxStaticHoldSec": 2.5
+    "maxStaticHoldSec": 2.0,
+    "hookFirst6sMinSubBeats": 3
   },
   "visuals": {
     "strategy": "remotion-cutout-first",

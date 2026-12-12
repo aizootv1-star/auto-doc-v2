@@ -1607,23 +1607,39 @@ def build_4mood_bgm(vault: Optional[Path], catalog: dict, total_sec: float, out_
     act_keys = ["hook_mystery", "rise_corporate", "suspense_crime_tension", "climax_outro"]
     _seed, _used = _episode_seed(), set()
     tracks = [pick_vault_bgm(vault, catalog, k, _seed, _used) for k in act_keys]
+    if not any(tracks):
+        local_bgm = PUBLIC_DIR / "vault_audio" / "bgm.mp3"
+        if local_bgm.exists():
+            tracks = [local_bgm, local_bgm, local_bgm, local_bgm]
 
     built_vault = False
-    if all(t is not None for t in tracks):
+    if any(t is not None for t in tracks):
         try:
-            seg_dur = dur / 4.0
-            parts: List[Path] = []
-            for idx, tr in enumerate(tracks):
-                seg_wav = TMP_DIR / f"bgm_act_{idx}.wav"
+            tracks = [t or next(x for x in tracks if x is not None) for t in tracks]
+            # Reference rule (GeoLayers / m1 / m2 / m5): <=90s episodes keep ONE cohesive tight groove
+            if dur <= 90.0:
+                fade_out_st = max(dur - 0.8, 0.2)
                 run_cmd([
-                    "ffmpeg", "-y", "-stream_loop", "-1", "-i", str(tr),
-                    "-t", f"{seg_dur + 1.2:.3f}",
-                    "-af", "volume=-22dB,aresample=48000",
-                    "-ac", "2", str(seg_wav),
+                    "ffmpeg", "-y", "-stream_loop", "-1", "-i", str(tracks[0]),
+                    "-t", f"{dur:.3f}",
+                    "-af", f"volume=-21dB,aresample=48000,afade=t=in:st=0:d=0.35,afade=t=out:st={fade_out_st:.3f}:d=0.7",
+                    "-ac", "2", str(out_bgm_wav),
                 ])
-                parts.append(seg_wav)
+                built_vault = True
+                print(f"[bgm] Built single-groove vault BGM ({dur:.2f}s) from: {tracks[0].name}")
+            else:
+                seg_dur = dur / 4.0
+                parts: List[Path] = []
+                for idx, tr in enumerate(tracks):
+                    seg_wav = TMP_DIR / f"bgm_act_{idx}.wav"
+                    run_cmd([
+                        "ffmpeg", "-y", "-stream_loop", "-1", "-i", str(tr),
+                        "-t", f"{seg_dur + 1.2:.3f}",
+                        "-af", "volume=-22dB,aresample=48000",
+                        "-ac", "2", str(seg_wav),
+                    ])
+                    parts.append(seg_wav)
 
-            if seg_dur > 1.5:
                 fade_out_st = max(dur - 0.8, 0.2)
                 run_cmd([
                     "ffmpeg", "-y",
@@ -1636,26 +1652,21 @@ def build_4mood_bgm(vault: Optional[Path], catalog: dict, total_sec: float, out_
                     "-map", "[aout]",
                     "-ar", "48000", "-ac", "2", str(out_bgm_wav),
                 ])
-            else:
-                run_cmd([
-                    "ffmpeg", "-y", "-i", str(parts[0]), "-t", f"{dur:.3f}",
-                    "-af", f"afade=t=in:st=0:d=0.3,afade=t=out:st={max(dur-0.5,0.1):.3f}:d=0.5",
-                    "-ar", "48000", "-ac", "2", str(out_bgm_wav),
-                ])
-            built_vault = True
-            print(f"[bgm] Built 4-mood vault BGM ({dur:.2f}s) from: {[t.name for t in tracks if t]}")
+                built_vault = True
+                print(f"[bgm] Built 4-mood vault BGM ({dur:.2f}s) from: {[t.name for t in tracks if t]}")
         except Exception as exc:
-            print(f"[bgm] WARNING: Vault 4-mood fallback ({exc})", file=sys.stderr)
+            print(f"[bgm] WARNING: Vault BGM fallback ({exc})", file=sys.stderr)
     else:
         print(f"[bgm] WARNING: Missing vault tracks (vault={vault}, tracks={tracks})", file=sys.stderr)
 
     if not built_vault:
+        # Subtle clean rhythmic pulse bed (low-level 65Hz muted pulse + warm air, comma-free ffmpeg expr)
         run_cmd([
             "ffmpeg", "-y",
-            "-f", "lavfi", "-i", f"sine=frequency=55:sample_rate=48000:duration={dur}",
+            "-f", "lavfi", "-i", f"aevalsrc=0.14*sin(2*PI*65*t)*(0.5+0.5*sin(2*PI*1.0*t))*(0.5+0.5*sin(2*PI*1.0*t)):s=48000:d={dur}",
             "-f", "lavfi", "-i", f"anoisesrc=color=pink:sample_rate=48000:duration={dur}",
             "-filter_complex",
-            f"[0:a]volume=0.25[s];[1:a]lowpass=f=220,volume=0.07[n];[s][n]amix=inputs=2,afade=t=in:st=0:d=0.5,afade=t=out:st={max(dur-0.8,0.2):.3f}:d=0.8,volume=-20dB[out]",
+            f"[0:a][1:a]amix=inputs=2,lowpass=f=240,afade=t=in:st=0:d=0.4,afade=t=out:st={max(dur-0.7,0.2):.3f}:d=0.7,volume=-24dB[out]",
             "-map", "[out]", "-ac", "2", str(out_bgm_wav),
         ])
 
@@ -1695,54 +1706,91 @@ def build_sfx_lookup(vault: Optional[Path], catalog: dict) -> Dict[str, Path]:
                     return p
         return all_sfx[0] if all_sfx else None
 
-    mapping = {
-        "paper_slap": find_match(["paper_flip", "paper_rip", "paper"]),
-        "marker_scritch": find_match(["marker_scribble", "marker_swipe", "pen_scratch"]),
-        "data_tally_ticks": find_match(["mechanical_flip", "digital_tick", "clock_tick", "tick"]),
-        "map_ping": find_match(["shimmer", "click", "stock_bell"]),
-        "shutter_click": find_match(["press_camera_shutters", "camera", "click"]),
-        "sub_bass_boom": find_match(["sub_impact", "cinema_boom", "sub_drop", "hit"]),
-        "tension_riser": find_match(["tension_riser", "riser", "whoosh"]),
-        "heartbeat": find_match(["shock_heartbeat", "heartbeat", "thump"]),
-        "whoosh": find_match(["deep_whoosh", "soft_swish", "whoosh"]),
-        "pop": find_match(["pop", "click"]),
+    # Prefer curated/procedural tactile Foley in local vault_audio when present
+    local_first = {
+        "paper_tear": ["paper_tear", "paper_rip"],
+        "page_curl": ["page_curl", "paper_flip", "paper"],
+        "stamp_slam": ["stamp_slam"],
+        "typewriter_tick": ["typewriter_tick", "digital_tick", "tick"],
+        "splitflap_clack": ["splitflap_clack", "mechanical_flip", "clock_tick"],
+        "marker_brush": ["marker_brush", "marker_scribble", "marker_swipe"],
+        "whip_air_04s": ["whip_air_04s", "soft_swish", "whoosh"],
+        "shutter_snap": ["shutter_snap", "press_camera_shutters", "camera"],
+        "coin_clink": ["coin_clink", "stock_bell", "click"],
+        "paper_slap": ["page_curl", "paper_flip", "paper_rip", "paper"],
+        "marker_scritch": ["marker_brush", "marker_scribble", "marker_swipe", "pen_scratch"],
+        "data_tally_ticks": ["splitflap_clack", "mechanical_flip", "digital_tick", "tick"],
+        "map_ping": ["coin_clink", "shimmer", "click", "stock_bell"],
+        "shutter_click": ["shutter_snap", "press_camera_shutters", "camera", "click"],
+        "sub_bass_boom": ["sub_pulse_tight", "sub_impact", "cinema_boom", "sub_drop"],
+        "heartbeat": ["shock_heartbeat", "heartbeat", "thump"],
+        "whoosh": ["whip_air_04s", "soft_swish", "deep_whoosh", "whoosh"],
+        "pop": ["pop", "typewriter_tick", "click"],
     }
     out: Dict[str, Path] = {}
-    for k, src in mapping.items():
+    for k, kws in local_first.items():
+        src = find_match(kws)
         if src and src.exists():
             wav = TMP_DIR / f"sfx_{k}.wav"
             run_cmd([
                 "ffmpeg", "-y", "-i", str(src),
-                "-af", "volume=-16dB,aresample=48000",
+                "-af", "volume=-15dB,aresample=48000",
                 "-ac", "2", str(wav),
             ])
             out[k] = wav
     return out
 
 
-STYLE_DEFAULT_FOLEY = {
-    "2.5d": "paper_slap",
-    "dossier": "paper_slap",
-    "newswall": "shutter_click",
-    "evidence": "shutter_click",
-    "geomap": "map_ping",
-    "network": "map_ping",
-    "2d": "data_tally_ticks",
-    "spreadsheet": "data_tally_ticks",
-    "unitecon": "data_tally_ticks",
-    "candlestick": "sub_bass_boom",
-    "chapter": "sub_bass_boom",
-    "quote": "marker_scritch",
-    "timeline": "paper_slap",
-    "rivalry": "whoosh",
-    "archival": "shutter_click",
-    "terminal": "data_tally_ticks",
-    "isometric": "map_ping",
-    "saas": "pop",
-    "3d": "whoosh",
-    "praman-rekha": "paper_slap",
+PRAMAN_PLATE_FOLEY = {
+    "cover-monolith": "stamp_slam",
+    "one-number": "splitflap_clack",
+    "exhibit-loupe": "marker_brush",
+    "counter-flip": "stamp_slam",
+    "money-trail": "coin_clink",
+    "redflag-strip": "shutter_snap",
+    "scorecard-dna": "splitflap_clack",
+    "aapke-liye": "typewriter_tick",
+    "geo-atlas": "whip_air_04s",
+    "data-chart": "splitflap_clack",
+    "mechanism-cad": "typewriter_tick",
+    "timeline-ledger": "page_curl",
+    "dual-ledger": "shutter_snap",
+    "fullbleed-photo": "page_curl",
 }
-FALLBACK_ROTATION = ["whoosh", "paper_slap", "data_tally_ticks", "marker_scritch", "map_ping", "pop"]
+PRAMAN_REVEAL_FOLEY = {
+    "rip": "paper_tear",
+    "origami": "page_curl",
+    "iris": "whip_air_04s",
+    "mask-swipe": "whip_air_04s",
+    "flash": "shutter_snap",
+    "polaroid": "page_curl",
+}
+STYLE_DEFAULT_FOLEY = {
+    "2.5d": "page_curl",
+    "dossier": "page_curl",
+    "newswall": "shutter_snap",
+    "evidence": "marker_brush",
+    "geomap": "whip_air_04s",
+    "network": "typewriter_tick",
+    "2d": "splitflap_clack",
+    "spreadsheet": "typewriter_tick",
+    "unitecon": "coin_clink",
+    "candlestick": "stamp_slam",
+    "chapter": "stamp_slam",
+    "quote": "marker_brush",
+    "timeline": "page_curl",
+    "rivalry": "whip_air_04s",
+    "archival": "shutter_snap",
+    "terminal": "typewriter_tick",
+    "isometric": "typewriter_tick",
+    "saas": "pop",
+    "3d": "whip_air_04s",
+    "praman-rekha": "page_curl",
+}
+FALLBACK_ROTATION = [
+    "page_curl", "shutter_snap", "typewriter_tick",
+    "marker_brush", "whip_air_04s", "splitflap_clack", "coin_clink",
+]
 
 
 async def synthesize_all_batches(
@@ -2044,18 +2092,29 @@ async def run_pipeline() -> None:
     ]
 
     silence_filters: List[str] = []
-    twist_indices: set[int] = set()
+    climax_indices: set[int] = set()
+    max_climax = max(1, min(3, int(round(total_audio_sec / 30.0)) + 1))
+    last_climax_t = -99.0
     for idx, beat in enumerate(beats):
         t_cur = beat_start_secs[idx]
-        is_twist = idx > 0 and (
+        dp = beat.get("dataPraman") or {}
+        praman_plate = dp.get("plate")
+        is_turn = idx > 0 and (
             beat.get("style") in {"chapter", "candlestick", "evidence"}
             or beat.get("reactionMood") in {"shock", "warning"}
+            or praman_plate in {"counter-flip", "redflag-strip"}
+            or dp.get("polarity") == "carbon"
         )
-        if is_twist:
-            s0 = max(0.0, t_cur - 0.45)
-            s1 = t_cur
-            silence_filters.append(f"volume=enable='between(t,{s0:.3f},{s1:.3f})':volume=0.02")
-            twist_indices.add(idx)
+        # Apply crisp 0.28s–0.42s pre-cut silence pocket (m1/m4/m8 documentary rhythm)
+        if is_turn or (idx > 0 and beat.get("style") == "praman-rekha"):
+            pocket = 0.38 if is_turn else 0.24
+            s0 = max(0.0, t_cur - pocket)
+            s1 = max(s0 + 0.05, t_cur - 0.02)
+            silence_filters.append(f"volume=enable='between(t,{s0:.3f},{s1:.3f})':volume=0.04")
+        # Tight sub pulse ONLY on max <=3 well-spaced climax turns (zero riser spam!)
+        if is_turn and len(climax_indices) < max_climax and (t_cur - last_climax_t) >= 8.0:
+            climax_indices.add(idx)
+            last_climax_t = t_cur
 
     bgm_chain = ",".join(silence_filters) + "," if silence_filters else ""
     ffmpeg_inputs = ["-i", str(voice_norm), "-i", str(bgm_wav)]
@@ -2069,7 +2128,17 @@ async def run_pipeline() -> None:
     for idx, beat in enumerate(beats):
         t_cur = beat_start_secs[idx]
         if idx > 0:
-            wanted = beat.get("sfx") or STYLE_DEFAULT_FOLEY.get(beat.get("style", "2d"), "whoosh")
+            dp = beat.get("dataPraman") or {}
+            rev = dp.get("reveal")
+            plt = dp.get("plate")
+            wanted = (
+                beat.get("sfx")
+                or PRAMAN_REVEAL_FOLEY.get(str(rev or ""))
+                or PRAMAN_PLATE_FOLEY.get(str(plt or ""))
+                or STYLE_DEFAULT_FOLEY.get(beat.get("style", "2d"), "page_curl")
+            )
+            if wanted in ("sub_bass_boom", "tension_riser"):
+                wanted = "stamp_slam"
             if wanted == last_sfx or wanted not in sfx_lookup:
                 for alt in FALLBACK_ROTATION:
                     if alt != last_sfx and alt in sfx_lookup:
@@ -2078,27 +2147,19 @@ async def run_pipeline() -> None:
             if wanted in sfx_lookup:
                 last_sfx = wanted
                 ffmpeg_inputs.extend(["-i", str(sfx_lookup[wanted])])
-                d_ms = max(0, int((t_cur - 0.12) * 1000))
+                d_ms = max(0, int(max(0.0, t_cur - 0.06) * 1000))
                 lbl = f"[sfx{in_idx}]"
-                filter_parts.append(f"[{in_idx}:a]adelay={d_ms}|{d_ms}{lbl}")
+                filter_parts.append(f"[{in_idx}:a]adelay={d_ms}|{d_ms},volume=0.82{lbl}")
                 mix_labels.append(lbl)
                 in_idx += 1
 
-        if idx in twist_indices:
-            if "tension_riser" in sfx_lookup:
-                ffmpeg_inputs.extend(["-i", str(sfx_lookup["tension_riser"])])
-                r_ms = max(0, int((t_cur - 3.0) * 1000))
-                lbl = f"[sfx{in_idx}]"
-                filter_parts.append(f"[{in_idx}:a]adelay={r_ms}|{r_ms},volume=0.85{lbl}")
-                mix_labels.append(lbl)
-                in_idx += 1
-            if "sub_bass_boom" in sfx_lookup:
-                ffmpeg_inputs.extend(["-i", str(sfx_lookup["sub_bass_boom"])])
-                b_ms = int(t_cur * 1000)
-                lbl = f"[sfx{in_idx}]"
-                filter_parts.append(f"[{in_idx}:a]adelay={b_ms}|{b_ms},volume=0.85{lbl}")
-                mix_labels.append(lbl)
-                in_idx += 1
+        if idx in climax_indices and "sub_bass_boom" in sfx_lookup:
+            ffmpeg_inputs.extend(["-i", str(sfx_lookup["sub_bass_boom"])])
+            b_ms = int(t_cur * 1000)
+            lbl = f"[sfx{in_idx}]"
+            filter_parts.append(f"[{in_idx}:a]adelay={b_ms}|{b_ms},volume=0.78{lbl}")
+            mix_labels.append(lbl)
+            in_idx += 1
 
     filter_parts.append(
         f"{''.join(mix_labels)}amix=inputs={len(mix_labels)}:normalize=0,loudnorm=I=-14:TP=-1.5:LRA=11[master]"

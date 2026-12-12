@@ -16,11 +16,11 @@
 | 6 | **आपके लिए (Aapke Liye)** | 30-40 sec: ye cheez aapki EMI / SIP / job offer / UPI wallet / startup career se kaise judti hai. Education, advice nahi. | Personal relevance (India) | `2.5d` / `quote` / `unitecon` |
 | 7 | **फेल्योर DNA स्कोर (Failure DNA)** | End me 5 axis ka fixed scorecard: Cash discipline, Unit economics, Governance, Product-market fit, Story-vs-Numbers (har axis 1-10). | Binge value: episodes ko compare kar sakte hain. Series ban jaati hai | `2d` bar-chart (`data2d.items`) |
 
-## Sensory signature (yaad rehne wali pehchaan)
-- **Stamp sound** har Exhibit par (ek hi chhota SFX, kabhi badla nahi).
-- **0.45s silence drop** sirf "Turn" par (max 3 per episode; pehle se hai engine me).
-- **Ek voice locked** (voice test ke baad). Mixed voices nahi.
-- **Visual:** dark case-file, amber highlighter (#F59E0B) = "yahan dekho", red (#EF4444) = nuksan/red flag, emerald = paisa andar. 15 core scenes, accents <=10%.
+## Sensory signature (`PRAMAN REKHA™ v2.0` — 13-Video + 118-Style Synthesis)
+- **Tactile Foley > Riser Spam:** Mechanic-matched Foley (`stamp_slam`, `paper_tear`, `page_curl`, `typewriter_tick`, `splitflap_clack`, `marker_brush`, `0.42s` `whip_air_04s`) with ZERO consecutive repeats and ZERO 3s `riser + down-bass` loops.
+- **0.24s–0.38s Silence Pockets:** Pre-cut BGM duck before major cuts & `carbon` polarity flips, with tight `sub_pulse_tight` strictly capped at `<= 3` spaced climax moments per episode (`earshot_qa.py` verified).
+- **Ek voice locked:** `gemini-3.8-flash-tts` (`Enceladus` verbatim documentary style). Mixed voices nahi.
+- **Visual (`PRAMAN REKHA™` #119):** Daylight Mineral Paper (`#F2EDE2`) + 6-hole binder chrome + moving sunlight sweep + Vermilion Causal Path (`#C8321A`) <-> Matte Jet-Carbon X-Ray (`#111215`) polarity guillotine flips; amber highlighter (`#F2B31B`), 8 reveals (`rip`, `origami`, `iris`, `mask-swipe`, `flash`, `polaroid`), and built-in `SplitFlapOdometer` / `TerminalProgressStrip` / `ThermalReceiptPrinter` / `LiquidBreakdownRig`.
 - **Bhasha:** investigator ka "hum": "हमने फाइलिंग खोली", "हमने गिना". Chhote vaakya. Dry, precise humour. Hype nahi, gaali nahi, "scam!" tab tak nahi jab tak court/regulator ne na kaha ho.
 
 ## Episode ka naam: "FILE No. 001"

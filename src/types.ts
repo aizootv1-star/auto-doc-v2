@@ -36,9 +36,19 @@ export type PramanPlateKind =
   | 'dual-ledger'
   | 'fullbleed-photo';
 
+export type PramanRevealKind =
+  | 'caliper'
+  | 'rip'
+  | 'origami'
+  | 'iris'
+  | 'mask-swipe'
+  | 'flash'
+  | 'polaroid';
+
 export interface BeatPramanRekha {
   plate?: PramanPlateKind;
   polarity?: 'daylight' | 'carbon';
+  reveal?: PramanRevealKind;
   fileNumber?: string;
   exhibitTag?: string;
   kicker?: string;
@@ -47,12 +57,23 @@ export interface BeatPramanRekha {
   statLabel?: string;
   stamp?: string;
   claimText?: string;
+  strikeText?: string;
+  tetherTag?: string;
+  terminalText?: string;
+  odometerFrom?: number;
+  odometerTo?: number;
+  odometerPrefix?: string;
+  odometerSuffix?: string;
   counterLabel?: string;
   counterBody?: string;
   verdictNote?: string;
   loupeExtract?: string;
   loupeDetail?: string;
+  behindHeadline?: boolean;
+  showSunSweep?: boolean;
   rows?: Array<{ label: string; value: string; alert?: boolean }>;
+  receiptRows?: Array<{ label: string; value: string; alert?: boolean }>;
+  liquidSegments?: Array<{ label: string; pct: number; value?: string; color?: string }>;
   scores?: Array<{ axis: string; score: number; max?: number }>;
   actions?: Array<{ num?: string; text: string }>;
   series?: Array<{ label: string; value: number; bandLabel?: string }>;

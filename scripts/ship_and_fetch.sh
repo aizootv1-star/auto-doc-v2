@@ -55,8 +55,8 @@ if [ "$FORCE" = false ] && [ -f "$HASH_FILE" ]; then
 fi
 
 echo "=== 2. Pushing Lightweight Engine, Templates & Beats (No Private episodes/ Leak) ==="
-git add beats.json bible/ templates/ src/ scripts/ .github/ channels/ public/vault_fonts/ public/assets/logos/ AGENTS.md GEMINI.md CLAUDE.md V7_STUDIO_CONSTITUTION.md package.json pnpm-lock.yaml .env.example .gitignore 2>/dev/null || \
-git add beats.json bible/ templates/ src/ scripts/ .github/ channels/ public/vault_fonts/ public/assets/logos/ AGENTS.md GEMINI.md CLAUDE.md package.json pnpm-lock.yaml .env.example .gitignore
+git add beats.json bible/ templates/ src/ scripts/ .github/ channels/ public/vault_fonts/ public/vault_audio/ public/assets/logos/ AGENTS.md GEMINI.md CLAUDE.md V7_STUDIO_CONSTITUTION.md package.json pnpm-lock.yaml .env.example .gitignore 2>/dev/null || \
+git add beats.json bible/ templates/ src/ scripts/ .github/ channels/ public/vault_fonts/ public/vault_audio/ public/assets/logos/ AGENTS.md GEMINI.md CLAUDE.md package.json pnpm-lock.yaml .env.example .gitignore
 if ! git diff --cached --quiet; then
   git commit -m "$COMMIT_MSG"
 fi
@@ -64,7 +64,10 @@ git push -u origin main
 
 echo "=== 3. Triggering V7 Cloud Factory (workflow_dispatch) ==="
 START_TS="$(python3 -c "from datetime import datetime, timezone, timedelta; print((datetime.now(timezone.utc) - timedelta(seconds=25)).strftime('%Y-%m-%dT%H:%M:%SZ'))")"
-gh workflow run parallel-render.yml
+WF_ARGS=()
+[ -n "${SHARDS:-}" ] && WF_ARGS+=(-f "shards=${SHARDS}")
+[ -n "${SCALE:-}" ] && WF_ARGS+=(-f "scale=${SCALE}")
+gh workflow run parallel-render.yml "${WF_ARGS[@]}"
 RUN_ID=""
 for _ in $(seq 1 20); do
   sleep 4

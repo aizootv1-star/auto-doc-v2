@@ -2,6 +2,15 @@ name: V6 Zero-Freeze 4K Cloud Factory
 
 on:
   workflow_dispatch:
+    inputs:
+      shards:
+        description: 'Override parallel cloud PC shard count (0 = auto)'
+        required: false
+        default: '0'
+      scale:
+        description: 'Remotion render scale (1 = 1080p native, 0.6667 = fast 720p test)'
+        required: false
+        default: '1'
 
 permissions:
   contents: write
@@ -94,17 +103,21 @@ jobs:
 
       - name: Compute Dynamic Cloud PC Matrix
         id: prep
+        env:
+          INPUT_SHARDS: ${{ github.event.inputs.shards || '0' }}
         run: |
           node -e '
             const fs = require("fs");
             const doc = JSON.parse(fs.readFileSync("beats.json", "utf8"));
             const beats = Array.isArray(doc.beats) ? doc.beats : [];
             const total = Number(doc.totalFrames || 60);
-            let shards = 5;
-            if (total > 18000) shards = 20;
-            else if (total > 6000) shards = 15;
-            else if (total >= 2400) shards = 10;
-            else shards = 5;
+            let shards = Number(process.env.INPUT_SHARDS || "0");
+            if (!(shards > 0)) {
+              shards = 5;
+              if (total > 18000) shards = 20;
+              else if (total > 6000) shards = 15;
+              else if (total >= 2400) shards = 10;
+            }
             shards = Math.min(shards, Math.max(1, total));
             const base = Math.floor(total / shards);
             const rem = total % shards;
@@ -182,17 +195,24 @@ jobs:
           cp -f public/vault_fonts/*.ttf ~/.local/share/fonts/ 2>/dev/null || true
           fc-cache -f
 
-      - name: Render Near-Lossless 1080p60 Shard
+      - name: Render Near-Lossless Shard (1080p default or fast 720p scale)
+        env:
+          RENDER_SCALE: ${{ github.event.inputs.scale || '1' }}
         run: |
           mkdir -p out
+          SCALE_FLAG=""
+          if [ "${RENDER_SCALE}" != "1" ] && [ -n "${RENDER_SCALE}" ]; then
+            SCALE_FLAG="--scale=${RENDER_SCALE}"
+          fi
           npx remotion render src/index.ts Main "out/raw_${{ matrix.shard.index }}.mp4" \
             --frames="${{ matrix.shard.range }}" \
+            $SCALE_FLAG \
             --gl=swangle \
             --muted \
-            --concurrency=3 \
+            --concurrency=4 \
             --offthreadvideo-cache-size-in-bytes=2147483648 \
             --x264-preset=ultrafast \
-            --crf=14 \
+            --crf=16 \
             --pixel-format=yuv420p
 
           FPS=$(node -e 'console.log(JSON.parse(require("fs").readFileSync("beats.json","utf8")).fps || 60)')
@@ -250,14 +270,26 @@ jobs:
           fi
           python3 -m pip install --quiet pillow
 
-      - name: Master Stitch (Native 1080p Portrait / 4K Upscaled Landscape) + Preview + QA Grid + Upload Kit
+      - name: Master Stitch (Native 1080p Portrait / 4K Upscaled Landscape / Fast 720p Test)
+        env:
+          RENDER_SCALE: ${{ github.event.inputs.scale || '1' }}
         run: |
           mkdir -p out output
           ls -1 chunks/chunk_*.mp4 | sort | awk '{print "file \x27" $0 "\x27"}' > concat.txt
 
-          # Detect orientation + fps from beats.json (16:9 -> 4K60 upscale; 9:16 Shorts -> crisp 1080x1920)
+          # Detect orientation + fps from beats.json
           read -r BW BH BFPS < <(node -e 'const d=JSON.parse(require("fs").readFileSync("beats.json","utf8")); console.log((d.width||1920), (d.height||1080), (d.fps||60));')
-          if [ "$BH" -gt "$BW" ]; then
+          if [ "${RENDER_SCALE}" != "1" ] && [ -n "${RENDER_SCALE}" ]; then
+            if [ "$BH" -gt "$BW" ]; then
+              MASTER_SCALE="720:1280"
+              PREV_SCALE="720:1280"
+              TILE_SCALE="360:640"
+            else
+              MASTER_SCALE="1280:720"
+              PREV_SCALE="1280:720"
+              TILE_SCALE="640:360"
+            fi
+          elif [ "$BH" -gt "$BW" ]; then
             MASTER_SCALE="1080:1920"
             PREV_SCALE="720:1280"
             TILE_SCALE="360:640"

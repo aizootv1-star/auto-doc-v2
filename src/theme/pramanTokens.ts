@@ -108,4 +108,12 @@ export const PRAMAN_SPRINGS = {
   caliper: { damping: 24, stiffness: 260, mass: 0.85 },
   stamp: { damping: 18, stiffness: 420, mass: 0.65 },
   guillotine: { damping: 22, stiffness: 240, mass: 0.9 },
+  origami: { damping: 20, stiffness: 210, mass: 0.95 },
+} as const;
+
+export const PRAMAN_TIMING = {
+  hookSubBeatFrames: 18, // 0.6s sub-beats inside first 6s hook (m1/m5/m6/v1)
+  maxStaticHoldFrames: 60, // 2.0s max static threshold before micro-interrupt
+  flashPulseFrames: 7, // ~0.23s crisp white exposure flash (m2)
+  whipFrames: 14, // ~0.46s fast map/camera flyover
 } as const;

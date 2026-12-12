@@ -1,25 +1,30 @@
 {
-  "version": "2026.1",
+  "version": "2026.2",
+  "house_flagship_style": "praman-rekha",
   "niche_personas": {
     "business": {
-      "visual_identity": "Vox + MG-VOXSTAGE + MagnatesMedia investigative finance. Dark keynote cards, sharp unit teardowns, and MG-VOXSTAGE 2.5D halftone cutouts (white keyline + offset #D62E1F hot-red stroke, split-flap odometer stats, red brush underline, optional paper editorial contrast <=20%).",
-      "primary_styles": ["2.5d", "dark-keynote", "dataviz", "teardown", "iso-infographic", "halftone-dossier", "visual-investigation", "news-package", "swiss-motion", "data-physical"]
+      "visual_identity": "PRAMAN REKHA™ v2.0 + Vox/KamaiKitni investigative finance. Daylight Mineral Paper (#F2EDE2) + crisp specimen sheets, ThermalReceiptPrinter / LiquidBreakdownRig unit teardowns, SplitFlapOdometer stats, torn-paper rip hooks, <=20% Carbon counter-flip polarity shifts.",
+      "primary_styles": ["praman-rekha", "2.5d", "dark-keynote", "dataviz", "teardown", "iso-infographic", "halftone-dossier", "visual-investigation", "news-package", "swiss-motion", "data-physical"]
     },
     "geopolitics": {
-      "visual_identity": "Johnny Harris + Fern restrained intelligence briefing. Dark satellite telemetry, crisp map explainers, transit corridors, archival dossiers, engravings for historical context.",
-      "primary_styles": ["satellite-briefing", "map-explainer", "transit-map", "dark-documentary", "briefing-board", "2.5d", "kino-montage", "data-physical", "white-model", "engraving"]
+      "visual_identity": "PRAMAN REKHA™ v2.0 + GeoLayers/Johnny Harris corridor atlas. 3D-pitched GeoAtlasGraphic flight maps with dashed borders & comet routes, origami card unfolds, archival loupe treaty exhibits, dark carbon intelligence turns.",
+      "primary_styles": ["praman-rekha", "satellite-briefing", "map-explainer", "transit-map", "dark-documentary", "briefing-board", "2.5d", "kino-montage", "data-physical", "white-model", "engraving"]
     },
     "science": {
-      "visual_identity": "Dark CAD blueprint + telemetry lab HUD. Glowing schematics, hardware teardowns, oscilloscope waveforms, thermal/X-ray scans, flow-fields, pen-plotter precision.",
-      "primary_styles": ["hologram-hud", "blueprint", "teardown", "circuit-board", "oscilloscope-math", "security-xray", "thermal-camera", "lidar-survey", "microscope", "flow-field", "pen-plotter"]
+      "visual_identity": "PRAMAN REKHA™ v2.0 + Emerald Wasp X-Ray/Avimee tactile science. Daylight mm-grid dossier + binder holes alternating seamlessly with Carbon clinical X-ray scanline plates, TerminalProgressStrip loaders, PinTetherTag specimens.",
+      "primary_styles": ["praman-rekha", "hologram-hud", "blueprint", "teardown", "circuit-board", "oscilloscope-math", "security-xray", "thermal-camera", "lidar-survey", "microscope", "flow-field", "pen-plotter"]
     },
     "mystery": {
-      "visual_identity": "Fern + dark investigative thriller. Low-key noir evidence walls, CRT terminal logs, archive lighttables, X-ray reveals, double-exposure, halftone dossiers.",
-      "primary_styles": ["dark-documentary", "visual-investigation", "halftone-dossier", "archive-lighttable", "ascii-crt", "security-xray", "backrooms", "double-exposure", "spy-titles", "thermal-camera"]
+      "visual_identity": "PRAMAN REKHA™ v2.0 + Rabies/Titanic dossier forensics. Torn-paper rip reveals, 1.85x Optical Loupe extracts, red double strikethrough contradictions, RedFlag contact sheets, LithoStamp slams with pre-cut silence dips.",
+      "primary_styles": ["praman-rekha", "dark-documentary", "visual-investigation", "halftone-dossier", "archive-lighttable", "ascii-crt", "security-xray", "backrooms", "double-exposure", "spy-titles", "thermal-camera"]
     },
     "wealth": {
-      "visual_identity": "Editorial luxury finance + macro wealth mechanics. Art-deco gold accents, physicalized data stacks, dark keynote metrics, spreadsheet films, risograph print contrast.",
-      "primary_styles": ["art-deco", "dark-keynote", "dataviz", "data-physical", "white-model", "spreadsheet-film", "pip-simulation", "2.5d", "risograph", "swiss-motion"]
+      "visual_identity": "PRAMAN REKHA™ v2.0 + Bill Ackman/File Method macro wealth forensics. SplitFlapOdometer wealth jumps, liquid breakdown columns, dual-ledger balance comparisons, crisp red highlighter contradictions.",
+      "primary_styles": ["praman-rekha", "art-deco", "dark-keynote", "dataviz", "data-physical", "white-model", "spreadsheet-film", "pip-simulation", "2.5d", "risograph", "swiss-motion"]
+    },
+    "postmortem": {
+      "visual_identity": "PRAMAN REKHA™ v2.0 + Leela/Vulture collapse post-mortem. Timeline ledger, failure DNA 5-axis scorecard, carbon polarity flip black-box turn, Aapke Liye actionable audit takeaway.",
+      "primary_styles": ["praman-rekha", "2.5d", "dark-documentary", "evidence", "candlestick", "unitecon", "quote", "swiss-motion"]
     }
   },
   "serious_niche_banned_styles": [

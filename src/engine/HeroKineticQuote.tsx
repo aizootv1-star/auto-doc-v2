@@ -14,6 +14,7 @@ interface HeroKineticQuoteProps {
   data: BeatQuote;
   heroTitle: string;
   zone?: ZoneMode;
+  allowCutout?: boolean;
   assets?: ResolvedAssets;
   sourceCitation?: string;
 }
@@ -22,6 +23,7 @@ export const HeroKineticQuote: React.FC<HeroKineticQuoteProps> = ({
   data,
   heroTitle,
   zone,
+  allowCutout,
   assets,
   sourceCitation,
 }) => {
@@ -53,7 +55,7 @@ export const HeroKineticQuote: React.FC<HeroKineticQuoteProps> = ({
               opacity: reveal,
             }}
           >
-            {assets?.cutout && (
+            {allowCutout !== false && assets?.cutout && (
               <div style={{ display: 'flex', justifyContent: isVertical ? 'center' : 'flex-start' }}>
                 <HalftoneCutoutFrame
                   src={staticFile(assets.cutout)}

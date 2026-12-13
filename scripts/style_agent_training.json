@@ -38,98 +38,194 @@
       "narration": "जुलाई दो हज़ार अठारह। कागज़ पर सब सामान्य था—पर एक शर्त चुपचाप हर दुकानदार का बिल बढ़ा रही थी।",
       "hero": "The Hidden Rule",
       "displayText": "HIDDEN 2-3% TOLL",
-      "expected": {"style": "2.5d", "shellMode": "fullbleed", "zone": "noir", "reason": "Vox 2.5D layered cutout hook with dramatic stakes"}
+      "expected": {
+        "style": "praman-rekha",
+        "shellMode": "editorial",
+        "zone": "paper",
+        "allowCutout": true,
+        "sfx": "paper_tear",
+        "dataPraman": {"plate": "cover-monolith", "reveal": "rip", "paperTone": "paper", "heroWidget": "receipt"},
+        "reason": "PRAMAN REKHA™ v2.0 daylight paper cover-monolith with torn-paper rip reveal, cutout, and receipt teardown"
+      }
     },
     {
       "niche": "business",
       "narration": "कंपनी का मार्जिन दिखता तो अठारह प्रतिशत था, लेकिन असली मुनाफ़ा तीन छिपी फीस में बंट जाता था।",
       "hero": "Margin Breakdown",
       "displayText": "18% VS REALITY",
-      "expected": {"style": "dark-keynote", "shellMode": "dark-cinema", "zone": "noir", "reason": "High-contrast dark bento stat reveal for margin gap"}
+      "expected": {
+        "style": "praman-rekha",
+        "shellMode": "editorial",
+        "zone": "paper",
+        "allowCutout": true,
+        "sfx": "stamp_slam",
+        "dataPraman": {"plate": "money-trail", "reveal": "curtain-wing", "paperTone": "paper", "heroWidget": "liquid", "brushCircle": true},
+        "reason": "LiquidBreakdownRig unit column + AnimatedBrushCircle on daylight paper with crisp curtain-wing reveal"
+      }
     },
     {
       "niche": "business",
-      "narration": "पेमेंट स्विच के अंदर आखिर पैसा एक बैंक से दूसरे बैंक तक मिलीसेकंड में कैसे पहुँचता है?",
-      "hero": "Inside The Switch",
-      "displayText": "ZERO-FEE RAIL",
-      "expected": {"style": "teardown", "shellMode": "dark-cinema", "zone": "blueprint", "reason": "Technical teardown schematic explaining system mechanism"}
-    },
-    {
-      "niche": "business",
-      "narration": "दस्तावेज़ों के नीचे दबी एक क्लॉज़ ने पूरे हेल्थ इंश्योरेंस क्लेम को आधा कर दिया।",
-      "hero": "Clause 4.2 Trap",
-      "displayText": "50% CLAIM CUT",
-      "expected": {"style": "halftone-dossier", "shellMode": "editorial", "zone": "paper", "reason": "Tactile print dossier contrast for hidden contract clause"}
+      "narration": "जब तिमाही नतीजे खुले, तो शेयर चार्ट ने एक ही सत्र में सैंतीस प्रतिशत की गिरावट दर्ज की।",
+      "hero": "Earnings Shock",
+      "displayText": "-37% ONE SESSION",
+      "expected": {
+        "style": "candlestick",
+        "shellMode": "dark-cinema",
+        "zone": "noir",
+        "allowCutout": false,
+        "sfx": "splitflap_clack",
+        "reason": "Hybrid core OHLC market tape accent (<=20% visual shift) for acute stock price breakdown"
+      }
     },
     {
       "niche": "geopolitics",
       "narration": "सिंगापुर से फ्रांस और यूएई तक, भारत का पेमेंट मॉडल तीन बड़े कॉरिडोर में फैल चुका है।",
       "hero": "Global Corridors",
       "displayText": "3 EXPORT ROUTES",
-      "expected": {"style": "satellite-briefing", "shellMode": "fullbleed", "zone": "atlas", "reason": "Satellite geospatial briefing for cross-border expansion"}
+      "expected": {
+        "style": "praman-rekha",
+        "shellMode": "editorial",
+        "zone": "atlas",
+        "allowCutout": true,
+        "sfx": "radar_ping",
+        "dataPraman": {"plate": "geo-atlas", "reveal": "origami", "paperTone": "vellum"},
+        "reason": "PRAMAN REKHA™ GeoAtlasGraphic 3D-pitched corridor route map on Atlas Vellum with origami unfold"
+      }
     },
     {
       "niche": "geopolitics",
       "narration": "समुद्र के नीचे बिछी यह एक केबल पूरे महाद्वीप का डेटा ट्रैफ़िक नियंत्रित करती है।",
       "hero": "Chokepoint Cable",
       "displayText": "95% DATA ROUTE",
-      "expected": {"style": "map-explainer", "shellMode": "dark-cinema", "zone": "atlas", "reason": "Clean map-explainer for strategic chokepoint geography"}
+      "expected": {
+        "style": "satellite-briefing",
+        "shellMode": "fullbleed",
+        "zone": "atlas",
+        "allowCutout": false,
+        "sfx": "whip_air_04s",
+        "reason": "Hybrid satellite geospatial briefing accent for submarine infrastructure chokepoint"
+      }
     },
     {
       "niche": "science",
       "narration": "दो नैनोमीटर की इस चिप में अरबों ट्रांज़िस्टर गर्मी से कैसे बचाए जाते हैं?",
       "hero": "Thermal Wall",
       "displayText": "2NM HEAT LIMIT",
-      "expected": {"style": "thermal-camera", "shellMode": "dark-cinema", "zone": "blueprint", "reason": "Thermal telemetry scan for silicon heat physics"}
+      "expected": {
+        "style": "praman-rekha",
+        "shellMode": "editorial",
+        "zone": "paper",
+        "allowCutout": true,
+        "sfx": "typewriter_tick",
+        "dataPraman": {"plate": "mechanism-cad", "reveal": "caliper", "paperTone": "paper", "heroWidget": "blueprint"},
+        "reason": "PRAMAN REKHA™ millimeter-grid mechanism-cad specimen sheet with precision caliper reveal"
+      }
     },
     {
       "niche": "science",
-      "narration": "सिग्नल की फ्रीक्वेंसी अचानक पचास गीगाहर्ट्ज़ के पार जाते ही वेवफॉर्म टूटने लगता है।",
-      "hero": "Signal Breakdown",
-      "displayText": "50 GHZ THRESHOLD",
-      "expected": {"style": "oscilloscope-math", "shellMode": "dark-cinema", "zone": "blueprint", "reason": "Oscilloscope math trace for frequency threshold"}
+      "narration": "सत्तर हजार वोल्ट का झटका लगते ही इस मशीन का सेंसर जीरो पॉइंट टू सेकंड में कटऑफ कर देता है।",
+      "hero": "Cutoff Telemetry",
+      "displayText": "70KV / 0.2S CUTOFF",
+      "expected": {
+        "style": "praman-rekha",
+        "shellMode": "editorial",
+        "zone": "noir",
+        "polarity": "carbon",
+        "allowCutout": true,
+        "sfx": "geiger_tick",
+        "dataPraman": {"plate": "counter-flip", "reveal": "iris", "paperTone": "carbon", "heroWidget": "gauge", "gaugeValue": 92, "gaugeMax": 100, "gaugeLabel": "KV LOAD"},
+        "reason": "Carbon polarity flip (<=20% dark quota) with SpeedometerGauge & optical iris reveal"
+      }
+    },
+    {
+      "niche": "mystery",
+      "narration": "रात दो बजकर चौदह मिनट पर सरकारी ऑडिट की यह क्लिपिंग अचानक आर्काइव से गायब कर दी गई।",
+      "hero": "Missing Dispatch",
+      "displayText": "02:14 AM ARCHIVE",
+      "expected": {
+        "style": "praman-rekha",
+        "shellMode": "editorial",
+        "zone": "paper",
+        "allowCutout": true,
+        "sfx": "shutter_snap",
+        "dataPraman": {"plate": "exhibit-loupe", "reveal": "polaroid", "paperTone": "paper", "newsOutlet": "THE AUDIT GAZETTE", "newsDate": "14 OCT 2023"},
+        "reason": "PRAMAN REKHA™ 1.85x Optical Loupe + NewsClippingCard forensic exhibit on daylight paper"
+      }
+    },
+    {
+      "niche": "mystery",
+      "narration": "दस्तावेज़ की तारीख दो हज़ार बाईस थी, लेकिन उसी दिन के बैंक लेजर पर हस्ताक्षर ही अलग थे।",
+      "hero": "Contradiction File",
+      "displayText": "TWO SIGNATURES",
+      "expected": {
+        "style": "praman-rekha",
+        "shellMode": "editorial",
+        "zone": "noir",
+        "polarity": "carbon",
+        "allowCutout": true,
+        "sfx": "sub_pulse_tight",
+        "dataPraman": {"plate": "redflag-strip", "reveal": "flash", "paperTone": "carbon", "heroWidget": "stamp"},
+        "reason": "Carbon guillotine hard-cut contradiction turn with redflag contact strip & litho flash"
+      }
     },
     {
       "niche": "wealth",
-      "narration": "जिस कंपनी की वैल्यू सात साल में शून्य से सैंतालीस बिलियन डॉलर पहुँची, वह एक ही झटके में ताश के पत्तों की तरह ढह गई।",
+      "narration": "सात साल में शून्य से सैंतालीस बिलियन डॉलर पहुँची वैल्यू एक झटके में बिखर गई।",
       "hero": "The $47B Illusion",
-      "displayText": "47B TO COLLAPSE",
-      "expected": {"style": "2.5d", "shellMode": "editorial", "zone": "paper", "reason": "MG-VOXSTAGE archival paper contrast with SplitFlapOdometer head-fake reveal"}
-    },
-    {
-      "niche": "geopolitics",
-      "narration": "न्यूयॉर्क के इस एक ब्लॉक से शुरू हुआ सौदा देखते ही देखते दुनिया के चालीस शहरों तक फैल गया।",
-      "hero": "Ground Zero Deal",
-      "displayText": "40 CITIES LOCKED",
-      "expected": {"style": "2.5d", "shellMode": "editorial", "zone": "paper", "reason": "MG-VOXSTAGE pin-drop radar hook on archival map stage"}
-    },
-    {
-      "niche": "mystery",
-      "narration": "रात दो बजकर चौदह मिनट पर सर्वर लॉग से एक पूरी फाइल गायब हो गई।",
-      "hero": "Missing Log",
-      "displayText": "02:14 AM WIPE",
-      "expected": {"style": "ascii-crt", "shellMode": "dark-cinema", "zone": "noir", "reason": "Retro CRT terminal aesthetic for late-night server log wipe"}
-    },
-    {
-      "niche": "mystery",
-      "narration": "पुराने आर्काइव की इन तीन तस्वीरों को एक साथ रखने पर ही असली चेहरा सामने आता है।",
-      "hero": "Archive Match",
-      "displayText": "3 CLUES LINKED",
-      "expected": {"style": "archive-lighttable", "shellMode": "dark-cinema", "zone": "noir", "reason": "Investigative lighttable comparing archival photo clues"}
+      "displayText": "47B TO ZERO",
+      "expected": {
+        "style": "praman-rekha",
+        "shellMode": "editorial",
+        "zone": "paper",
+        "allowCutout": true,
+        "sfx": "splitflap_clack",
+        "dataPraman": {"plate": "one-number", "reveal": "mask-swipe", "paperTone": "paper", "heroWidget": "odometer"},
+        "reason": "PRAMAN REKHA™ SplitFlapOdometer macro wealth punch on daylight mineral paper"
+      }
     },
     {
       "niche": "wealth",
-      "narration": "सिर्फ़ दो प्रतिशत सालाना फीस तीस साल में आपकी आधी वेल्थ चुपचाप खा जाती है।",
-      "hero": "Compounding Drag",
-      "displayText": "2% FEE = 50% LOSS",
-      "expected": {"style": "data-physical", "shellMode": "dark-cinema", "zone": "noir", "reason": "3D physicalized bars showing long-term compounding erosion"}
+      "narration": "बड़े नेटवर्क बनाम कम फीस के मुकाबले में आखिर किस मॉडल ने ग्राहक का पैसा बचाया?",
+      "hero": "Fee Rivalry",
+      "displayText": "0.1% VS 2.4% FEE",
+      "expected": {
+        "style": "rivalry",
+        "shellMode": "editorial",
+        "zone": "paper",
+        "allowCutout": true,
+        "sfx": "coin_clink",
+        "reason": "Hybrid core rivalry engine for head-to-head compounding fee comparison"
+      }
     },
     {
-      "niche": "wealth",
-      "narration": "बड़ा नेटवर्क हमेशा बेहतर नहीं होता। सस्ता रास्ता पूरा बाज़ार पलट देता है।",
-      "hero": "Market Reversal",
-      "displayText": "SCALE LOSES",
-      "expected": {"style": "quote", "shellMode": "dark-cinema", "zone": "noir", "reason": "Sharp kinetic typography verdict closing the investigation"}
+      "niche": "postmortem",
+      "narration": "पहली फंडिंग से दिवालिया होने तक के अठारह महीनों की टाइमलाइन एक ही पैटर्न दिखाती है।",
+      "hero": "18-Month Spiral",
+      "displayText": "18M TIMELINE",
+      "expected": {
+        "style": "praman-rekha",
+        "shellMode": "editorial",
+        "zone": "paper",
+        "allowCutout": false,
+        "sfx": "clock_tick",
+        "dataPraman": {"plate": "timeline-ledger", "reveal": "mask-swipe", "paperTone": "paper"},
+        "reason": "PRAMAN REKHA™ timeline-ledger forensic collapse chronology"
+      }
+    },
+    {
+      "niche": "postmortem",
+      "narration": "पाँच में से चार रिस्क संकेतों ने पहले ही चेतावनी दे दी थी—आप किसी भी कंपनी में इन्हें पाँच सेकंड में जाँच सकते हैं।",
+      "hero": "5-Axis Audit DNA",
+      "displayText": "4/5 RED FLAGS",
+      "expected": {
+        "style": "praman-rekha",
+        "shellMode": "editorial",
+        "zone": "paper",
+        "allowCutout": true,
+        "sfx": "brush_circle",
+        "dataPraman": {"plate": "scorecard-dna", "reveal": "origami", "paperTone": "paper", "brushCircle": true},
+        "reason": "PRAMAN REKHA™ 5-axis Scorecard DNA audit closing with actionable viewer takeaway"
+      }
     }
   ]
 }

@@ -112,8 +112,10 @@ export const PRAMAN_SPRINGS = {
 } as const;
 
 export const PRAMAN_TIMING = {
-  hookSubBeatFrames: 18, // 0.6s sub-beats inside first 6s hook (m1/m5/m6/v1)
-  maxStaticHoldFrames: 60, // 2.0s max static threshold before micro-interrupt
-  flashPulseFrames: 7, // ~0.23s crisp white exposure flash (m2)
-  whipFrames: 14, // ~0.46s fast map/camera flyover
+  hookSubBeatSec: 0.6, // 0.6s sub-beats inside first 6s hook (m1/m5/m6/m8/v1)
+  maxStaticHoldSec: 2.0, // 2.0s max static threshold before micro-interrupt
+  maxBeatSec: 5.5, // hard max beat duration to prevent >5.5s stalls
+  flashPulseSec: 0.23, // crisp ~0.23s white exposure flash (m2)
+  curtainWipeSec: 0.14, // crisp symmetric wing/curtain wipe (m6/m8)
+  whipSec: 0.45, // fast continuous map/camera flyover
 } as const;

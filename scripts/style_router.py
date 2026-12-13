@@ -29,7 +29,6 @@ HARD_CUT_STYLES = {
     "quote",
     "text-flash-cuts",
     "news-package",
-    "praman-rekha",
 }
 
 ZOOM_IN_STYLES = {
@@ -58,55 +57,55 @@ DATA_LOCKED_CORE = {
     "praman-rekha": lambda b: b.get("style") == "praman-rekha",
 }
 
-# 2026 Dark-First style pools per channel + narrative role (all render natively in upgraded families)
+# PRAMAN REKHA™ v2.0 + 118-Style Hybrid Pools per Channel & Narrative Role
 NICHE_STYLE_POOLS: Dict[str, Dict[str, List[str]]] = {
     "business": {
-        "hook": ["dark-keynote", "2.5d", "news-package", "halftone-dossier"],
-        "conflict": ["evidence", "visual-investigation", "halftone-dossier", "dark-documentary"],
-        "mechanism": ["unitecon", "teardown", "iso-infographic", "hologram-hud"],
-        "data": ["dataviz", "data-physical", "spreadsheet-film", "2d"],
-        "verdict": ["dark-keynote", "dataviz", "2d", "swiss-motion"],
-        "editorial_contrast": ["swiss-motion", "risograph", "halftone-dossier"],
+        "hook": ["praman-rekha", "2.5d", "dark-keynote", "news-package", "halftone-dossier"],
+        "conflict": ["praman-rekha", "evidence", "visual-investigation", "halftone-dossier"],
+        "mechanism": ["praman-rekha", "unitecon", "teardown", "iso-infographic"],
+        "data": ["praman-rekha", "dataviz", "data-physical", "spreadsheet-film", "2d"],
+        "verdict": ["praman-rekha", "dataviz", "2d", "swiss-motion"],
+        "editorial_contrast": ["praman-rekha", "swiss-motion", "risograph", "halftone-dossier"],
     },
     "geopolitics": {
-        "hook": ["satellite-briefing", "dark-documentary", "2.5d", "kino-montage"],
-        "conflict": ["briefing-board", "visual-investigation", "evidence", "dark-documentary"],
-        "mechanism": ["map-explainer", "transit-map", "iso-infographic", "hologram-hud"],
-        "data": ["data-physical", "dataviz", "white-model", "2d"],
-        "verdict": ["dark-documentary", "satellite-briefing", "kino-montage", "quote"],
-        "editorial_contrast": ["risograph", "engraving"],
+        "hook": ["praman-rekha", "satellite-briefing", "2.5d", "kino-montage"],
+        "conflict": ["praman-rekha", "briefing-board", "visual-investigation", "evidence"],
+        "mechanism": ["praman-rekha", "map-explainer", "transit-map", "iso-infographic"],
+        "data": ["praman-rekha", "data-physical", "dataviz", "white-model", "2d"],
+        "verdict": ["praman-rekha", "satellite-briefing", "kino-montage", "quote"],
+        "editorial_contrast": ["praman-rekha", "risograph", "engraving"],
     },
     "science": {
-        "hook": ["hologram-hud", "blueprint", "2.5d", "flow-field"],
-        "conflict": ["security-xray", "thermal-camera", "lidar-survey", "microscope"],
-        "mechanism": ["teardown", "blueprint", "circuit-board", "precise-mechanism"],
-        "data": ["oscilloscope-math", "dataviz", "data-physical", "hardcore-info"],
-        "verdict": ["hologram-hud", "blueprint", "2d", "flow-field"],
-        "editorial_contrast": ["pen-plotter", "ipad-sketch"],
+        "hook": ["praman-rekha", "blueprint", "2.5d", "hologram-hud", "flow-field"],
+        "conflict": ["praman-rekha", "security-xray", "thermal-camera", "microscope"],
+        "mechanism": ["praman-rekha", "teardown", "blueprint", "precise-mechanism"],
+        "data": ["praman-rekha", "oscilloscope-math", "dataviz", "hardcore-info"],
+        "verdict": ["praman-rekha", "blueprint", "2d", "flow-field"],
+        "editorial_contrast": ["praman-rekha", "pen-plotter", "halftone-dossier"],
     },
     "mystery": {
-        "hook": ["dark-documentary", "spy-titles", "2.5d", "ascii-crt"],
-        "conflict": ["evidence", "visual-investigation", "backrooms", "security-xray"],
-        "mechanism": ["halftone-dossier", "archive-lighttable", "briefing-board", "double-exposure"],
-        "data": ["thermal-camera", "ascii-crt", "spreadsheet-film", "dataviz"],
-        "verdict": ["dark-documentary", "halftone-dossier", "quote", "evidence"],
-        "editorial_contrast": ["halftone-dossier", "woodcut"],
+        "hook": ["praman-rekha", "dark-documentary", "spy-titles", "2.5d"],
+        "conflict": ["praman-rekha", "evidence", "visual-investigation", "security-xray"],
+        "mechanism": ["praman-rekha", "halftone-dossier", "archive-lighttable", "briefing-board"],
+        "data": ["praman-rekha", "ascii-crt", "spreadsheet-film", "dataviz"],
+        "verdict": ["praman-rekha", "halftone-dossier", "quote", "evidence"],
+        "editorial_contrast": ["praman-rekha", "halftone-dossier", "woodcut"],
     },
     "wealth": {
-        "hook": ["art-deco", "dark-keynote", "2.5d", "dataviz"],
-        "conflict": ["spreadsheet-film", "halftone-dossier", "evidence", "news-package"],
-        "mechanism": ["unitecon", "data-physical", "white-model", "pip-simulation"],
-        "data": ["dataviz", "2d", "candlestick", "data-physical"],
-        "verdict": ["art-deco", "dataviz", "2d", "dark-keynote"],
-        "editorial_contrast": ["risograph", "swiss-motion"],
+        "hook": ["praman-rekha", "art-deco", "2.5d", "dataviz"],
+        "conflict": ["praman-rekha", "spreadsheet-film", "halftone-dossier", "evidence"],
+        "mechanism": ["praman-rekha", "unitecon", "data-physical", "white-model"],
+        "data": ["praman-rekha", "dataviz", "2d", "candlestick", "data-physical"],
+        "verdict": ["praman-rekha", "art-deco", "dataviz", "2d"],
+        "editorial_contrast": ["praman-rekha", "risograph", "swiss-motion"],
     },
     "postmortem": {
-        "hook": ["2.5d", "dark-documentary", "dark-keynote", "kino-montage"],
-        "conflict": ["evidence", "visual-investigation", "halftone-dossier", "candlestick"],
-        "mechanism": ["unitecon", "teardown", "iso-infographic", "dossier"],
-        "data": ["candlestick", "dataviz", "spreadsheet-film", "2d"],
-        "verdict": ["dark-documentary", "dark-keynote", "quote", "swiss-motion"],
-        "editorial_contrast": ["halftone-dossier", "risograph"],
+        "hook": ["praman-rekha", "2.5d", "dark-documentary", "kino-montage"],
+        "conflict": ["praman-rekha", "evidence", "visual-investigation", "candlestick"],
+        "mechanism": ["praman-rekha", "unitecon", "teardown", "dossier"],
+        "data": ["praman-rekha", "candlestick", "dataviz", "spreadsheet-film", "2d"],
+        "verdict": ["praman-rekha", "quote", "swiss-motion", "2d"],
+        "editorial_contrast": ["praman-rekha", "halftone-dossier", "risograph"],
     },
 }
 
@@ -169,7 +168,13 @@ def _resolve_transitions(beats: List[Dict[str, Any]], default_overlap: int = 12)
             is_explicit = True
         else:
             st = str(beat.get("style") or "")
-            mode = "hard-cut" if st in HARD_CUT_STYLES else ("zoom-in" if st in ZOOM_IN_STYLES else "pan")
+            if st == "praman-rekha":
+                dp = beat.get("dataPraman") or {}
+                plt = dp.get("plate") or (beat.get("sceneData") or {}).get("plate")
+                is_carb = (dp.get("polarity") == "carbon") or (dp.get("polarity") is None and plt in ("counter-flip", "redflag-strip"))
+                mode = "hard-cut" if is_carb else ("zoom-in" if (plt == "geo-atlas" or dp.get("reveal") == "iris") else "pan")
+            else:
+                mode = "hard-cut" if st in HARD_CUT_STYLES else ("zoom-in" if st in ZOOM_IN_STYLES else "pan")
             is_explicit = False
         if not is_explicit and mode == "pan" and consec_pans >= 2:
             mode = "zoom-in" if i % 2 == 0 else "hard-cut"
@@ -202,15 +207,15 @@ def route_document_styles(
     if n == 0:
         return doc
 
-    max_paper = max(0, math.floor(n * 0.20))
-    paper_used = 0
+    max_carbon = max(1, math.floor(n * 0.25))
+    carbon_used = 0
     prev_style = ""
     recent_styles: List[str] = []
     style_counts: Dict[str, int] = {}
 
     default_zone = (
         "atlas" if channel == "geopolitics"
-        else ("blueprint" if channel == "science" else "noir")
+        else ("blueprint" if channel == "science" else "paper")
     )
 
     for idx, beat in enumerate(beats):
@@ -251,24 +256,24 @@ def route_document_styles(
         if prev_style == "candlestick" and _is_pct_or_share_candlestick(beat):
             beat["chartMode"] = "area-trend"
 
-        # 2026 Dark-First Policy: <= 20% paper editorial contrast, >= 80% dark-cinema/fullbleed
-        if prev_style in ("archival", "geomap"):
+        # PRAMAN REKHA™ v2.0 Daylight-Paper First Policy (>=75-80% editorial/paper, <=25% Carbon/dark-cinema)
+        if prev_style == "praman-rekha":
+            dp = beat.get("dataPraman") or {}
+            plt = dp.get("plate") or (beat.get("sceneData") or {}).get("plate")
+            is_carb = (dp.get("polarity") == "carbon") or (dp.get("polarity") is None and plt in ("counter-flip", "redflag-strip"))
+            beat["shellMode"] = "dark-cinema" if is_carb else "editorial"
+            beat["zone"] = "noir" if is_carb else ("atlas" if plt == "geo-atlas" else default_zone)
+            if is_carb:
+                carbon_used += 1
+        elif prev_style in ("archival", "geomap"):
             beat["shellMode"] = beat.get("shellMode") if beat.get("shellMode") in ("fullbleed", "dark-cinema") else "fullbleed"
             beat["zone"] = "atlas" if prev_style == "geomap" else "noir"
-        elif prev_style in ("evidence", "candlestick"):
+        elif prev_style in ("evidence", "candlestick") and carbon_used < max_carbon:
             beat["shellMode"] = "dark-cinema"
             beat["zone"] = "noir"
-        elif (
-            beat.get("zone") == "paper"
-            and paper_used < max_paper
-            and prev_style in ("dossier", "newswall", "rivalry", "unitecon", "swiss-motion", "halftone-dossier", "risograph")
-            and idx > 0
-        ):
-            beat["shellMode"] = "editorial"
-            beat["zone"] = "paper"
-            paper_used += 1
+            carbon_used += 1
         else:
-            beat["shellMode"] = "dark-cinema"
+            beat["shellMode"] = "editorial"
             beat["zone"] = default_zone
 
         # Preserve displayText/hero distinction & <=4 word focal discipline
@@ -284,7 +289,7 @@ def route_document_styles(
 def main() -> None:
     ap = argparse.ArgumentParser(description="Route multi-niche 2026 documentary styles for beats.json")
     ap.add_argument("beats_path", nargs="?", default=str(ROOT / "beats.json"))
-    ap.add_argument("--channel", default=None, help="Override channel niche (business|geopolitics|mystery|science|wealth)")
+    ap.add_argument("--channel", default=None, help="Override channel niche (business|geopolitics|science|mystery|wealth|postmortem)")
     ap.add_argument("--agent", action="store_true", help="Use AI Style Director Agent (Gemini Flash + deterministic guardrails)")
     ap.add_argument("--dry-run", action="store_true", help="Print routed plan without modifying file")
     args = ap.parse_args()

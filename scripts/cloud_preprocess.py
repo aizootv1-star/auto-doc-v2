@@ -116,7 +116,6 @@ HARD_CUT_STYLES = {
     "quote",
     "text-flash-cuts",
     "news-package",
-    "praman-rekha",
 }
 
 ZOOM_IN_STYLES = {
@@ -130,11 +129,28 @@ ZOOM_IN_STYLES = {
 }
 
 
+def _is_praman_carbon_cut(beat: Dict[str, Any]) -> bool:
+    if str(beat.get("style") or "") != "praman-rekha":
+        return False
+    dp = beat.get("dataPraman") or {}
+    if dp.get("polarity"):
+        return str(dp.get("polarity")) == "carbon"
+    plt = dp.get("plate") or (beat.get("sceneData") or {}).get("plate")
+    return plt in ("counter-flip", "redflag-strip")
+
+
 def _base_transition_for_beat(beat: Dict[str, Any]) -> str:
     tm = beat.get("transitionMode")
     if tm in ("hard-cut", "zoom-in", "pan"):
         return str(tm)
     style = str(beat.get("style") or "")
+    if style == "praman-rekha":
+        if _is_praman_carbon_cut(beat):
+            return "hard-cut"
+        dp = beat.get("dataPraman") or {}
+        if dp.get("plate") == "geo-atlas" or dp.get("reveal") == "iris":
+            return "zoom-in"
+        return "pan"
     if style in HARD_CUT_STYLES:
         return "hard-cut"
     if style in ZOOM_IN_STYLES:
@@ -233,6 +249,8 @@ def compute_synced_beat_frames(
             ov = 0
         overlaps.append(ov)
         durations.append(dur)
+        if dur / max(1, fps) > 5.5:
+            print(f"[pacing] WARNING: beat {beats[idx].get('id')} dur={dur/max(1, fps):.2f}s (>5.5s max target); consider splitting", file=sys.stderr)
 
     eff = sum(durations) - sum(overlaps)
     if eff != total_frames:
@@ -1710,21 +1728,28 @@ def build_sfx_lookup(vault: Optional[Path], catalog: dict) -> Dict[str, Path]:
     local_first = {
         "paper_tear": ["paper_tear", "paper_rip"],
         "page_curl": ["page_curl", "paper_flip", "paper"],
+        "page_flip_fast": ["page_flip_fast", "page_curl", "paper_flip"],
         "stamp_slam": ["stamp_slam"],
         "typewriter_tick": ["typewriter_tick", "digital_tick", "tick"],
         "splitflap_clack": ["splitflap_clack", "mechanical_flip", "clock_tick"],
+        "clock_tick": ["clock_tick", "splitflap_clack", "tick"],
         "marker_brush": ["marker_brush", "marker_scribble", "marker_swipe"],
+        "brush_circle": ["brush_circle", "marker_brush", "marker_swipe"],
         "whip_air_04s": ["whip_air_04s", "soft_swish", "whoosh"],
+        "curtain_wipe": ["curtain_wipe", "whip_air_04s", "whoosh"],
         "shutter_snap": ["shutter_snap", "press_camera_shutters", "camera"],
+        "geiger_tick": ["geiger_tick", "typewriter_tick", "tick"],
+        "glitch_burst": ["glitch_burst", "shutter_snap", "pop"],
+        "radar_ping": ["radar_ping", "coin_clink", "click"],
         "coin_clink": ["coin_clink", "stock_bell", "click"],
-        "paper_slap": ["page_curl", "paper_flip", "paper_rip", "paper"],
-        "marker_scritch": ["marker_brush", "marker_scribble", "marker_swipe", "pen_scratch"],
-        "data_tally_ticks": ["splitflap_clack", "mechanical_flip", "digital_tick", "tick"],
-        "map_ping": ["coin_clink", "shimmer", "click", "stock_bell"],
+        "paper_slap": ["page_curl", "page_flip_fast", "paper_rip", "paper"],
+        "marker_scritch": ["marker_brush", "brush_circle", "marker_scribble", "pen_scratch"],
+        "data_tally_ticks": ["splitflap_clack", "clock_tick", "digital_tick", "tick"],
+        "map_ping": ["radar_ping", "coin_clink", "shimmer", "click"],
         "shutter_click": ["shutter_snap", "press_camera_shutters", "camera", "click"],
         "sub_bass_boom": ["sub_pulse_tight", "sub_impact", "cinema_boom", "sub_drop"],
         "heartbeat": ["shock_heartbeat", "heartbeat", "thump"],
-        "whoosh": ["whip_air_04s", "soft_swish", "deep_whoosh", "whoosh"],
+        "whoosh": ["whip_air_04s", "curtain_wipe", "soft_swish", "whoosh"],
         "pop": ["pop", "typewriter_tick", "click"],
     }
     out: Dict[str, Path] = {}
@@ -1744,52 +1769,55 @@ def build_sfx_lookup(vault: Optional[Path], catalog: dict) -> Dict[str, Path]:
 PRAMAN_PLATE_FOLEY = {
     "cover-monolith": "stamp_slam",
     "one-number": "splitflap_clack",
-    "exhibit-loupe": "marker_brush",
+    "exhibit-loupe": "brush_circle",
     "counter-flip": "stamp_slam",
     "money-trail": "coin_clink",
-    "redflag-strip": "shutter_snap",
+    "redflag-strip": "geiger_tick",
     "scorecard-dna": "splitflap_clack",
     "aapke-liye": "typewriter_tick",
-    "geo-atlas": "whip_air_04s",
+    "geo-atlas": "radar_ping",
     "data-chart": "splitflap_clack",
     "mechanism-cad": "typewriter_tick",
-    "timeline-ledger": "page_curl",
-    "dual-ledger": "shutter_snap",
-    "fullbleed-photo": "page_curl",
+    "timeline-ledger": "clock_tick",
+    "dual-ledger": "curtain_wipe",
+    "fullbleed-photo": "page_flip_fast",
 }
 PRAMAN_REVEAL_FOLEY = {
     "rip": "paper_tear",
     "origami": "page_curl",
     "iris": "whip_air_04s",
     "mask-swipe": "whip_air_04s",
-    "flash": "shutter_snap",
-    "polaroid": "page_curl",
+    "flash": "glitch_burst",
+    "polaroid": "page_flip_fast",
+    "curtain-wing": "curtain_wipe",
+    "caliper": "shutter_snap",
 }
 STYLE_DEFAULT_FOLEY = {
     "2.5d": "page_curl",
-    "dossier": "page_curl",
+    "dossier": "page_flip_fast",
     "newswall": "shutter_snap",
-    "evidence": "marker_brush",
-    "geomap": "whip_air_04s",
-    "network": "typewriter_tick",
+    "evidence": "brush_circle",
+    "geomap": "radar_ping",
+    "network": "geiger_tick",
     "2d": "splitflap_clack",
     "spreadsheet": "typewriter_tick",
     "unitecon": "coin_clink",
     "candlestick": "stamp_slam",
-    "chapter": "stamp_slam",
+    "chapter": "curtain_wipe",
     "quote": "marker_brush",
-    "timeline": "page_curl",
+    "timeline": "clock_tick",
     "rivalry": "whip_air_04s",
     "archival": "shutter_snap",
-    "terminal": "typewriter_tick",
+    "terminal": "geiger_tick",
     "isometric": "typewriter_tick",
-    "saas": "pop",
+    "saas": "glitch_burst",
     "3d": "whip_air_04s",
     "praman-rekha": "page_curl",
 }
 FALLBACK_ROTATION = [
-    "page_curl", "shutter_snap", "typewriter_tick",
-    "marker_brush", "whip_air_04s", "splitflap_clack", "coin_clink",
+    "page_curl", "shutter_snap", "typewriter_tick", "clock_tick",
+    "marker_brush", "whip_air_04s", "splitflap_clack", "radar_ping",
+    "curtain_wipe", "coin_clink",
 ]
 
 
@@ -2075,6 +2103,10 @@ async def run_pipeline() -> None:
 
     # 4: Master Cinema Suspense Sound Engine
     vault = resolve_vault_dir()
+    if not vault or not (vault / "sound_catalog.json").exists():
+        local_va = PUBLIC_DIR / "vault_audio"
+        if (local_va / "sound_catalog.json").exists():
+            vault = local_va
     catalog: dict = {}
     if vault and (vault / "sound_catalog.json").exists():
         catalog = json.loads((vault / "sound_catalog.json").read_text(encoding="utf-8"))

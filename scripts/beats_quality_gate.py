@@ -61,9 +61,20 @@ def run(doc, ledger=None):
     if first.get("style") not in HOOK_STYLES: W.append(f"beat0 style '{first.get('style')}' is a weak hook visual; prefer {sorted(HOOK_STYLES)[:5]}...")
     nb30 = sum(1 for s in starts if s < 30)
     if mode != "shorts-9x16" and nb30 < 7: W.append(f"only {nb30} beats in first 30s: hook pacing too slow (aim 8-14).")
+    nb6 = sum(1 for s in starts if s < 6.5)
+    if len(beats) >= 3 and total >= 12 and nb6 < 2:
+        W.append(f"first 6.5s has only {nb6} beat(s): split hook into >=2 punchy micro-beats.")
+    long_beats = [f"{b.get('id')}({secs(b, fps):.1f}s)" for b in beats if secs(b, fps) > 6.5]
+    warn_long = [f"{b.get('id')}({secs(b, fps):.1f}s)" for b in beats if 5.5 < secs(b, fps) <= 6.5]
+    if long_beats: F.append(f"beat duration exceeds 6.5s max cap (stalls retention): {long_beats[:6]}")
+    elif warn_long: W.append(f"beats exceed 5.5s target: {warn_long[:6]}")
 
     # 2. citations
-    data_beats = [b for b in beats if has_data_number(str(b.get("narration", "")))]
+    def _has_praman_num(b):
+        dp = b.get("dataPraman") or {}
+        blob = " ".join(str(x) for x in (b.get("narration", ""), dp.get("statValue", ""), dp.get("odometerTo", "")) if x is not None)
+        return has_data_number(blob)
+    data_beats = [b for b in beats if _has_praman_num(b)]
     weak = []
     for b in data_beats:
         c = str(b.get("sourceCitation", "")).strip()
@@ -98,6 +109,11 @@ def run(doc, ledger=None):
     if core_share < 0.70: W.append(f"only {core_share:.0%} beats use the 15 core scenes (target >=80%).")
     other = sorted({s for s in styles if s not in CORE_STYLES and s not in ACCENT_OK})
     if other and len(other) > 4: W.append(f"{len(other)} off-identity styles used: {other[:8]}")
+    praman_beats = [b for b in beats if b.get("style") == "praman-rekha"]
+    if len(praman_beats) >= 6:
+        plates = [str((b.get("dataPraman") or {}).get("plate") or "cover-monolith") for b in praman_beats]
+        if len(set(plates)) < 4:
+            W.append(f"only {len(set(plates))} distinct PRAMAN REKHA plates across {len(praman_beats)} beats (aim >=4).")
 
     # 5. re-hook spacing
     marks = [s for b, s in zip(beats, starts) if contains_any(str(b.get("narration", "")), TENSION) or "?" in str(b.get("narration", ""))

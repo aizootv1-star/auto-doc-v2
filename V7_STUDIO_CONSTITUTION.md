@@ -12,7 +12,7 @@
    ```
 3. **Draft Episode via AI Studio Keys (0 Antigravity Chat Quota, 0 AI Video Default):**
    ```bash
-   python3 scripts/v7_draft.py "Your Topic Here" --slug my-topic --channel business --mode full --bible vox_documentary
+   python3 scripts/v7_draft.py "Your Topic Here" --slug my-topic --channel business --mode full --bible praman_rekha_master
    ```
 4. **Extract & Run Google Flow Photo/Cutout Batch (Unlimited Photos & Subjects, 0 Video Credits):**
    ```bash
@@ -22,7 +22,7 @@
    ```
 5. **Run Content, Watchdog & Local Visual Still QA (~10s on Phone):**
    ```bash
-   bash scripts/run_gates.sh beats.json output/claim_ledger.json
+   bash scripts/run_gates.sh episodes/my-topic beats.json
    node scripts/watchdog_check.js --pre-cloud
    bash scripts/local_still_qa.sh
    ```

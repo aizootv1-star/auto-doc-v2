@@ -11,6 +11,7 @@ interface Hero2DDataProps {
   heroTitle: string;
   zone?: ZoneMode;
   shellMode?: ShellMode;
+  allowCutout?: boolean;
   assets?: ResolvedAssets;
   reactionMood?: ReactionMood;
   sourceCitation?: string;
@@ -70,6 +71,7 @@ export const Hero2DData: React.FC<Hero2DDataProps> = ({
   heroTitle,
   zone,
   shellMode,
+  allowCutout,
   assets,
   sourceCitation,
 }) => {
@@ -107,7 +109,7 @@ export const Hero2DData: React.FC<Hero2DDataProps> = ({
               boxSizing: 'border-box',
             }}
           >
-            {assets?.cutout && isVertical && (
+            {allowCutout !== false && assets?.cutout && isVertical && (
               <div style={{ display: 'flex', justifyContent: 'center' }}>
                 <HalftoneCutoutFrame src={staticFile(assets.cutout)} width={340} height={260} delaySec={0.08} />
               </div>

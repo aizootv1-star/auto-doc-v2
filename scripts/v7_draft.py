@@ -104,19 +104,19 @@ VERIFIED RESEARCH BRIEF:
 {snippets}
 
 STRICT RULES:
-1. Cold-open Hook in beat 0 (0-10s) with ONE NUMBER + stakes/conflict/paradox — NEVER a greeting or chronological bio.
+1. Cold-open Hook in [0, 6.0s] split across 2-3 fast punchy beats (<= 2.5s / 5-7 words each) with ONE NUMBER + stakes/conflict — NEVER a greeting, slow logo, or chronological bio.
 2. File Method Arc: ONE NUMBER callback, real sourceCitation (filing/report/order + year), Counter-reading, Money Trail, Red-Flag Replay.
 3. Natural spoken Hinglish/Hindi narration (Devanagari body, Latin business terms, ZERO markdown/brackets/asterisks/AI slop).
-4. Asymmetric pacing: mix 5-8 word punch beats with 18-30 word evidence beats (word-count stdDev >= 2.5, NEVER 3 consecutive beats with similar word counts).
-5. Style identity discipline (<= 16 distinct styles/episode; never repeat same style twice in a row; limit dossier cards to <= 20% of beats; prioritize varied visual mechanics: 2.5d, rivalry, unitecon, candlestick, geomap, evidence, newswall, archival, timeline, chapter, quote, 2d).
+4. Fast Dynamic Pacing: mix 4-7 word punch beats (1.8-2.8s) with 9-12 word evidence beats (3.8-5.2s). NEVER write >13 words in a single beat (hard max 5.5s per beat; never repeat 3 beats of same length).
+5. Style identity discipline (default flagship house style: "praman-rekha" #119 across 80% Daylight Mineral Paper + 20% Carbon polarity flips, OR deliberate hybrid <=16 distinct styles/episode; NEVER repeat consecutive `style` or consecutive `praman-rekha` plates).
 6. Exact Schema per Beat:
    - "id": "b00", "b01", ...
-   - "style": valid Remotion style (for %-based candlestick, ALWAYS set "chartMode": "area-trend")
+   - "style": valid Remotion style ("praman-rekha" primary; if "%"-based candlestick, ALWAYS set "chartMode": "area-trend")
    - "hero": short 3-6 word visual headline
    - "displayText": max 4 punchy words (MUST differ from hero & sceneData subtext)
-   - "narration": clean spoken line
+   - "narration": clean spoken line (max 13 words!)
    - "sourceCitation": verified source + year (required on number beats)
-   - "allowCutout": true on subject/hero beats so Remotion animates foreground PNG cutouts
+   - "allowCutout": true on subject/hero/comparison beats so Remotion animates foreground rembg PNG cutouts
    - Media prompts (Remotion-First Motion + Cutout Separation):
      * {video_rule}
      * "flowPhotoPrompt": vibrant full-color scene backdrop (NO baked text/watermarks)
@@ -128,7 +128,7 @@ STRICT RULES:
      * For "2.5d": include data25d (headline, highlightText, subtext, statTarget, statPrefix, statSuffix, statLabel)
      * For "geomap": include sceneData (origin, destinations[], metric)
      * For "candlestick": include sceneData (ticker, dropStat, unit, candles[])
-     * For "praman-rekha" (Custom Flagship Multi-Niche House Style #119): include rich dataPraman fields so EVERY scene feels alive (plate: "cover-monolith"|"one-number"|"exhibit-loupe"|"counter-flip"|"money-trail"|"redflag-strip"|"scorecard-dna"|"aapke-liye"|"geo-atlas"|"data-chart"|"mechanism-cad"|"timeline-ledger"|"dual-ledger"|"fullbleed-photo", reveal: "rip"|"origami"|"iris"|"mask-swipe"|"flash"|"polaroid"|"caliper", polarity: "daylight"|"carbon", kicker, highlightPhrase, statValue, stamp, tetherTag, terminalText, strikeText, odometerFrom, odometerTo, odometerPrefix, odometerSuffix, claimText, counterLabel, counterBody, loupeExtract, behindHeadline, rows[], receiptRows[], liquidSegments[], scores[], actions[], series[]). Mix plates fluidly across Business, Geopolitics, Science, Mystery, Wealth, and Post-Mortem beats; NEVER repeat consecutive plates. Also set beat "sfx" strictly to crisp tactile Foley: "paper_tear", "page_curl", "stamp_slam", "typewriter_tick", "splitflap_clack", "marker_brush", "whip_air_04s", "shutter_snap", "coin_clink" (NEVER risers/down-bass spam).
+     * For "praman-rekha" (Flagship House Style #119): include rich dataPraman fields (plate: "cover-monolith"|"one-number"|"exhibit-loupe"|"counter-flip"|"money-trail"|"redflag-strip"|"scorecard-dna"|"aapke-liye"|"geo-atlas"|"data-chart"|"mechanism-cad"|"timeline-ledger"|"dual-ledger"|"fullbleed-photo", reveal: "rip"|"origami"|"iris"|"mask-swipe"|"flash"|"polaroid"|"curtain-wing"|"caliper", polarity: "daylight"|"carbon", kicker, highlightPhrase, statValue, stamp, tetherTag, terminalText, strikeText, odometerFrom, odometerTo, odometerPrefix, odometerSuffix, gaugeValue, gaugeMax, gaugeLabel, newsOutlet, newsExcerpt, newsHighlights[], brushCircle, claimText, counterLabel, counterBody, loupeExtract, behindHeadline, rows[], receiptRows[], liquidSegments[], scores[], actions[], series[]). Blend Business/Geopolitics/Science/Mystery/Wealth/Post-Mortem plates smoothly; NEVER repeat consecutive plates. Set beat "sfx" strictly to crisp tactile Foley: "paper_tear", "page_curl", "page_flip_fast", "stamp_slam", "typewriter_tick", "splitflap_clack", "clock_tick", "marker_brush", "brush_circle", "whip_air_04s", "curtain_wipe", "shutter_snap", "geiger_tick", "glitch_burst", "radar_ping", "coin_clink" (NEVER risers/down-bass spam).
 7. Include top-level "claims" array: [{{"id":"C01","beat":"b00","text":"...","type":"number|date|event|allegation|quote|legal|other","value":"...","framing":"fact|reported|alleged|opinion","sensitive":false,"confidence":"high","sources":[{{"kind":"primary|court_order|regulator|data|news","title":"...","url":"...","locator":"..."}}]}}].
 8. Return ONLY valid JSON."""
 
@@ -139,7 +139,7 @@ def main() -> None:
     parser.add_argument("--slug", default="")
     parser.add_argument("--channel", default="business", choices=["business", "geopolitics", "science", "mystery", "wealth", "postmortem"])
     parser.add_argument("--mode", default="full", choices=["full", "short-test", "shorts-9x16"])
-    parser.add_argument("--bible", default="vox_documentary")
+    parser.add_argument("--bible", default="praman_rekha_master")
     parser.add_argument("--allow-flow-video", type=int, default=0, help="Max optional Flow hero videos (default 0: Remotion motion only)")
     parser.add_argument("--ai-style-agent", action="store_true", help="Enable slower AI style-routing refinement")
     args = parser.parse_args()
@@ -160,15 +160,53 @@ def main() -> None:
     print(f"[v7_draft] Generating {args.mode} draft via {GEMINI_MODELS[0]} (0 Antigravity chat quota, ai_videos={args.allow_flow_video})...")
     res = call_gemini_json(prompt, keys)
 
-    beats = res.get("beats") or []
-    fps = int(doc.get("fps") or 30)
+    raw_beats = res.get("beats") or []
+    # Auto-split >13-word (>5.5s) monoblock beats at clause boundaries so no static stall >5.5s survives
+    plates_cycle = ["cover-monolith", "one-number", "exhibit-loupe", "money-trail", "geo-atlas", "scorecard-dna", "aapke-liye"]
+    beats: List[Dict[str, Any]] = []
+    for orig in raw_beats:
+        narr = str(orig.get("narration") or "").strip()
+        wlist = re.findall(r"\S+", narr)
+        if len(wlist) > 13:
+            clauses = [c.strip() for c in re.split(r"(?<=[।,;—?!])\s+", narr) if c.strip()]
+            chunks: List[str] = []
+            cur_words: List[str] = []
+            for cl in clauses if len(clauses) > 1 else [" ".join(wlist[: len(wlist) // 2]), " ".join(wlist[len(wlist) // 2 :])]:
+                cw = re.findall(r"\S+", cl)
+                if cur_words and len(cur_words) + len(cw) > 12:
+                    chunks.append(" ".join(cur_words))
+                    cur_words = list(cw)
+                else:
+                    cur_words.extend(cw)
+            if cur_words:
+                chunks.append(" ".join(cur_words))
+            if len(chunks) <= 1 and len(wlist) > 13:
+                mid = len(wlist) // 2
+                chunks = [" ".join(wlist[:mid]), " ".join(wlist[mid:])]
+            for ci, ch_txt in enumerate(chunks):
+                clone = dict(orig)
+                clone["narration"] = ch_txt
+                if ci > 0 and clone.get("style") == "praman-rekha":
+                    dp = dict(clone.get("dataPraman") or {})
+                    old_plt = dp.get("plate") or "cover-monolith"
+                    alt_plts = [p for p in plates_cycle if p != old_plt]
+                    dp["plate"] = alt_plts[(len(beats) + ci) % len(alt_plts)]
+                    clone["dataPraman"] = dp
+                beats.append(clone)
+        else:
+            beats.append(orig)
+
+    fps = int(doc.get("fps") or (30 if args.mode == "shorts-9x16" else 60))
     allowed_videos = max(0, args.allow_flow_video)
     vid_kept = 0
     for idx, b in enumerate(beats):
+        b["id"] = f"b{idx:02d}"
         words = len(re.findall(r"\S+", str(b.get("narration") or "")))
-        sec = max(1.8, round(words / 2.35, 2))
+        sec = min(5.5, max(1.8, round(words / 2.35, 2)))
         b["durationInFrames"] = int(round(sec * fps))
         b.pop("worldPos", None)
+        if b.get("flowCutoutPrompt") or b.get("flowPhotoPrompt"):
+            b.setdefault("allowCutout", True)
         if b.get("flowVideoPrompt"):
             if vid_kept < allowed_videos:
                 vid_kept += 1

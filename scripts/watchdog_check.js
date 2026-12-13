@@ -100,7 +100,6 @@ const HARD_CUT_STYLES = new Set([
   'quote',
   'text-flash-cuts',
   'news-package',
-  'praman-rekha',
 ]);
 
 const ZOOM_IN_STYLES = new Set([
@@ -113,6 +112,13 @@ const ZOOM_IN_STYLES = new Set([
   'visual-investigation',
 ]);
 
+function isPramanCarbonCut(beat) {
+  if (beat.style !== 'praman-rekha') return false;
+  if (beat.dataPraman && beat.dataPraman.polarity) return beat.dataPraman.polarity === 'carbon';
+  const plt = (beat.dataPraman && beat.dataPraman.plate) || (beat.sceneData && beat.sceneData.plate);
+  return plt === 'counter-flip' || plt === 'redflag-strip';
+}
+
 function baseTransitionForBeat(beat) {
   if (
     beat.transitionMode === 'hard-cut' ||
@@ -120,6 +126,12 @@ function baseTransitionForBeat(beat) {
     beat.transitionMode === 'pan'
   ) {
     return beat.transitionMode;
+  }
+  if (beat.style === 'praman-rekha') {
+    if (isPramanCarbonCut(beat)) return 'hard-cut';
+    const dp = beat.dataPraman || {};
+    if (dp.plate === 'geo-atlas' || dp.reveal === 'iris') return 'zoom-in';
+    return 'pan';
   }
   if (HARD_CUT_STYLES.has(beat.style)) return 'hard-cut';
   if (ZOOM_IN_STYLES.has(beat.style)) return 'zoom-in';
@@ -391,6 +403,11 @@ if (!isIdleSlate) {
     if (sec > 3.5 && !hasStructuredMotion) {
       editorialFailures.push(
         `Beat "${beat.id}" is ${sec.toFixed(1)}s (>3.5s) without real sub-motion (needs subBeats/reactionMood/entities/media/multi-item chart).`
+      );
+    }
+    if (sec > 6.5) {
+      editorialFailures.push(
+        `Beat "${beat.id}" is ${sec.toFixed(1)}s (>6.5s max hard limit). Split long narration into <=5.5s dynamic beats.`
       );
     }
 

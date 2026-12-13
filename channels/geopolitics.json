@@ -1,10 +1,11 @@
 {
   "id": "geopolitics",
   "name": "Geopolitics & Corridor Intelligence",
-  "palette": { "bg": "#0B2545", "accent": "#F59E0B", "danger": "#EF4444", "ink": "#F8FAFC" },
-  "fonts": { "hammer": "Anton", "editorial": "Playfair Display", "mono": "JetBrains Mono" },
+  "houseStyle": "praman-rekha",
+  "palette": { "bg": "#EFE9DA", "accent": "#1546C0", "danger": "#C8321A", "ink": "#14110E", "carbonBg": "#111215" },
+  "fonts": { "hammer": "Anton", "editorial": "Playfair Display", "mono": "JetBrains Mono", "devanagari": "Noto Sans Devanagari" },
   "bgmMood": "suspense_crime_tension",
-  "brollCap": 0.2,
-  "preferredFamilies": ["InstrumentScan", "Miniature3D", "MotionPoster", "TechnicalDiagram"],
-  "defaultStyles": ["geomap", "satellite-briefing", "map-explainer", "transit-map", "dark-documentary", "briefing-board", "archival"]
+  "brollCap": 0.15,
+  "preferredFamilies": ["PramanRekha", "InstrumentScan", "Miniature3D", "MotionPoster", "TechnicalDiagram"],
+  "defaultStyles": ["praman-rekha", "geomap", "satellite-briefing", "map-explainer", "transit-map", "dark-documentary", "briefing-board", "archival"]
 }

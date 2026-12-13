@@ -43,7 +43,8 @@ export type PramanRevealKind =
   | 'iris'
   | 'mask-swipe'
   | 'flash'
-  | 'polaroid';
+  | 'polaroid'
+  | 'curtain-wing';
 
 export interface BeatPramanRekha {
   plate?: PramanPlateKind;
@@ -64,6 +65,14 @@ export interface BeatPramanRekha {
   odometerTo?: number;
   odometerPrefix?: string;
   odometerSuffix?: string;
+  gaugeValue?: number;
+  gaugeMax?: number;
+  gaugeLabel?: string;
+  newsOutlet?: string;
+  newsDate?: string;
+  newsExcerpt?: string;
+  newsHighlights?: string[];
+  brushCircle?: boolean;
   counterLabel?: string;
   counterBody?: string;
   verdictNote?: string;

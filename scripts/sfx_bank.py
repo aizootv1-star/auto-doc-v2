@@ -158,6 +158,78 @@ def gen_sub_pulse_tight(rng: np.random.Generator) -> np.ndarray:
     return sub + click
 
 
+def gen_curtain_wipe(rng: np.random.Generator) -> np.ndarray:
+    """Fast 0.26s crisp cloth/shutter sweep for curtain-wing wipe (m6/m8)."""
+    n = int(0.26 * SR)
+    t = np.linspace(0, 0.26, n, endpoint=False)
+    env = (np.sin(np.pi * (t / 0.26)) ** 1.6)
+    cloth = _bp(rng.standard_normal(n), 420, 2600) * env
+    snap = np.sin(2 * np.pi * 160 * t) * np.exp(-t * 28.0) * 0.35
+    return cloth + snap
+
+
+def gen_clock_tick(rng: np.random.Generator) -> np.ndarray:
+    """Crisp mechanical escapement tick-tock double-transient (m4/m5/timeline)."""
+    n = int(0.28 * SR)
+    out = np.zeros(n)
+    for pos, freq in ((0.01, 2950), (0.14, 2400)):
+        i0 = int(pos * SR)
+        m = int(0.03 * SR)
+        tt = np.linspace(0, 0.03, m, endpoint=False)
+        out[i0:i0 + m] += _bp(rng.standard_normal(m), 1800, 7400) * np.exp(-tt * 115.0)
+        out[i0:i0 + m] += np.sin(2 * np.pi * freq * tt) * np.exp(-tt * 120.0) * 0.4
+    return out
+
+
+def gen_brush_circle(rng: np.random.Generator) -> np.ndarray:
+    """Curved red felt-tip 360-degree sweep sound (v3/m1 circle annotation)."""
+    n = int(0.45 * SR)
+    t = np.linspace(0, 0.45, n, endpoint=False)
+    env = (np.sin(np.pi * (t / 0.45)) ** 0.9) * (0.75 + 0.25 * np.sin(2 * np.pi * 14 * t))
+    return _bp(rng.standard_normal(n), 1400, 5600) * env
+
+
+def gen_geiger_tick(rng: np.random.Generator) -> np.ndarray:
+    """Sparse investigative micro-clicks for X-ray / terminal forensic scans (m5)."""
+    n = int(0.36 * SR)
+    out = np.zeros(n)
+    for pos in (0.01, 0.065, 0.145, 0.21, 0.29):
+        i0 = int(pos * SR)
+        m = int(0.018 * SR)
+        tt = np.linspace(0, 0.018, m, endpoint=False)
+        out[i0:i0 + m] += _bp(rng.standard_normal(m), 2500, 9000) * np.exp(-tt * 180.0)
+    return out
+
+
+def gen_glitch_burst(rng: np.random.Generator) -> np.ndarray:
+    """Short 0.22s crisp digital flash/exposure telemetry click (m2/v1)."""
+    n = int(0.22 * SR)
+    t = np.linspace(0, 0.22, n, endpoint=False)
+    carrier = np.sign(np.sin(2 * np.pi * 480 * t)) * 0.25 + _bp(rng.standard_normal(n), 2200, 8200) * 0.75
+    gate = ((np.sin(2 * np.pi * 28 * t) > 0).astype(float)) * np.exp(-t * 14.0)
+    return carrier * gate
+
+
+def gen_page_flip_fast(rng: np.random.Generator) -> np.ndarray:
+    """Rapid triple archival card/page riffle (v1/m4)."""
+    n = int(0.36 * SR)
+    out = np.zeros(n)
+    for pos in (0.01, 0.09, 0.18):
+        i0 = int(pos * SR)
+        m = int(0.08 * SR)
+        tt = np.linspace(0, 0.08, m, endpoint=False)
+        out[i0:i0 + m] += _bp(rng.standard_normal(m), 1600, 6200) * np.sin(np.pi * (tt / 0.08))
+    return out
+
+
+def gen_radar_ping(rng: np.random.Generator) -> np.ndarray:
+    """Restrained cartographic beacon ping for GeoAtlas pins (GeoLayers/m3)."""
+    n = int(0.45 * SR)
+    t = np.linspace(0, 0.45, n, endpoint=False)
+    tone = (np.sin(2 * np.pi * 1320 * t) * 0.75 + np.sin(2 * np.pi * 2640 * t) * 0.25) * np.exp(-t * 10.5)
+    return tone
+
+
 def build_all() -> None:
     rng = np.random.default_rng(20261213)
     specs = {
@@ -171,6 +243,13 @@ def build_all() -> None:
         "shutter_snap.mp3": (gen_shutter_snap, 0.66),
         "coin_clink.mp3": (gen_coin_clink, 0.52),
         "sub_pulse_tight.mp3": (gen_sub_pulse_tight, 0.76),
+        "curtain_wipe.mp3": (gen_curtain_wipe, 0.62),
+        "clock_tick.mp3": (gen_clock_tick, 0.58),
+        "brush_circle.mp3": (gen_brush_circle, 0.54),
+        "geiger_tick.mp3": (gen_geiger_tick, 0.52),
+        "glitch_burst.mp3": (gen_glitch_burst, 0.56),
+        "page_flip_fast.mp3": (gen_page_flip_fast, 0.60),
+        "radar_ping.mp3": (gen_radar_ping, 0.48),
     }
     for fname, (fn, gain) in specs.items():
         path = VAULT_AUDIO / fname

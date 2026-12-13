@@ -10,6 +10,7 @@ interface Hero3DSceneProps {
   heroTitle: string;
   zone?: ZoneMode;
   shellMode?: ShellMode;
+  allowCutout?: boolean;
   assets?: ResolvedAssets;
   reactionMood?: ReactionMood;
   sourceCitation?: string;

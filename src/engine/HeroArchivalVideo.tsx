@@ -14,13 +14,14 @@ export const HeroArchivalVideo: React.FC<{
   heroTitle: string;
   zone?: ZoneMode;
   shellMode?: ShellMode;
+  allowCutout?: boolean;
   assets?: ResolvedAssets;
   sourceCitation?: string;
   data?: {
     caption?: string;
     yearTag?: string;
   };
-}> = ({ heroTitle, zone, shellMode, assets, sourceCitation, data }) => {
+}> = ({ heroTitle, zone, shellMode, allowCutout, assets, sourceCitation, data }) => {
   const frame = useCurrentFrame();
   const { fps, durationInFrames } = useVideoConfig();
   const { width, isVertical, padX, bottomSafe } = useViewportMetrics();
@@ -77,7 +78,7 @@ export const HeroArchivalVideo: React.FC<{
           />
 
           {/* Optional Floating Animated Foreground Cutout */}
-          {assets?.cutout && (
+          {allowCutout !== false && assets?.cutout && (
             <div
               style={{
                 position: 'absolute',

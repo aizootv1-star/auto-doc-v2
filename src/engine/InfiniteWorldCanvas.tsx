@@ -11,7 +11,7 @@ import type { Beat, BeatsDocument, WorldPos } from '../types';
 import { getChannelTheme } from '../theme/channelThemes';
 import { resolveChannelAwarePalette } from '../theme/editorialTheme';
 import { PRAMAN_SURFACE, getPramanNicheTokens } from '../theme/pramanTokens';
-import { resolvePramanPlate } from './HeroPramanRekha';
+import { isPramanCarbonBeat } from './HeroPramanRekha';
 import { resolveShellMode, WordSyncContext } from './SceneShell';
 import { buildDeterministicTimeline } from './transitionUtils';
 
@@ -32,16 +32,16 @@ export const InfiniteWorldCanvas: React.FC<InfiniteWorldCanvasProps> = ({
     [doc.wordTimestamps, doc.captions]
   );
 
-  const overlapFrames = Math.max(0, doc.transitionFrames ?? 12);
+  // Use smooth 0.42s default travel when pan/zoom transitions engage
+  const overlapFrames = Math.max(0, doc.transitionFrames ?? Math.round(0.42 * fps));
 
-  // Cardinal edge-aligned offsets keep neighboring slots touching flush (zero dark void between beats)
+  // Monotonic strictly-forward edge-aligned steps prevent coordinate collisions across mixed cuts
   const panOffsets = useMemo<Array<[number, number]>>(
     () => [
       [width, 0],
       [0, height],
-      [-width, 0],
-      [0, height],
       [width, 0],
+      [0, height],
     ],
     [width, height]
   );
@@ -59,7 +59,6 @@ export const InfiniteWorldCanvas: React.FC<InfiniteWorldCanvasProps> = ({
           curX += dx;
           curY += dy;
         }
-        // For zoom-in and hard-cut, keep clean flush anchor (no void gap)
       }
 
       const wp: WorldPos | undefined = seg.beat.worldPos;
@@ -76,13 +75,9 @@ export const InfiniteWorldCanvas: React.FC<InfiniteWorldCanvasProps> = ({
         pos,
         bgColor:
           seg.beat.style === 'praman-rekha'
-            ? (() => {
-                const p = resolvePramanPlate(seg.beat);
-                const isCarb = seg.beat.dataPraman?.polarity
-                  ? seg.beat.dataPraman.polarity === 'carbon'
-                  : p === 'counter-flip' || p === 'redflag-strip';
-                return isCarb ? PRAMAN_SURFACE.carbon : getPramanNicheTokens(doc.channel).paperGround;
-              })()
+            ? isPramanCarbonBeat(seg.beat)
+              ? PRAMAN_SURFACE.carbon
+              : getPramanNicheTokens(doc.channel).paperGround
             : resolveChannelAwarePalette(
                 doc.channel,
                 seg.beat.zone,

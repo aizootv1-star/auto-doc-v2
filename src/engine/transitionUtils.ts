@@ -8,7 +8,6 @@ const HARD_CUT_STYLES = new Set<string>([
   'quote',
   'text-flash-cuts',
   'news-package',
-  'praman-rekha',
 ]);
 
 const ZOOM_IN_STYLES = new Set<string>([
@@ -21,6 +20,13 @@ const ZOOM_IN_STYLES = new Set<string>([
   'visual-investigation',
 ]);
 
+function isPramanCarbonCut(beat: Beat): boolean {
+  if (beat.style !== 'praman-rekha') return false;
+  if (beat.dataPraman?.polarity) return beat.dataPraman.polarity === 'carbon';
+  const plt = beat.dataPraman?.plate ?? (beat.sceneData?.plate as string | undefined);
+  return plt === 'counter-flip' || plt === 'redflag-strip';
+}
+
 function baseTransitionForBeat(beat: Beat): TransitionMode {
   if (
     beat.transitionMode === 'hard-cut' ||
@@ -28,6 +34,12 @@ function baseTransitionForBeat(beat: Beat): TransitionMode {
     beat.transitionMode === 'pan'
   ) {
     return beat.transitionMode;
+  }
+  // PRAMAN REKHA™: continuous camera pan across daylight sheets, hard-cut on carbon polarity flips!
+  if (beat.style === 'praman-rekha') {
+    if (isPramanCarbonCut(beat)) return 'hard-cut';
+    if (beat.dataPraman?.plate === 'geo-atlas' || beat.dataPraman?.reveal === 'iris') return 'zoom-in';
+    return 'pan';
   }
   if (HARD_CUT_STYLES.has(beat.style)) return 'hard-cut';
   if (ZOOM_IN_STYLES.has(beat.style)) return 'zoom-in';

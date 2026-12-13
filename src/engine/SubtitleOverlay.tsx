@@ -24,22 +24,38 @@ export const SubtitleOverlay: React.FC<SubtitleOverlayProps> = ({ captions, vari
   const chunks = useMemo<CaptionChunk[]>(() => {
     const result: CaptionChunk[] = [];
     const chunkSize = isVertical ? 4 : 6;
-    for (let i = 0; i < captions.length; i += chunkSize) {
-      const slice = captions.slice(i, i + chunkSize);
-      if (slice.length > 0) {
-        result.push({
-          words: slice,
-          startSec: slice[0].startSec,
-          endSec: slice[slice.length - 1].endSec,
-        });
+    let buf: WordTimestamp[] = [];
+    for (let i = 0; i < captions.length; i++) {
+      const w = captions[i];
+      if (buf.length > 0) {
+        const prev = buf[buf.length - 1];
+        const gap = w.startSec - prev.endSec;
+        if (buf.length >= chunkSize || gap > 0.36) {
+          result.push({
+            words: buf,
+            startSec: buf[0].startSec,
+            endSec: prev.endSec,
+          });
+          buf = [];
+        }
       }
+      buf.push(w);
+    }
+    if (buf.length > 0) {
+      result.push({
+        words: buf,
+        startSec: buf[0].startSec,
+        endSec: buf[buf.length - 1].endSec,
+      });
     }
     return result;
   }, [captions, isVertical]);
 
-  const activeChunk = chunks.find(
-    (c) => currentSec >= c.startSec - 0.05 && currentSec <= c.endSec + 0.16
-  );
+  const activeChunk = chunks.find((c, i) => {
+    const nextStart = i < chunks.length - 1 ? chunks[i + 1].startSec - 0.05 : c.endSec + 0.14;
+    const maxEnd = Math.min(c.endSec + 0.14, nextStart);
+    return currentSec >= c.startSec - 0.04 && currentSec <= maxEnd;
+  });
 
   if (!activeChunk) {
     return null;

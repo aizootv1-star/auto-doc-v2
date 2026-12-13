@@ -945,6 +945,7 @@ export const KineticHeadline: React.FC<{
     extrapolateRight: 'clamp',
   });
 
+  const isHindiHeadline = /[\u0900-\u097F]/.test(text);
   return (
     <div
       style={{
@@ -954,10 +955,11 @@ export const KineticHeadline: React.FC<{
         gap: `${Math.round(fontSize * 0.14)}px ${Math.round(fontSize * 0.24)}px`,
         fontFamily,
         fontSize,
-        lineHeight: 0.98,
-        fontWeight: 900,
+        lineHeight: isHindiHeadline ? 1.24 : 0.98,
+        letterSpacing: isHindiHeadline ? 0 : undefined,
+        fontWeight: isHindiHeadline ? 800 : 900,
         color,
-        textTransform: 'uppercase',
+        textTransform: isHindiHeadline ? 'none' : 'uppercase',
       }}
     >
       {words.map((word, idx) => {

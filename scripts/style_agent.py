@@ -55,15 +55,16 @@ def load_training_brain() -> Dict[str, Any]:
 # Concise 2026 catalog grouped by narrative fit so the AI picks purposefully
 AGENT_STYLE_CATALOG = {
     "core_vox_and_investigative": {
+        "praman-rekha": "PRAMAN REKHA™ v2.0 flagship house system: 80% Daylight Mineral Paper + 20% Matte Carbon polarity flips across 14 evidence/data/map plates",
         "2.5d": "Vox-style layered cutout, portrait hook, callouts & depth parallax (great for hooks/people/companies)",
         "2d": "Crisp animated 2D hero metric, counter, or bar comparison",
         "quote": "High-impact kinetic typography quote / dramatic statement",
-        "chapter": "Clean dark chapter divider card",
+        "chapter": "Clean carbon chapter divider card",
         "terminal": "Hacker/server/code command terminal UI",
         "saas": "Software/app product UI flythrough",
         "isometric": "Architectural/system cutaway diagram",
     },
-    "MotionPoster_2026_dark_bento": [
+    "MotionPoster_editorial_kinetics": [
         "dark-keynote", "dataviz", "news-package", "caption-news", "kino-montage",
         "city-symphony", "telestrator", "swiss-motion", "spy-titles", "art-deco",
         "pictogram-motion", "bauhaus-shapes", "flat-space-explainer", "text-flash-cuts",
@@ -180,12 +181,11 @@ def _call_gemini_style_batch(
         f"STRICT RULES:\n"
         f"1. Choose `style` ONLY from the provided STYLE_CATALOG keys/slugs.\n"
         f"2. NEVER choose these off-tone styles for serious documentary topics: {json.dumps(banned)}\n"
-        f"3. Match the narration meaning, Dopamine Loop role, and visual metaphor (e.g., use `2.5d` Vox cutout for Stakes/Head-Fake reveals—optionally with `shellMode: \"editorial\", zone: \"paper\"` on non-0 beats <=20%, "
-        f"`dark-keynote` or `dataviz` for stats, `teardown`/`blueprint`/`iso-infographic` for how-it-works mechanisms, "
-        f"`visual-investigation`/`halftone-dossier`/`security-xray` for Big-Question secrets/traps, `map-explainer`/`satellite-briefing` for geography).\n"
+        f"3. Match narration meaning, Dopamine Loop role, and PRAMAN REKHA™ v2.0 multi-niche discipline (`praman-rekha` is flagship default #119; "
+        f"pair with `2.5d` cutout hooks, `dataviz` stats, `teardown`/`blueprint`/`iso-infographic` mechanisms, "
+        f"`visual-investigation`/`halftone-dossier`/`security-xray` twists, `map-explainer`/`satellite-briefing` geography).\n"
         f"4. NEVER repeat the same `style` on two consecutive beats (check `LOCKED_NEIGHBOR_BEATS`).\n"
-        f"5. 2026 Dark-First Rule: >=80% beats MUST use `shellMode: \"dark-cinema\"` (or `\"fullbleed\"`) with `zone: \"noir\"` / `\"blueprint\"` / `\"atlas\"`. "
-        f"NEVER put `zone: \"paper\"` on beat index 0. Use `shellMode: \"editorial\"` + `zone: \"paper\"` on AT MOST 15-20% of beats.\n"
+        f"5. Daylight-Paper First Rule: >=75–80% beats use `shellMode: \"editorial\"` with `zone: \"paper\"` / `\"atlas\"` / `\"blueprint\"`, and <=25% high-impact turn beats flip to `shellMode: \"dark-cinema\"` (`zone: \"noir\"`). Beat 0 may cleanly use `editorial` `paper`.\n"
         f"6. Aim for >=4 distinct visual families across the episode.\n\n"
         f"FEW_SHOT_TRAINING_EXAMPLES:\n{json.dumps(few_shot, ensure_ascii=False)}\n\n"
         f"STYLE_CATALOG:\n{json.dumps(AGENT_STYLE_CATALOG, ensure_ascii=False)}\n\n"
@@ -299,9 +299,9 @@ def run_style_agent(
                     chosen = DATA_CORE_SAFE_REPLACEMENT[chosen]
             b["style"] = chosen
             if pick.get("shellMode") in ("dark-cinema", "fullbleed", "editorial"):
-                b["shellMode"] = "dark-cinema" if (idx == 0 and pick["shellMode"] == "editorial") else pick["shellMode"]
+                b["shellMode"] = pick["shellMode"]
             if pick.get("zone") in ("noir", "blueprint", "atlas", "paper"):
-                b["zone"] = "noir" if (idx == 0 and pick["zone"] == "paper") else pick["zone"]
+                b["zone"] = pick["zone"]
             if pick.get("reason"):
                 b["styleReason"] = str(pick["reason"])[:120]
 

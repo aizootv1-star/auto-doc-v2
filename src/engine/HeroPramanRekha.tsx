@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useId } from 'react';
 import {
   AbsoluteFill,
   Easing,
@@ -43,11 +43,15 @@ export function resolvePramanPlate(beat: Beat): PramanPlateKind {
   const sd = beat.sceneData ?? {};
   if (sd.destinations || sd.origin) return 'geo-atlas';
   if (Array.isArray(sd.steps) && sd.steps.length > 0) return 'money-trail';
-  if (beat.dataPraman?.receiptRows?.length || beat.dataPraman?.liquidSegments?.length) return 'money-trail';
+  if (beat.dataPraman?.receiptRows?.length || beat.dataPraman?.liquidSegments?.length || beat.dataPraman?.gaugeValue !== undefined) {
+    return 'money-trail';
+  }
   if (sd.leftName && sd.rightName) return 'dual-ledger';
   if (Array.isArray(sd.events) && sd.events.length > 0) return 'timeline-ledger';
   if (Array.isArray(sd.candles) || Array.isArray(sd.points) || beat.dataPraman?.series) return 'data-chart';
-  if (Array.isArray(sd.facts) || sd.stamp || sd.caseId || beat.dataPraman?.loupeExtract) return 'exhibit-loupe';
+  if (Array.isArray(sd.facts) || sd.stamp || sd.caseId || beat.dataPraman?.loupeExtract || beat.dataPraman?.newsExcerpt) {
+    return 'exhibit-loupe';
+  }
   if (Array.isArray(sd.specs) && sd.specs.length > 0) return 'mechanism-cad';
   if (Array.isArray(sd.scores) || Array.isArray(beat.dataPraman?.scores)) return 'scorecard-dna';
   if (Array.isArray(sd.actions) || Array.isArray(beat.dataPraman?.actions)) return 'aapke-liye';
@@ -60,12 +64,20 @@ export function resolvePramanPlate(beat: Beat): PramanPlateKind {
   return 'cover-monolith';
 }
 
+export function isPramanCarbonBeat(beat?: Beat): boolean {
+  if (!beat || beat.style !== 'praman-rekha') return false;
+  if (beat.dataPraman?.polarity) return beat.dataPraman.polarity === 'carbon';
+  const plate = resolvePramanPlate(beat);
+  return plate === 'counter-flip' || plate === 'redflag-strip';
+}
+
 function resolveRevealKind(beat: Beat, beatIndex: number, plate: PramanPlateKind): PramanRevealKind {
   if (beat.dataPraman?.reveal) return beat.dataPraman.reveal;
   if (plate === 'geo-atlas') return 'origami';
   if (plate === 'exhibit-loupe') return 'iris';
+  if (plate === 'dual-ledger') return 'curtain-wing';
   if (plate === 'redflag-strip') return 'flash';
-  const cycle: PramanRevealKind[] = ['rip', 'origami', 'polaroid', 'mask-swipe', 'iris'];
+  const cycle: PramanRevealKind[] = ['rip', 'origami', 'polaroid', 'mask-swipe', 'iris', 'curtain-wing', 'caliper'];
   return cycle[beatIndex % cycle.length];
 }
 
@@ -158,15 +170,16 @@ const TapeCorner: React.FC<{ style?: React.CSSProperties }> = ({ style }) => (
   />
 );
 
-/* ---------- Reusable Trained Widgets (13-Video Synthesis) ---------- */
+/* ---------- Reusable Trained Widgets (13-Video Synthesis, FPS-Normalized) ---------- */
 
-const LithoStamp: React.FC<{ text: string; delayFrames?: number; compact?: boolean }> = ({
+const LithoStamp: React.FC<{ text: string; delaySec?: number; compact?: boolean }> = ({
   text,
-  delayFrames = 26,
+  delaySec = 0.7,
   compact = false,
 }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
+  const delayFrames = Math.round(delaySec * fps);
   const s = spring({
     frame: Math.max(0, frame - delayFrames),
     fps,
@@ -197,15 +210,56 @@ const LithoStamp: React.FC<{ text: string; delayFrames?: number; compact?: boole
   );
 };
 
+const AnimatedBrushCircle: React.FC<{ color?: string; delaySec?: number }> = ({
+  color = PRAMAN_SURFACE.vermilion,
+  delaySec = 0.45,
+}) => {
+  const frame = useCurrentFrame();
+  const { fps } = useVideoConfig();
+  const f0 = Math.round(delaySec * fps);
+  const f1 = f0 + Math.max(10, Math.round(0.65 * fps));
+  const prog = interpolate(frame, [f0, f1], [0, 1], {
+    easing: Easing.out(Easing.cubic),
+    extrapolateLeft: 'clamp',
+    extrapolateRight: 'clamp',
+  });
+  const circ = 620;
+  return (
+    <svg
+      style={{ position: 'absolute', inset: -8, width: 'calc(100% + 16px)', height: 'calc(100% + 16px)', pointerEvents: 'none', zIndex: 14 }}
+      viewBox="0 0 220 90"
+      preserveAspectRatio="none"
+    >
+      <path
+        d="M 16 44 C 14 14, 70 6, 118 8 C 178 10, 212 22, 208 46 C 204 72, 162 84, 108 82 C 52 80, 14 66, 20 38"
+        fill="none"
+        stroke={color}
+        strokeWidth={3.2}
+        strokeLinecap="round"
+        strokeDasharray={circ}
+        strokeDashoffset={circ * (1 - prog)}
+        opacity={frame < f0 ? 0 : 0.92}
+      />
+    </svg>
+  );
+};
+
 const PinTetherTag: React.FC<{ text: string; color: string; isCarbon?: boolean }> = ({
   text,
   color,
   isCarbon = false,
 }) => {
   const frame = useCurrentFrame();
-  const chars = Math.max(1, Math.min(text.length, Math.floor(interpolate(frame, [4, 24], [0, text.length], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' }))));
+  const { fps } = useVideoConfig();
+  const fStart = Math.round(0.12 * fps);
+  const fEnd = Math.round(0.72 * fps);
+  const chars = Math.max(
+    1,
+    Math.min(text.length, Math.floor(interpolate(frame, [fStart, fEnd], [1, text.length], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' })))
+  );
   const typed = text.slice(0, chars);
-  const pulse = Math.sin(frame * 0.28) > 0 ? '_' : '';
+  const blinkPeriod = Math.max(4, Math.round(0.18 * fps));
+  const pulse = Math.floor(frame / blinkPeriod) % 2 === 0 ? '_' : '';
 
   return (
     <div style={{ display: 'inline-flex', alignItems: 'center', gap: 10 }}>
@@ -238,19 +292,22 @@ const PinTetherTag: React.FC<{ text: string; color: string; isCarbon?: boolean }
   );
 };
 
-const TerminalProgressStrip: React.FC<{ label: string; delayFrames?: number; isCarbon?: boolean }> = ({
+const TerminalProgressStrip: React.FC<{ label: string; delaySec?: number; isCarbon?: boolean }> = ({
   label,
-  delayFrames = 14,
+  delaySec = 0.35,
   isCarbon = true,
 }) => {
   const frame = useCurrentFrame();
-  const prog = interpolate(frame, [delayFrames, delayFrames + 36], [0, 100], {
+  const { fps } = useVideoConfig();
+  const f0 = Math.round(delaySec * fps);
+  const fEnd = f0 + Math.round(1.1 * fps);
+  const prog = interpolate(frame, [f0, fEnd], [0, 100], {
     easing: Easing.out(Easing.cubic),
     extrapolateLeft: 'clamp',
     extrapolateRight: 'clamp',
   });
   const typedCount = Math.floor(
-    interpolate(frame, [delayFrames - 6, delayFrames + 20], [1, label.length], {
+    interpolate(frame, [Math.max(0, f0 - Math.round(0.18 * fps)), f0 + Math.round(0.6 * fps)], [1, label.length], {
       extrapolateLeft: 'clamp',
       extrapolateRight: 'clamp',
     })
@@ -299,7 +356,10 @@ const SplitFlapOdometer: React.FC<{
   isCarbon?: boolean;
 }> = ({ from, to, prefix = '', suffix = '', color, fontSize, isCarbon = false }) => {
   const frame = useCurrentFrame();
-  const rawVal = interpolate(frame, [6, 42], [from, to], {
+  const { fps } = useVideoConfig();
+  const f0 = Math.round(0.18 * fps);
+  const f1 = Math.round(1.25 * fps);
+  const rawVal = interpolate(frame, [f0, f1], [from, to], {
     easing: Easing.out(Easing.cubic),
     extrapolateLeft: 'clamp',
     extrapolateRight: 'clamp',
@@ -307,7 +367,8 @@ const SplitFlapOdometer: React.FC<{
   const isFloat = Math.abs(to - Math.round(to)) > 0.01;
   const formatted = isFloat ? rawVal.toFixed(1) : Math.round(rawVal).toLocaleString('en-IN');
   const display = `${prefix}${formatted}${suffix}`;
-  const flipPhase = (frame % 4) < 2 && frame < 42 ? -1 : 0;
+  const stepUnit = Math.max(2, Math.round(fps / 15));
+  const flipPhase = Math.floor(frame / stepUnit) % 2 === 0 && frame < f1 ? -1.5 : 0;
 
   return (
     <div
@@ -322,26 +383,63 @@ const SplitFlapOdometer: React.FC<{
         transform: `translateY(${flipPhase}px)`,
       }}
     >
-      {display.split('').map((ch, idx) => (
-        <span
-          key={idx}
-          style={{
-            display: 'inline-block',
-            minWidth: ch === ' ' || ch === ',' || ch === '.' ? '0.28em' : '0.62em',
-            textAlign: 'center',
-            fontFamily: PRAMAN_FONTS.numeral,
-            fontSize,
-            lineHeight: 0.96,
-            color: ch === prefix || ch === suffix ? PRAMAN_SURFACE.vermilionBright : color,
-            backgroundColor: ch === ' ' ? 'transparent' : 'rgba(255,255,255,0.06)',
-            borderBottom: ch === ' ' ? 'none' : '1.5px solid rgba(255,255,255,0.16)',
-            padding: '2px 3px',
-          }}
-        >
-          {ch}
-        </span>
-      ))}
+      {display.split('').map((ch, idx) => {
+        const isAffix = idx < prefix.length || idx >= display.length - suffix.length;
+        return (
+          <span
+            key={idx}
+            style={{
+              display: 'inline-block',
+              minWidth: ch === ' ' || ch === ',' || ch === '.' ? '0.28em' : '0.62em',
+              textAlign: 'center',
+              fontFamily: PRAMAN_FONTS.numeral,
+              fontSize,
+              lineHeight: 0.96,
+              color: isAffix ? PRAMAN_SURFACE.vermilionBright : color,
+              backgroundColor: ch === ' ' ? 'transparent' : 'rgba(255,255,255,0.06)',
+              borderBottom: ch === ' ' ? 'none' : '1.5px solid rgba(255,255,255,0.16)',
+              padding: '2px 3px',
+            }}
+          >
+            {ch}
+          </span>
+        );
+      })}
     </div>
+  );
+};
+
+const SpeedometerGauge: React.FC<{
+  value: number;
+  max?: number;
+  label?: string;
+  signalInk: string;
+}> = ({ value, max = 100, label = 'MARGIN RISK INDEX', signalInk }) => {
+  const frame = useCurrentFrame();
+  const { fps } = useVideoConfig();
+  const prog = spring({ frame: Math.max(0, frame - Math.round(0.2 * fps)), fps, config: PRAMAN_SPRINGS.origami });
+  const ratio = Math.max(0, Math.min(1, value / Math.max(1, max)));
+  const deg = interpolate(prog * ratio, [0, 1], [-125, 125]);
+  const danger = ratio >= 0.65;
+
+  return (
+    <SpecimenSheet style={{ padding: '18px 20px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8 }}>
+      <div style={{ fontFamily: PRAMAN_FONTS.mono, fontSize: 13, fontWeight: 700, color: PRAMAN_SURFACE.inkMuted }}>
+        {label}
+      </div>
+      <svg width={220} height={135} viewBox="0 0 220 135">
+        <path d="M 30 115 A 80 80 0 0 1 190 115" fill="none" stroke={PRAMAN_SURFACE.recessed} strokeWidth={16} strokeLinecap="round" />
+        <path d="M 30 115 A 80 80 0 0 1 110 35" fill="none" stroke={signalInk} strokeWidth={16} strokeLinecap="round" />
+        <path d="M 110 35 A 80 80 0 0 1 190 115" fill="none" stroke={PRAMAN_SURFACE.vermilion} strokeWidth={16} strokeLinecap="round" />
+        <g transform={`translate(110, 115) rotate(${deg * 0.72})`}>
+          <polygon points="-4,0 4,0 0,-68" fill={PRAMAN_SURFACE.ink} />
+          <circle cx={0} cy={0} r={8} fill={danger ? PRAMAN_SURFACE.vermilion : signalInk} stroke={PRAMAN_SURFACE.ink} strokeWidth={2} />
+        </g>
+      </svg>
+      <div style={{ fontFamily: PRAMAN_FONTS.numeral, fontSize: 42, lineHeight: 0.95, color: danger ? PRAMAN_SURFACE.vermilion : signalInk }}>
+        {Math.round(value * prog)}{max === 100 ? '%' : `/${max}`}
+      </div>
+    </SpecimenSheet>
   );
 };
 
@@ -352,12 +450,11 @@ const ThermalReceiptPrinter: React.FC<{
 }> = ({ rows, stampText, signalInk }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
-  const slide = spring({ frame: Math.max(0, frame - 6), fps, config: PRAMAN_SPRINGS.caliper });
+  const slide = spring({ frame: Math.max(0, frame - Math.round(0.18 * fps)), fps, config: PRAMAN_SPRINGS.caliper });
   const offsetY = interpolate(slide, [0, 1], [-120, 0]);
 
   return (
     <div style={{ position: 'relative', overflow: 'hidden', paddingTop: 14 }}>
-      {/* Printer Slot Header */}
       <div
         style={{
           height: 16,
@@ -399,7 +496,11 @@ const ThermalReceiptPrinter: React.FC<{
           <span>VERIFIED</span>
         </div>
         {rows.slice(0, 5).map((r, i) => {
-          const itemSlide = spring({ frame: Math.max(0, frame - (10 + i * 6)), fps, config: PRAMAN_SPRINGS.caliper });
+          const itemSlide = spring({
+            frame: Math.max(0, frame - Math.round((0.25 + i * 0.16) * fps)),
+            fps,
+            config: PRAMAN_SPRINGS.caliper,
+          });
           return (
             <div
               key={i}
@@ -428,7 +529,7 @@ const ThermalReceiptPrinter: React.FC<{
         })}
         {stampText && (
           <div style={{ marginTop: 14, display: 'flex', justifyContent: 'flex-end' }}>
-            <LithoStamp text={stampText} delayFrames={34} compact />
+            <LithoStamp text={stampText} delaySec={0.95} compact />
           </div>
         )}
       </div>
@@ -442,40 +543,56 @@ const LiquidBreakdownRig: React.FC<{
 }> = ({ segments, signalInk }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
-  const fillProg = spring({ frame: Math.max(0, frame - 8), fps, config: PRAMAN_SPRINGS.origami });
+  const waveShift = Math.sin(frame / Math.max(4, fps * 0.18)) * 3;
   const palette = [PRAMAN_SURFACE.vermilion, signalInk, '#1D4E5F', '#D97724', '#165B33'];
 
   return (
-    <SpecimenSheet style={{ padding: '18px 20px', display: 'grid', gridTemplateColumns: '76px 1fr', gap: 18, alignItems: 'stretch' }}>
-      <div
-        style={{
-          border: `2px solid ${PRAMAN_SURFACE.ink}`,
-          backgroundColor: PRAMAN_SURFACE.recessed,
-          display: 'flex',
-          flexDirection: 'column-reverse',
-          overflow: 'hidden',
-          minHeight: 220,
-        }}
-      >
-        {segments.slice(0, 5).map((seg, i) => (
-          <div
-            key={i}
-            style={{
-              height: `${Math.max(8, seg.pct * fillProg)}%`,
-              backgroundColor: seg.color || palette[i % palette.length],
-              borderTop: '1.5px solid #FBF8F0',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              color: '#FBF8F0',
-              fontFamily: PRAMAN_FONTS.mono,
-              fontSize: 12,
-              fontWeight: 700,
-            }}
-          >
-            {Math.round(seg.pct)}%
-          </div>
-        ))}
+    <SpecimenSheet style={{ padding: '18px 20px', display: 'grid', gridTemplateColumns: '84px 1fr', gap: 18, alignItems: 'stretch' }}>
+      {/* Bottle/Vessel Silhouette Stack with animated meniscus */}
+      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+        <div style={{ width: 32, height: 14, border: `2px solid ${PRAMAN_SURFACE.ink}`, borderBottom: 'none', backgroundColor: PRAMAN_SURFACE.vermilion }} />
+        <div
+          style={{
+            width: 78,
+            flex: 1,
+            minHeight: 215,
+            border: `2px solid ${PRAMAN_SURFACE.ink}`,
+            borderRadius: '10px 10px 4px 4px',
+            backgroundColor: PRAMAN_SURFACE.recessed,
+            display: 'flex',
+            flexDirection: 'column-reverse',
+            overflow: 'hidden',
+            position: 'relative',
+          }}
+        >
+          {segments.slice(0, 5).map((seg, i) => {
+            const segFill = spring({
+              frame: Math.max(0, frame - Math.round((0.18 + i * 0.16) * fps)),
+              fps,
+              config: PRAMAN_SPRINGS.origami,
+            });
+            return (
+              <div
+                key={i}
+                style={{
+                  height: `${Math.max(8, seg.pct * segFill)}%`,
+                  backgroundColor: seg.color || palette[i % palette.length],
+                  borderTop: '2px solid rgba(251,248,240,0.9)',
+                  transform: `skewY(${i === segments.length - 1 ? waveShift * 0.35 : 0}deg)`,
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  color: '#FBF8F0',
+                  fontFamily: PRAMAN_FONTS.mono,
+                  fontSize: 12,
+                  fontWeight: 700,
+                }}
+              >
+                {Math.round(seg.pct)}%
+              </div>
+            );
+          })}
+        </div>
       </div>
       <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 10 }}>
         {segments.slice(0, 5).map((seg, i) => (
@@ -494,7 +611,71 @@ const LiquidBreakdownRig: React.FC<{
   );
 };
 
-/* ---------- 8 Pro Reveal Transitions Wrapper (Rip, Origami, Iris, Mask, Flash, Polaroid) ---------- */
+const NewsClippingCard: React.FC<{
+  outlet: string;
+  date?: string;
+  excerpt: string;
+  highlights?: string[];
+}> = ({ outlet, date, excerpt, highlights = [] }) => {
+  const frame = useCurrentFrame();
+  const { fps } = useVideoConfig();
+  const entry = spring({ frame, fps, config: PRAMAN_SPRINGS.origami });
+  const words = excerpt.split(/\s+/).filter(Boolean);
+  const hlLower = highlights.map((h) => h.toLowerCase());
+
+  return (
+    <SpecimenSheet
+      style={{
+        padding: '20px 24px',
+        position: 'relative',
+        transform: `rotate(${interpolate(entry, [0, 1], [-3, -0.7])}deg) scale(${interpolate(entry, [0, 1], [0.94, 1])})`,
+      }}
+    >
+      <TapeCorner style={{ top: -8, right: 24, transform: 'rotate(7deg)' }} />
+      <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: `2px solid ${PRAMAN_SURFACE.ink}`, paddingBottom: 8, marginBottom: 12 }}>
+        <span style={{ fontFamily: PRAMAN_FONTS.hindiEditorial, fontSize: 20, fontWeight: 800, color: PRAMAN_SURFACE.vermilion }}>
+          {outlet}
+        </span>
+        <span style={{ fontFamily: PRAMAN_FONTS.mono, fontSize: 13, fontWeight: 700, color: PRAMAN_SURFACE.inkMuted }}>
+          {date ?? 'ARCHIVAL CLIPPING'}
+        </span>
+      </div>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px 6px', fontSize: 21, lineHeight: 1.48, fontWeight: 600, color: PRAMAN_SURFACE.ink }}>
+        {words.map((w, idx) => {
+          const isHit = hlLower.some((h) => w.toLowerCase().includes(h));
+          const sweep = interpolate(
+            frame,
+            [Math.round(0.35 * fps) + idx * 1.5, Math.round(0.65 * fps) + idx * 1.5],
+            [0, 1],
+            { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' }
+          );
+          return (
+            <span key={idx} style={{ position: 'relative', display: 'inline-block', zIndex: 1 }}>
+              {isHit && (
+                <span
+                  style={{
+                    position: 'absolute',
+                    left: -2,
+                    right: -2,
+                    top: 2,
+                    bottom: 2,
+                    backgroundColor: PRAMAN_SURFACE.amberMark,
+                    transformOrigin: 'left center',
+                    transform: `scaleX(${sweep})`,
+                    zIndex: -1,
+                  }}
+                />
+              )}
+              {w}
+            </span>
+          );
+        })}
+      </div>
+    </SpecimenSheet>
+  );
+};
+
+/* ---------- 8 Pro Reveal Transitions Wrapper (Rip, Origami, Iris, Mask, Flash, Polaroid, Curtain-Wing, Caliper) ---------- */
 
 const RevealStage: React.FC<{
   kind: PramanRevealKind;
@@ -522,15 +703,28 @@ const RevealStage: React.FC<{
   } else if (kind === 'mask-swipe') {
     const topInset = interpolate(p, [0, 1], [100, 0], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
     clipPath = `inset(${topInset}% 0 0 0)`;
+  } else if (kind === 'curtain-wing') {
+    const curtainFrames = Math.max(3, Math.round(PRAMAN_TIMING.curtainWipeSec * fps));
+    const cp = interpolate(frame, [0, curtainFrames], [50, 0], {
+      easing: Easing.out(Easing.cubic),
+      extrapolateLeft: 'clamp',
+      extrapolateRight: 'clamp',
+    });
+    clipPath = `inset(0 ${cp}% 0 ${cp}%)`;
+  } else if (kind === 'caliper') {
+    const cal = spring({ frame, fps, config: PRAMAN_SPRINGS.caliper });
+    const hInset = interpolate(cal, [0, 1], [35, 0], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
+    clipPath = `inset(${hInset}% 0 ${hInset}% 0)`;
   } else if (kind === 'polaroid') {
     extraStyle = {
       transform: `rotate(${interpolate(p, [0, 1], [-4.5, -1.1])}deg) scale(${interpolate(p, [0, 1], [0.92, 1])})`,
     };
   }
 
+  const flashFrames = Math.max(2, Math.round(PRAMAN_TIMING.flashPulseSec * fps));
   const flashAlpha =
     kind === 'flash'
-      ? interpolate(frame, [0, PRAMAN_TIMING.flashPulseFrames], [0.82, 0], {
+      ? interpolate(frame, [0, flashFrames], [0.82, 0], {
           extrapolateLeft: 'clamp',
           extrapolateRight: 'clamp',
         })
@@ -555,7 +749,7 @@ const RevealStage: React.FC<{
   );
 };
 
-/* ---------- Hand-Drawn Marker & Animated Ink Line ---------- */
+/* ---------- Marker Headline ---------- */
 
 const MarkerHeadline: React.FC<{
   text: string;
@@ -569,7 +763,7 @@ const MarkerHeadline: React.FC<{
   const { fps } = useVideoConfig();
   const rev = useWordReveal(highlightToken ?? text, 0.2);
   const sweep = interpolate(rev, [0, 1], [0, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
-  const entry = spring({ frame: Math.max(0, frame - 4), fps, config: PRAMAN_SPRINGS.caliper });
+  const entry = spring({ frame: Math.max(0, frame - Math.round(0.1 * fps)), fps, config: PRAMAN_SPRINGS.caliper });
   const isHindi = hasDevanagari(text);
   const words = text.split(/\s+/).filter(Boolean);
   const hlLower = (highlightToken ?? '').trim().toLowerCase();
@@ -641,7 +835,18 @@ const SpecimenSheet: React.FC<{
   </div>
 );
 
-/* ---------- Upgraded Continuous 3D Map Flight (GeoLayers + Natural Earth 110m) ---------- */
+/* ---------- Upgraded Continuous 3D Map Flight (GeoLayers + Natural Earth 110m + Scoped IDs) ---------- */
+
+const EXTRA_CITY_ALIASES: Record<string, string> = {
+  'DELHI NCR': 'DELHI',
+  'NEW DELHI': 'DELHI',
+  'JAIPUR TIER-2': 'JAIPUR',
+  'BENGALURU TECH': 'BENGALURU',
+  BANGALORE: 'BENGALURU',
+  BOMBAY: 'MUMBAI',
+  CALCUTTA: 'KOLKATA',
+  MADRAS: 'CHENNAI',
+};
 
 const GeoAtlasGraphic: React.FC<{
   originInput: unknown;
@@ -649,11 +854,24 @@ const GeoAtlasGraphic: React.FC<{
   signalInk: string;
 }> = ({ originInput, destInputs, signalInk }) => {
   const frame = useCurrentFrame();
-  const { durationInFrames } = useVideoConfig();
-  const arcDraw = interpolate(frame, [8, 44], [0, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
-  const dashPhase = -(frame * 1.4);
-  const pulseRadius = 6 + ((frame % 36) / 36) * 14;
-  const pulseOpacity = 1 - (frame % 36) / 36;
+  const { fps, durationInFrames } = useVideoConfig();
+  const hatchPatternId = useId().replace(/:/g, '_');
+  const arcDraw = interpolate(frame, [Math.round(0.2 * fps), Math.round(1.35 * fps)], [0, 1], {
+    extrapolateLeft: 'clamp',
+    extrapolateRight: 'clamp',
+  });
+  const dashPhase = -(frame * (42 / Math.max(1, fps)));
+  const pulsePeriod = Math.max(12, Math.round(1.1 * fps));
+  const pulseRadius = 6 + ((frame % pulsePeriod) / pulsePeriod) * 14;
+  const pulseOpacity = 1 - (frame % pulsePeriod) / pulsePeriod;
+
+  const lookupCity = (rawLabel: string, fallback: [number, number]): [number, number] => {
+    const up = rawLabel.trim().toUpperCase();
+    const aliased = EXTRA_CITY_ALIASES[up] ?? up;
+    if (CITY_COORDS[aliased]) return CITY_COORDS[aliased];
+    const firstWord = aliased.split(/\s+/)[0];
+    return CITY_COORDS[firstWord] ?? fallback;
+  };
 
   const resolvePt = (raw: any, fallback: [number, number]): { label: string; pt: [number, number] } => {
     if (raw && typeof raw === 'object') {
@@ -661,12 +879,10 @@ const GeoAtlasGraphic: React.FC<{
       if (typeof raw.lon === 'number' && typeof raw.lat === 'number') {
         return { label, pt: projectLonLat(raw.lon, raw.lat) };
       }
-      const ll = CITY_COORDS[label] ?? CITY_COORDS[label.replace(/\s+/g, '_')] ?? fallback;
-      return { label, pt: projectLonLat(ll[0], ll[1]) };
+      return { label, pt: projectLonLat(...lookupCity(label, fallback)) };
     }
     const label = String(raw || 'MUMBAI').trim().toUpperCase();
-    const ll = CITY_COORDS[label] ?? CITY_COORDS[label.replace(/\s+/g, '_')] ?? fallback;
-    return { label, pt: projectLonLat(ll[0], ll[1]) };
+    return { label, pt: projectLonLat(...lookupCity(label, fallback)) };
   };
 
   const orig = resolvePt(originInput, [72.88, 19.08]);
@@ -711,19 +927,13 @@ const GeoAtlasGraphic: React.FC<{
           style={{ width: '100%', height: '100%', display: 'block' }}
         >
           <defs>
-            <pattern id="pramanOceanHatch" width="8" height="8" patternTransform="rotate(45 0 0)" patternUnits="userSpaceOnUse">
+            <pattern id={hatchPatternId} width="8" height="8" patternTransform="rotate(45 0 0)" patternUnits="userSpaceOnUse">
               <line x1="0" y1="0" x2="0" y2="8" stroke="rgba(21,70,192,0.12)" strokeWidth="1" />
             </pattern>
           </defs>
-          <rect x={0} y={0} width={MAP_WIDTH} height={MAP_HEIGHT} fill="url(#pramanOceanHatch)" />
+          <rect x={0} y={0} width={MAP_WIDTH} height={MAP_HEIGHT} fill={`url(#${hatchPatternId})`} />
           {WORLD_LAND_PATHS.map((d, i) => (
-            <path
-              key={i}
-              d={d}
-              fill="#DED7C8"
-              stroke="#7A7262"
-              strokeWidth={0.95}
-            />
+            <path key={i} d={d} fill="#DED7C8" stroke="#7A7262" strokeWidth={0.95} />
           ))}
           {dests.map((dest, idx) => {
             const [ox, oy] = orig.pt;
@@ -734,7 +944,7 @@ const GeoAtlasGraphic: React.FC<{
             const t = arcDraw;
             const cometX = (1 - t) * (1 - t) * ox + 2 * (1 - t) * t * mx + t * t * dx;
             const cometY = (1 - t) * (1 - t) * oy + 2 * (1 - t) * t * my + t * t * dy;
-            const destVis = frame > 14 + idx * 10;
+            const destVis = frame > Math.round((0.35 + idx * 0.25) * fps);
             return (
               <g key={dest.label}>
                 <path
@@ -745,7 +955,6 @@ const GeoAtlasGraphic: React.FC<{
                   strokeDasharray={600}
                   strokeDashoffset={600 * (1 - arcDraw)}
                 />
-                {/* Moving dashed flow accent along route */}
                 <path
                   d={`M ${ox} ${oy} Q ${mx} ${my} ${dx} ${dy}`}
                   fill="none"
@@ -755,7 +964,6 @@ const GeoAtlasGraphic: React.FC<{
                   strokeDashoffset={dashPhase}
                   opacity={arcDraw}
                 />
-                {/* Comet head */}
                 {arcDraw > 0.05 && arcDraw < 0.99 && (
                   <circle cx={cometX} cy={cometY} r={3.5} fill="#FBF8F0" stroke={col} strokeWidth={1.5} />
                 )}
@@ -786,7 +994,6 @@ const GeoAtlasGraphic: React.FC<{
               </g>
             );
           })}
-          {/* Sonar ping around origin */}
           <circle
             cx={orig.pt[0]}
             cy={orig.pt[1]}
@@ -830,7 +1037,7 @@ const GeoAtlasGraphic: React.FC<{
   );
 };
 
-/* ---------- Main HeroPramanRekha Orchestrator (14 Plates + Trained Mechanics) ---------- */
+/* ---------- Main HeroPramanRekha Orchestrator (14 Complete Plates + Trained Mechanics) ---------- */
 
 export interface HeroPramanRekhaProps {
   beat: Beat;
@@ -855,9 +1062,13 @@ export const HeroPramanRekha: React.FC<HeroPramanRekhaProps> = ({
   const sd = beat.sceneData ?? {};
   const assets = beat.resolvedAssets;
   const revealKind = resolveRevealKind(beat, beatIndex, plate);
+  const isCarbon = isPramanCarbonBeat(beat);
+  const isCrisisIsolation =
+    beat.reactionMood === 'shock' ||
+    beat.reactionMood === 'warning' ||
+    plate === 'redflag-strip' ||
+    plate === 'counter-flip';
 
-  const isDefaultCarbonPlate = plate === 'counter-flip' || plate === 'redflag-strip';
-  const isCarbon = dp.polarity ? dp.polarity === 'carbon' : isDefaultCarbonPlate;
   const guillotineProg =
     isCarbon && plate === 'counter-flip'
       ? spring({ frame, fps, config: PRAMAN_SPRINGS.guillotine })
@@ -876,16 +1087,17 @@ export const HeroPramanRekha: React.FC<HeroPramanRekhaProps> = ({
       ? Math.round(dp.progressRatio * 100)
       : Math.round(((beatIndex + interpolate(frame, [0, Math.max(1, durationInFrames)], [0.05, 1], { extrapolateRight: 'clamp' })) / Math.max(1, totalBeats)) * 100);
 
-  // Micro-beat staggered physics (0.2s–1.8s pulse so no frame stalls >2s)
+  // FPS-normalized staggered micro-beat motion (anti-static <= 2.0s threshold)
   const photoScale = interpolate(frame, [0, Math.max(1, durationInFrames)], [1.0, 1.07], {
     easing: Easing.inOut(Easing.cubic),
     extrapolateLeft: 'clamp',
     extrapolateRight: 'clamp',
   });
-  const cutoutRise = spring({ frame: Math.max(0, frame - 4), fps, config: PRAMAN_SPRINGS.caliper });
+  const cutoutRise = spring({ frame: Math.max(0, frame - Math.round(0.12 * fps)), fps, config: PRAMAN_SPRINGS.caliper });
+  const maxStaticFrames = Math.round(PRAMAN_TIMING.maxStaticHoldSec * fps);
   const punchScale =
-    durationInFrames > PRAMAN_TIMING.maxStaticHoldFrames
-      ? interpolate(frame, [PRAMAN_TIMING.maxStaticHoldFrames, PRAMAN_TIMING.maxStaticHoldFrames + 18], [1.0, 1.04], {
+    durationInFrames > maxStaticFrames
+      ? interpolate(frame, [maxStaticFrames, maxStaticFrames + Math.round(0.45 * fps)], [1.0, 1.035], {
           easing: Easing.out(Easing.cubic),
           extrapolateLeft: 'clamp',
           extrapolateRight: 'clamp',
@@ -903,9 +1115,8 @@ export const HeroPramanRekha: React.FC<HeroPramanRekhaProps> = ({
       : undefined) ??
     beat.displayText;
 
-  const rightRailReserve = isVertical ? 96 : 0;
   const stageTopPad = isVertical ? 118 : 42;
-  const stageBottomPad = Math.max(bottomSafe, isVertical ? 276 : 182);
+  const stageBottomPad = Math.max(bottomSafe, isVertical ? 286 : 182);
   const hlToken = dp.highlightPhrase ?? beat.data25d?.highlightText ?? beat.displayText?.split(/\s+/)[0];
 
   const rows =
@@ -916,18 +1127,45 @@ export const HeroPramanRekha: React.FC<HeroPramanRekhaProps> = ({
       : undefined) ??
     (Array.isArray(sd.steps)
       ? sd.steps.map((s: any) => ({ label: String(s.label ?? 'STEP'), value: String(s.value ?? s.amount ?? '—'), alert: s.kind === 'loss' }))
+      : undefined) ??
+    (Array.isArray(sd.specs)
+      ? sd.specs.map((sp: any) => ({ label: String(sp.label ?? sp.name ?? 'SPEC'), value: String(sp.value ?? 'VERIFIED'), alert: Boolean(sp.alert) }))
+      : undefined) ??
+    (Array.isArray(sd.events)
+      ? sd.events.map((ev: any) => ({ label: String(ev.year ?? ev.date ?? 'DATE'), value: String(ev.label ?? ev.title ?? 'EVENT'), alert: Boolean(ev.alert) }))
       : undefined);
 
   const hasPhoto = Boolean(assets?.photo);
   const hasCutout = beat.allowCutout !== false && Boolean(assets?.cutout);
-  const heroVisual = hasCutout ? assets?.cutout : assets?.photo;
+  const photoFilter = isCrisisIsolation
+    ? 'grayscale(1) contrast(1.22)'
+    : 'contrast(1.06) saturate(0.96)';
 
-  // Animated hand-drawn strikethrough stroke (m5 double stroke / m1 checkmark)
-  const strikeDraw = interpolate(frame, [16, 36], [0, 1], {
+  const strikeDraw = interpolate(frame, [Math.round(0.45 * fps), Math.round(1.05 * fps)], [0, 1], {
     easing: Easing.out(Easing.cubic),
     extrapolateLeft: 'clamp',
     extrapolateRight: 'clamp',
   });
+
+  const renderBreakoutCutout = (compact = false) =>
+    hasCutout && assets?.cutout ? (
+      <div
+        style={{
+          position: 'absolute',
+          right: isVertical ? 12 : 20,
+          bottom: 0,
+          height: compact ? '96%' : '115%',
+          zIndex: dp.behindHeadline ? 14 : 9,
+          display: 'flex',
+          alignItems: 'flex-end',
+          transform: `translateY(${interpolate(cutoutRise, [0, 1], [34, 0])}px)`,
+          filter: `drop-shadow(8px 0 0 ${accentAlert}) drop-shadow(0 14px 22px rgba(20,17,14,0.34))`,
+          pointerEvents: 'none',
+        }}
+      >
+        <Img src={staticFile(assets.cutout)} style={{ height: '100%', width: 'auto', objectFit: 'contain' }} />
+      </div>
+    ) : null;
 
   return (
     <AbsoluteFill
@@ -945,11 +1183,9 @@ export const HeroPramanRekha: React.FC<HeroPramanRekhaProps> = ({
         overflow: 'hidden',
       }}
     >
-      {/* Tactile Binder Punch Holes + Optional Window Sunlight Sweep */}
       <PunchHoleRail isCarbon={isCarbon} isVertical={isVertical} />
       {!isCarbon && dp.showSunSweep !== false && <SunlightShadowSweep />}
 
-      {/* Vertical Polarity Guillotine Wipe on Carbon Counter-Flip */}
       {isCarbon && plate === 'counter-flip' && guillotineProg < 0.999 && (
         <div
           style={{
@@ -964,7 +1200,7 @@ export const HeroPramanRekha: React.FC<HeroPramanRekhaProps> = ({
         />
       )}
 
-      {/* Persistent Outer Plate Edge & Ticking Register Crop Marks */}
+      {/* Outer Plate Frame & Crop Marks */}
       <div
         style={{
           position: 'absolute',
@@ -1047,33 +1283,32 @@ export const HeroPramanRekha: React.FC<HeroPramanRekhaProps> = ({
           />
         </div>
 
-        {/* PLATE CONTENT SWITCHER */}
+        {/* PLATE SWITCHER (All 14 Plates Covered Explicitly) */}
         {plate === 'fullbleed-photo' && assets?.photo ? (
           <div style={{ flex: 1, position: 'relative', border: `2px solid ${fgInk}`, overflow: 'visible' }}>
             <RevealStage kind={revealKind}>
-              <div style={{ width: '100%', height: '100%', overflow: 'hidden' }}>
+              <div style={{ width: '100%', height: '100%', overflow: 'hidden', position: 'relative' }}>
                 <Img
                   src={staticFile(assets.photo)}
-                  style={{
-                    width: '100%',
-                    height: '100%',
-                    objectFit: 'cover',
-                    transform: `scale(${photoScale})`,
-                    filter: 'contrast(1.06) saturate(0.95)',
-                  }}
+                  style={{ width: '100%', height: '100%', objectFit: 'cover', transform: `scale(${photoScale})`, filter: photoFilter }}
                 />
+                {isCrisisIsolation && (
+                  <div style={{ position: 'absolute', inset: 0, backgroundColor: 'rgba(200,50,26,0.22)', pointerEvents: 'none' }} />
+                )}
               </div>
             </RevealStage>
+            {renderBreakoutCutout()}
             <SpecimenSheet
               isCarbon={isCarbon}
               style={{
                 position: 'absolute',
                 left: isVertical ? 24 : 42,
-                right: isVertical ? 24 + rightRailReserve : undefined,
+                right: isVertical ? 24 : undefined,
                 bottom: 24,
                 maxWidth: isVertical ? undefined : 780,
                 padding: '20px 24px',
                 transform: 'rotate(-0.8deg)',
+                zIndex: 12,
               }}
             >
               <TapeCorner style={{ top: -8, right: 20, transform: 'rotate(8deg)' }} />
@@ -1122,7 +1357,7 @@ export const HeroPramanRekha: React.FC<HeroPramanRekhaProps> = ({
                 ) : null}
               </div>
               {rows && rows.length > 0 && (
-                <SpecimenSheet isCarbon={isCarbon} style={{ padding: '14px 18px', marginRight: rightRailReserve }}>
+                <SpecimenSheet isCarbon={isCarbon} style={{ padding: '14px 18px' }}>
                   {rows.slice(0, 3).map((r, i) => (
                     <div
                       key={i}
@@ -1154,7 +1389,7 @@ export const HeroPramanRekha: React.FC<HeroPramanRekhaProps> = ({
             </div>
           </div>
         ) : plate === 'counter-flip' ? (
-          <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 20, paddingRight: rightRailReserve }}>
+          <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 18, position: 'relative' }}>
             <div style={{ backgroundColor: PRAMAN_SURFACE.carbonElevated, border: '1px solid rgba(242,239,233,0.2)', padding: '18px 22px', position: 'relative' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', fontFamily: PRAMAN_FONTS.mono, fontSize: 14, color: PRAMAN_SURFACE.carbonMuted, letterSpacing: '0.08em' }}>
                 <span>PUBLIC CLAIM (ON RECORD)</span>
@@ -1162,7 +1397,6 @@ export const HeroPramanRekha: React.FC<HeroPramanRekhaProps> = ({
               </div>
               <div style={{ fontFamily: PRAMAN_FONTS.hindiEditorial, fontSize: isVertical ? 36 : 44, color: '#B3B0A8', marginTop: 8, position: 'relative', display: 'inline-block' }}>
                 {dp.strikeText ?? dp.claimText ?? sd.claimText ?? beat.displayText ?? beat.hero}
-                {/* Animated Double Pen Strikethrough L->R (m5) */}
                 <svg style={{ position: 'absolute', left: -6, right: -6, top: '38%', width: 'calc(100% + 12px)', height: 22, overflow: 'visible', pointerEvents: 'none' }} viewBox="0 0 200 22" preserveAspectRatio="none">
                   <path
                     d="M 0 7 Q 100 3 200 8"
@@ -1184,7 +1418,7 @@ export const HeroPramanRekha: React.FC<HeroPramanRekhaProps> = ({
               </div>
             </div>
             <div style={{ height: 4, width: '100%', backgroundColor: accentAlert }} />
-            <MarkerHeadline text={beat.hero} highlightToken={hlToken} color={fgInk} markBg="rgba(240,84,56,0.34)" fontSize={isVertical ? 52 : 64} />
+            <MarkerHeadline text={beat.hero} highlightToken={hlToken} color={fgInk} markBg="rgba(240,84,56,0.34)" fontSize={isVertical ? 50 : 62} />
             {dp.terminalText && <TerminalProgressStrip label={dp.terminalText} isCarbon />}
             <SpecimenSheet isCarbon style={{ padding: '20px 24px', position: 'relative' }}>
               <TapeCorner style={{ top: -8, left: 22, transform: 'rotate(-6deg)' }} />
@@ -1207,7 +1441,7 @@ export const HeroPramanRekha: React.FC<HeroPramanRekhaProps> = ({
                   />
                 </div>
               ) : primaryStat ? (
-                <div style={{ fontFamily: PRAMAN_FONTS.numeral, fontSize: isVertical ? 90 : 108, lineHeight: 0.94, color: PRAMAN_SURFACE.vermilion, marginTop: 10 }}>
+                <div style={{ fontFamily: PRAMAN_FONTS.numeral, fontSize: isVertical ? 88 : 106, lineHeight: 0.94, color: PRAMAN_SURFACE.vermilion, marginTop: 10 }}>
                   {primaryStat}
                 </div>
               ) : null}
@@ -1216,11 +1450,12 @@ export const HeroPramanRekha: React.FC<HeroPramanRekhaProps> = ({
                   {dp.counterBody ?? sd.summary}
                 </div>
               )}
+              {renderBreakoutCutout(true)}
             </SpecimenSheet>
           </div>
         ) : plate === 'exhibit-loupe' ? (
           <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: 18 }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
               <MarkerHeadline text={beat.hero} highlightToken={hlToken} color={fgInk} fontSize={isVertical ? 50 : 60} />
               {dp.tetherTag && <PinTetherTag text={dp.tetherTag} color={accentAlert} isCarbon={isCarbon} />}
             </div>
@@ -1228,60 +1463,69 @@ export const HeroPramanRekha: React.FC<HeroPramanRekhaProps> = ({
               style={{
                 flex: 1,
                 display: 'grid',
-                gridTemplateColumns: isVertical ? '1fr' : '1.15fr 0.85fr',
+                gridTemplateColumns: isVertical ? '1fr' : '1.12fr 0.88fr',
                 gap: isVertical ? 18 : 30,
                 alignItems: 'center',
               }}
             >
-              <SpecimenSheet isCarbon={isCarbon} style={{ padding: isVertical ? '22px' : '28px', position: 'relative', transform: 'rotate(-0.7deg)' }}>
-                <TapeCorner style={{ top: -8, left: 26, transform: 'rotate(-5deg)' }} />
-                <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: `1.5px solid ${PRAMAN_SURFACE.ink}`, paddingBottom: 10 }}>
-                  <span style={{ fontFamily: PRAMAN_FONTS.mono, fontSize: 14, fontWeight: 700 }}>{sd.caseId ?? 'OFFICIAL FILING RECORD'}</span>
-                  <LithoStamp text={dp.stamp ?? sd.stamp ?? 'EXH-C // PG. 47'} compact />
-                </div>
-                <div style={{ marginTop: 14, fontFamily: PRAMAN_FONTS.mono, fontSize: 15, lineHeight: 1.75, color: PRAMAN_SURFACE.inkMuted, opacity: 0.72 }}>
-                  {(rows ?? [{ label: 'FILING AUDIT', value: 'ON RECORD' }, { label: 'KEY FIGURE', value: primaryStat ?? 'VERIFIED' }])
-                    .slice(0, 4)
-                    .map((r, i) => (
-                      <div key={i} style={{ display: 'flex', justifyContent: 'space-between' }}>
-                        <span>{String(i + 1).padStart(2, '0')}. {r.label}</span>
-                        <span>{r.value}</span>
-                      </div>
-                    ))}
-                </div>
-                {/* 1.85x Optical Loupe Callout + Animated Red Circle */}
-                <div
-                  style={{
-                    marginTop: 16,
-                    border: `2.5px solid ${PRAMAN_SURFACE.ink}`,
-                    backgroundColor: PRAMAN_SURFACE.sheet,
-                    boxShadow: '8px 8px 0 rgba(20,17,14,0.2)',
-                    padding: '16px 20px',
-                    position: 'relative',
-                    transform: `translateX(${interpolate(cutoutRise, [0, 1], [-18, 0])}px)`,
-                  }}
-                >
-                  <div style={{ display: 'flex', justifyContent: 'space-between', fontFamily: PRAMAN_FONTS.mono, fontSize: 13, fontWeight: 700, color: PRAMAN_SURFACE.vermilion }}>
-                    <span>+ 1.85x OPTICAL LOUPE</span>
-                    <span>SMOKING GUN EXTRACT</span>
+              {dp.newsExcerpt ? (
+                <NewsClippingCard
+                  outlet={dp.newsOutlet ?? 'FILING RECORD'}
+                  date={dp.newsDate ?? beat.sourceCitation}
+                  excerpt={dp.newsExcerpt}
+                  highlights={dp.newsHighlights ?? (hlToken ? [hlToken] : [])}
+                />
+              ) : (
+                <SpecimenSheet isCarbon={isCarbon} style={{ padding: isVertical ? '22px' : '28px', position: 'relative', transform: 'rotate(-0.7deg)' }}>
+                  <TapeCorner style={{ top: -8, left: 26, transform: 'rotate(-5deg)' }} />
+                  <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: `1.5px solid ${PRAMAN_SURFACE.ink}`, paddingBottom: 10 }}>
+                    <span style={{ fontFamily: PRAMAN_FONTS.mono, fontSize: 14, fontWeight: 700 }}>{sd.caseId ?? 'OFFICIAL FILING RECORD'}</span>
+                    <LithoStamp text={dp.stamp ?? sd.stamp ?? 'EXH-C // PG. 47'} compact />
                   </div>
-                  <div style={{ fontSize: isVertical ? 30 : 34, fontWeight: 800, lineHeight: 1.25, color: PRAMAN_SURFACE.ink, marginTop: 6 }}>
-                    {dp.loupeExtract ?? sd.summary ?? primaryStat ?? beat.displayText ?? beat.hero}
+                  <div style={{ marginTop: 14, fontFamily: PRAMAN_FONTS.mono, fontSize: 15, lineHeight: 1.75, color: PRAMAN_SURFACE.inkMuted, opacity: 0.72 }}>
+                    {(rows ?? [{ label: 'FILING AUDIT', value: 'ON RECORD' }, { label: 'KEY FIGURE', value: primaryStat ?? 'VERIFIED' }])
+                      .slice(0, 4)
+                      .map((r, i) => (
+                        <div key={i} style={{ display: 'flex', justifyContent: 'space-between' }}>
+                          <span>{String(i + 1).padStart(2, '0')}. {r.label}</span>
+                          <span>{r.value}</span>
+                        </div>
+                      ))}
                   </div>
-                  {dp.loupeDetail && (
-                    <div style={{ fontFamily: PRAMAN_FONTS.mono, fontSize: 14, color: PRAMAN_SURFACE.ink2, marginTop: 6 }}>
-                      {dp.loupeDetail}
+                  <div
+                    style={{
+                      marginTop: 16,
+                      border: `2.5px solid ${PRAMAN_SURFACE.ink}`,
+                      backgroundColor: PRAMAN_SURFACE.sheet,
+                      boxShadow: '8px 8px 0 rgba(20,17,14,0.2)',
+                      padding: '16px 20px',
+                      position: 'relative',
+                      transform: `translateX(${interpolate(cutoutRise, [0, 1], [-18, 0])}px)`,
+                    }}
+                  >
+                    {dp.brushCircle !== false && <AnimatedBrushCircle color={accentAlert} />}
+                    <div style={{ display: 'flex', justifyContent: 'space-between', fontFamily: PRAMAN_FONTS.mono, fontSize: 13, fontWeight: 700, color: PRAMAN_SURFACE.vermilion }}>
+                      <span>+ 1.85x OPTICAL LOUPE</span>
+                      <span>SMOKING GUN EXTRACT</span>
                     </div>
-                  )}
-                </div>
-              </SpecimenSheet>
+                    <div style={{ fontSize: isVertical ? 30 : 34, fontWeight: 800, lineHeight: 1.25, color: PRAMAN_SURFACE.ink, marginTop: 6 }}>
+                      {dp.loupeExtract ?? sd.summary ?? primaryStat ?? beat.displayText ?? beat.hero}
+                    </div>
+                    {dp.loupeDetail && (
+                      <div style={{ fontFamily: PRAMAN_FONTS.mono, fontSize: 14, color: PRAMAN_SURFACE.ink2, marginTop: 6 }}>
+                        {dp.loupeDetail}
+                      </div>
+                    )}
+                  </div>
+                </SpecimenSheet>
+              )}
 
               {dp.receiptRows && dp.receiptRows.length > 0 ? (
-                <div style={{ paddingRight: rightRailReserve }}>
-                  <ThermalReceiptPrinter rows={dp.receiptRows} stampText={dp.verdictNote ?? dp.stamp} signalInk={niche.signalDay} />
-                </div>
+                <ThermalReceiptPrinter rows={dp.receiptRows} stampText={dp.verdictNote ?? dp.stamp} signalInk={niche.signalDay} />
+              ) : dp.gaugeValue !== undefined ? (
+                <SpeedometerGauge value={dp.gaugeValue} max={dp.gaugeMax} label={dp.gaugeLabel} signalInk={niche.signalDay} />
               ) : rows && rows.length > 0 ? (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 12, paddingRight: rightRailReserve }}>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
                   {rows.slice(0, 4).map((r, i) => (
                     <SpecimenSheet
                       key={i}
@@ -1313,7 +1557,6 @@ export const HeroPramanRekha: React.FC<HeroPramanRekhaProps> = ({
                 display: 'grid',
                 gridTemplateColumns: isVertical ? '1fr' : '1fr 1fr',
                 gap: isVertical ? 16 : 28,
-                paddingRight: rightRailReserve,
                 alignItems: 'stretch',
               }}
             >
@@ -1352,48 +1595,104 @@ export const HeroPramanRekha: React.FC<HeroPramanRekhaProps> = ({
                 </div>
               </SpecimenSheet>
             </div>
-            {assets?.photo && (
-              <div style={{ height: isVertical ? 320 : 220, border: `2px solid ${fgInk}`, overflow: 'hidden', marginRight: rightRailReserve }}>
+            {(assets?.photo || hasCutout) && (
+              <div style={{ height: isVertical ? 320 : 220, border: `2px solid ${fgInk}`, overflow: 'visible', position: 'relative' }}>
                 <RevealStage kind={revealKind}>
-                  <Img src={staticFile(assets.photo)} style={{ width: '100%', height: '100%', objectFit: 'cover', transform: `scale(${photoScale})`, filter: 'contrast(1.06)' }} />
+                  {assets?.photo && (
+                    <Img src={staticFile(assets.photo)} style={{ width: '100%', height: '100%', objectFit: 'cover', transform: `scale(${photoScale})`, filter: photoFilter }} />
+                  )}
                 </RevealStage>
+                {renderBreakoutCutout(true)}
               </div>
             )}
           </div>
         ) : plate === 'redflag-strip' ? (
-          <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 20, paddingRight: rightRailReserve }}>
+          <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 18 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <span style={{ fontFamily: PRAMAN_FONTS.mono, fontSize: 16, fontWeight: 700, color: accentAlert, letterSpacing: '0.09em' }}>
                 {dp.kicker ?? 'RED-FLAG REPLAY // CONTACT SHEET'}
               </span>
               <LithoStamp text={dp.stamp ?? 'RED FLAG'} compact />
             </div>
-            <MarkerHeadline text={beat.hero} highlightToken={hlToken} color={fgInk} markBg="rgba(240,84,56,0.34)" fontSize={isVertical ? 54 : 62} />
+            <MarkerHeadline text={beat.hero} highlightToken={hlToken} color={fgInk} markBg="rgba(240,84,56,0.34)" fontSize={isVertical ? 52 : 60} />
             {dp.terminalText && <TerminalProgressStrip label={dp.terminalText} isCarbon={isCarbon} />}
-            {assets?.photo && (
-              <div style={{ display: 'grid', gridTemplateColumns: isVertical ? '1fr' : '1.1fr 0.9fr', gap: 18, alignItems: 'stretch' }}>
-                <div style={{ border: `2px solid ${accentAlert}`, backgroundColor: PRAMAN_SURFACE.carbonElevated, padding: 10 }}>
-                  <div style={{ height: isVertical ? 360 : 290, overflow: 'hidden' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: isVertical || !assets?.photo ? '1fr' : '1.08fr 0.92fr', gap: 18, alignItems: 'stretch' }}>
+              {assets?.photo && (
+                <div style={{ border: `2px solid ${accentAlert}`, backgroundColor: PRAMAN_SURFACE.carbonElevated, padding: 10, position: 'relative' }}>
+                  <div style={{ height: isVertical ? 340 : 280, overflow: 'hidden', position: 'relative' }}>
                     <RevealStage kind={revealKind}>
-                      <Img src={staticFile(assets.photo)} style={{ width: '100%', height: '100%', objectFit: 'cover', transform: `scale(${photoScale})`, filter: 'contrast(1.08)' }} />
+                      <Img src={staticFile(assets.photo)} style={{ width: '100%', height: '100%', objectFit: 'cover', transform: `scale(${photoScale})`, filter: photoFilter }} />
                     </RevealStage>
+                    <div style={{ position: 'absolute', inset: 0, backgroundColor: 'rgba(200,50,26,0.22)', pointerEvents: 'none' }} />
                   </div>
+                  {renderBreakoutCutout(true)}
                   <div style={{ fontFamily: PRAMAN_FONTS.mono, fontSize: 14, color: accentAlert, marginTop: 8 }}>
                     FRAME 05 // {dp.verdictNote ?? beat.displayText ?? 'RECORD ANOMALY'}
                   </div>
                 </div>
-                {rows && rows.length > 0 && (
-                  <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 12 }}>
-                    {rows.slice(0, 3).map((r, i) => (
-                      <SpecimenSheet key={i} isCarbon style={{ padding: '16px 20px', borderLeft: `6px solid ${PRAMAN_SURFACE.vermilion}` }}>
-                        <div style={{ fontFamily: PRAMAN_FONTS.mono, fontSize: 13, color: PRAMAN_SURFACE.inkMuted }}>{r.label}</div>
-                        <div style={{ fontFamily: PRAMAN_FONTS.numeral, fontSize: 42, color: PRAMAN_SURFACE.vermilion, marginTop: 4 }}>{r.value}</div>
-                      </SpecimenSheet>
-                    ))}
+              )}
+              {rows && rows.length > 0 && (
+                <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 12 }}>
+                  {rows.slice(0, 4).map((r, i) => (
+                    <SpecimenSheet key={i} isCarbon style={{ padding: '16px 20px', borderLeft: `6px solid ${PRAMAN_SURFACE.vermilion}` }}>
+                      <div style={{ fontFamily: PRAMAN_FONTS.mono, fontSize: 13, color: PRAMAN_SURFACE.inkMuted }}>{r.label}</div>
+                      <div style={{ fontFamily: PRAMAN_FONTS.numeral, fontSize: 40, color: PRAMAN_SURFACE.vermilion, marginTop: 4 }}>{r.value}</div>
+                    </SpecimenSheet>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        ) : plate === 'timeline-ledger' ? (
+          <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 22 }}>
+            <div style={{ fontFamily: PRAMAN_FONTS.mono, fontSize: 16, fontWeight: 700, color: signalInk, letterSpacing: '0.09em' }}>
+              {dp.kicker ?? 'CHRONOLOGY // CASE TIMELINE'}
+            </div>
+            <MarkerHeadline text={beat.hero} highlightToken={hlToken} color={fgInk} fontSize={isVertical ? 54 : 62} />
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 14, borderLeft: `4px solid ${accentAlert}`, paddingLeft: 22, position: 'relative' }}>
+              {(rows ?? [{ label: 'YEAR 01', value: beat.displayText ?? beat.hero }]).slice(0, 4).map((ev, idx) => {
+                const evSlide = spring({ frame: Math.max(0, frame - Math.round((0.15 + idx * 0.16) * fps)), fps, config: PRAMAN_SPRINGS.caliper });
+                return (
+                  <SpecimenSheet
+                    key={idx}
+                    isCarbon={isCarbon}
+                    style={{
+                      padding: '16px 20px',
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      opacity: Math.min(1, evSlide * 1.4),
+                      transform: `translateX(${interpolate(evSlide, [0, 1], [-18, 0])}px)`,
+                    }}
+                  >
+                    <span style={{ fontFamily: PRAMAN_FONTS.mono, fontSize: 18, fontWeight: 800, color: accentAlert }}>{ev.label}</span>
+                    <span style={{ fontSize: isVertical ? 26 : 24, fontWeight: 700, color: PRAMAN_SURFACE.ink }}>{ev.value}</span>
+                  </SpecimenSheet>
+                );
+              })}
+            </div>
+          </div>
+        ) : plate === 'mechanism-cad' ? (
+          <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: 18 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
+              <span style={{ fontFamily: PRAMAN_FONTS.mono, fontSize: 16, fontWeight: 700, color: signalInk, letterSpacing: '0.09em' }}>
+                {dp.kicker ?? 'SYSTEM BLUEPRINT // 01-04'}
+              </span>
+              {dp.tetherTag && <PinTetherTag text={dp.tetherTag} color={signalInk} isCarbon={isCarbon} />}
+            </div>
+            <MarkerHeadline text={beat.hero} highlightToken={hlToken} color={fgInk} fontSize={isVertical ? 52 : 60} />
+            <div style={{ display: 'grid', gridTemplateColumns: isVertical ? '1fr' : '1fr 1fr', gap: 14, flex: 1, alignContent: 'center' }}>
+              {(rows ?? [{ label: 'STAGE 01', value: beat.displayText ?? 'SYSTEM ACTIVE' }]).slice(0, 4).map((sp, i) => (
+                <SpecimenSheet key={i} isCarbon={isCarbon} style={{ padding: '18px 20px', borderTop: `4px solid ${sp.alert ? accentAlert : signalInk}` }}>
+                  <div style={{ fontFamily: PRAMAN_FONTS.mono, fontSize: 13, fontWeight: 700, color: sp.alert ? accentAlert : signalInk }}>
+                    NODE {String(i + 1).padStart(2, '0')} // {sp.label}
                   </div>
-                )}
-              </div>
-            )}
+                  <div style={{ fontFamily: PRAMAN_FONTS.numeral, fontSize: 38, color: PRAMAN_SURFACE.ink, marginTop: 8 }}>
+                    {sp.value}
+                  </div>
+                </SpecimenSheet>
+              ))}
+            </div>
           </div>
         ) : (plate === 'scorecard-dna' || plate === 'aapke-liye' || plate === 'data-chart') ? (
           <div
@@ -1436,15 +1735,13 @@ export const HeroPramanRekha: React.FC<HeroPramanRekhaProps> = ({
               ) : null}
             </div>
             {dp.liquidSegments && dp.liquidSegments.length > 0 ? (
-              <div style={{ marginRight: rightRailReserve }}>
-                <LiquidBreakdownRig segments={dp.liquidSegments} signalInk={niche.signalDay} />
-              </div>
+              <LiquidBreakdownRig segments={dp.liquidSegments} signalInk={niche.signalDay} />
             ) : dp.receiptRows && dp.receiptRows.length > 0 ? (
-              <div style={{ marginRight: rightRailReserve }}>
-                <ThermalReceiptPrinter rows={dp.receiptRows} stampText={dp.stamp} signalInk={niche.signalDay} />
-              </div>
+              <ThermalReceiptPrinter rows={dp.receiptRows} stampText={dp.stamp} signalInk={niche.signalDay} />
+            ) : dp.gaugeValue !== undefined ? (
+              <SpeedometerGauge value={dp.gaugeValue} max={dp.gaugeMax} label={dp.gaugeLabel} signalInk={niche.signalDay} />
             ) : (
-              <SpecimenSheet isCarbon={isCarbon} style={{ padding: isVertical ? '26px 28px' : '22px 24px', marginRight: rightRailReserve }}>
+              <SpecimenSheet isCarbon={isCarbon} style={{ padding: isVertical ? '26px 28px' : '22px 24px' }}>
                 {plate === 'scorecard-dna' && (
                   <div style={{ display: 'flex', flexDirection: 'column', gap: isVertical ? 18 : 14 }}>
                     {(dp.scores ?? sd.scores ?? [
@@ -1497,12 +1794,24 @@ export const HeroPramanRekha: React.FC<HeroPramanRekhaProps> = ({
                 {plate === 'data-chart' && (
                   <div style={{ width: '100%' }}>
                     {(() => {
-                      const pts: Array<{ label: string; value: number }> = (dp.series ?? sd.points ?? [
-                        { label: 'Y1', value: 24 },
-                        { label: 'Y2', value: 46 },
-                        { label: 'Y3', value: 31 },
-                        { label: 'Y4', value: 84 },
-                      ]).slice(0, 6);
+                      const rawPts =
+                        dp.series ??
+                        sd.points ??
+                        (Array.isArray(sd.candles)
+                          ? sd.candles.map((c: any, idx: number) => ({
+                              label: String(c.label ?? c.date ?? `P${idx + 1}`),
+                              value: Number(c.close ?? c.value ?? c.high ?? 50),
+                            }))
+                          : null);
+                      const pts: Array<{ label: string; value: number }> = (rawPts && rawPts.length > 0
+                        ? rawPts
+                        : [
+                            { label: 'Q1', value: 24 },
+                            { label: 'Q2', value: 46 },
+                            { label: 'Q3', value: 31 },
+                            { label: 'Q4', value: 84 },
+                          ]
+                      ).slice(0, 6);
                       const maxV = Math.max(1, ...pts.map((p) => Math.abs(p.value)));
                       const coords = pts.map((p, i) => [
                         40 + (i / Math.max(1, pts.length - 1)) * 380,
@@ -1547,7 +1856,7 @@ export const HeroPramanRekha: React.FC<HeroPramanRekhaProps> = ({
             )}
           </div>
         ) : (
-          /* FLAGSHIP MONOLITH / ONE-NUMBER / MONEY-TRAIL / CAD / TIMELINE */
+          /* COVER-MONOLITH / ONE-NUMBER / MONEY-TRAIL */
           <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: 14 }}>
             <div>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
@@ -1592,15 +1901,14 @@ export const HeroPramanRekha: React.FC<HeroPramanRekhaProps> = ({
 
             {dp.terminalText && <TerminalProgressStrip label={dp.terminalText} isCarbon={isCarbon} />}
 
-            {/* Middle Stage: Aperture Photo + 2.5D Breakout Cutout + Receipt/Breakdown/Rows */}
             <div
               style={{
                 flex: 1,
-                minHeight: isVertical ? 420 : 280,
+                minHeight: isVertical ? 400 : 280,
                 display: isVertical ? 'flex' : 'grid',
                 flexDirection: isVertical ? 'column' : undefined,
                 gridTemplateColumns:
-                  !isVertical && (hasPhoto || heroVisual || dp.receiptRows || dp.liquidSegments || (rows && rows.length > 0))
+                  !isVertical && ((hasPhoto || assets?.video) && (dp.receiptRows || dp.liquidSegments || dp.gaugeValue !== undefined || (rows && rows.length > 0)))
                     ? '1.08fr 0.92fr'
                     : '1fr',
                 gap: isVertical ? 18 : 26,
@@ -1608,11 +1916,11 @@ export const HeroPramanRekha: React.FC<HeroPramanRekhaProps> = ({
                 position: 'relative',
               }}
             >
-              {(hasPhoto || heroVisual || assets?.video) && (
+              {(hasPhoto || assets?.video) ? (
                 <div
                   style={{
                     flex: isVertical ? 1 : undefined,
-                    minHeight: isVertical ? 480 : 290,
+                    minHeight: isVertical ? 460 : 290,
                     position: 'relative',
                     border: `2px solid ${fgInk}`,
                     backgroundColor: PRAMAN_SURFACE.recessed,
@@ -1637,31 +1945,16 @@ export const HeroPramanRekha: React.FC<HeroPramanRekhaProps> = ({
                             height: '100%',
                             objectFit: 'cover',
                             transform: `scale(${photoScale})`,
-                            filter: 'contrast(1.06) saturate(0.95)',
+                            filter: photoFilter,
                           }}
                         />
                       ) : null}
+                      {isCrisisIsolation && (
+                        <div style={{ position: 'absolute', inset: 0, backgroundColor: 'rgba(200,50,26,0.2)', pointerEvents: 'none' }} />
+                      )}
                     </div>
                   </RevealStage>
-                  {/* 2.5D Breakout Cutout anchored to bottom floor (breaks above border like m2/v2_palace) */}
-                  {hasCutout && assets?.cutout && (
-                    <div
-                      style={{
-                        position: 'absolute',
-                        right: isVertical ? 16 : 24,
-                        bottom: 0,
-                        height: '115%',
-                        zIndex: dp.behindHeadline ? 14 : 9,
-                        display: 'flex',
-                        alignItems: 'flex-end',
-                        transform: `translateY(${interpolate(cutoutRise, [0, 1], [34, 0])}px)`,
-                        filter: `drop-shadow(8px 0 0 ${accentAlert}) drop-shadow(0 14px 22px rgba(20,17,14,0.34))`,
-                        pointerEvents: 'none',
-                      }}
-                    >
-                      <Img src={staticFile(assets.cutout)} style={{ height: '100%', width: 'auto', objectFit: 'contain' }} />
-                    </div>
-                  )}
+                  {renderBreakoutCutout()}
                   {(dp.verdictNote || dp.stamp) && (
                     <SpecimenSheet
                       isCarbon={isCarbon}
@@ -1683,27 +1976,20 @@ export const HeroPramanRekha: React.FC<HeroPramanRekhaProps> = ({
                     </SpecimenSheet>
                   )}
                 </div>
-              )}
+              ) : hasCutout ? (
+                <div style={{ position: 'relative', minHeight: isVertical ? 360 : 280 }}>
+                  {renderBreakoutCutout()}
+                </div>
+              ) : null}
 
-              {/* Right Column: Thermal Receipt Printer OR Liquid Breakdown OR Verified Rows */}
               {dp.receiptRows && dp.receiptRows.length > 0 ? (
-                <div style={{ paddingRight: rightRailReserve }}>
-                  <ThermalReceiptPrinter rows={dp.receiptRows} stampText={dp.stamp} signalInk={niche.signalDay} />
-                </div>
+                <ThermalReceiptPrinter rows={dp.receiptRows} stampText={dp.stamp} signalInk={niche.signalDay} />
               ) : dp.liquidSegments && dp.liquidSegments.length > 0 ? (
-                <div style={{ paddingRight: rightRailReserve }}>
-                  <LiquidBreakdownRig segments={dp.liquidSegments} signalInk={niche.signalDay} />
-                </div>
+                <LiquidBreakdownRig segments={dp.liquidSegments} signalInk={niche.signalDay} />
+              ) : dp.gaugeValue !== undefined ? (
+                <SpeedometerGauge value={dp.gaugeValue} max={dp.gaugeMax} label={dp.gaugeLabel} signalInk={niche.signalDay} />
               ) : rows && rows.length > 0 ? (
-                <div
-                  style={{
-                    display: 'flex',
-                    flexDirection: 'column',
-                    justifyContent: isVertical ? 'flex-start' : 'space-between',
-                    gap: 12,
-                    paddingRight: rightRailReserve,
-                  }}
-                >
+                <div style={{ display: 'flex', flexDirection: 'column', justifyContent: isVertical ? 'flex-start' : 'space-between', gap: 12 }}>
                   {rows.slice(0, 3).map((row, idx) => (
                     <SpecimenSheet
                       key={idx}

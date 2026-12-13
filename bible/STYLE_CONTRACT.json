@@ -1,28 +1,44 @@
 {
   "version": "7.2",
+  "houseStyle": "praman-rekha",
+  "totalStyles": 119,
   "audio": {
     "primaryTtsModel": "gemini-3.8-flash-tts",
     "primaryVoice": "Enceladus",
     "fallbackTts": "edge-tts:hi-IN-MadhurNeural",
     "targetLufs": -14,
     "truePeakDb": -1.5,
-    "preRevealSilenceSec": 0.35,
+    "preRevealSilenceSec": 0.30,
+    "preRevealSilenceRangeSec": [0.24, 0.38],
     "bgmDuckDb": -21,
     "maxClimaxSubHits": 3,
     "banAutoRiserSpam": true,
-    "earshotAudioQaRequired": true
+    "earshotAudioQaRequired": true,
+    "cc0BgmTracks": ["bgm_calm.mp3", "bgm_groove.mp3", "bgm_tension.mp3", "bgm_ticking.mp3"],
+    "approvedFoleyCues": [
+      "paper_tear", "page_curl", "page_flip_fast", "stamp_slam", "typewriter_tick",
+      "splitflap_clack", "marker_brush", "brush_circle", "curtain_wipe", "whip_air_04s",
+      "shutter_snap", "coin_clink", "clock_tick", "geiger_tick", "radar_ping",
+      "glitch_burst", "sub_pulse_tight"
+    ]
   },
   "pacing": {
     "targetWordsPerSec": 2.35,
     "shortPunchSec": [1.8, 2.8],
-    "deepEvidenceSec": [4.0, 6.5],
+    "deepEvidenceSec": [3.5, 5.5],
+    "maxBeatSec": 5.5,
+    "hardFailBeatSec": 6.5,
+    "maxBeatWords": 13,
     "minWordCountStdDev": 2.5,
     "maxConsecutivePanTransitions": 2,
     "maxStaticHoldSec": 2.0,
+    "hookFirst6sMinBeats": 2,
     "hookFirst6sMinSubBeats": 3
   },
   "visuals": {
     "strategy": "remotion-cutout-first",
+    "daylightPaperRatioTarget": 0.80,
+    "carbonGuillotineMaxRatio": 0.20,
     "flowPhotosBudget": "unlimited",
     "flowCutoutSubjectsBudget": "unlimited",
     "flowHeroVideosMaxDefault": 0,
@@ -32,7 +48,7 @@
     "maxStyleIdentityPerEpisode": 16,
     "maxDossierRatio": 0.25,
     "maxFocalDisplayWords": 4,
-    "bottomSafeZonePx1080p": 188,
+    "bottomSafeZonePx1080p": 182,
     "bottomSafeZonePxVertical": 280,
     "minImageBrightness": 0.80,
     "localStillQaRequired": true,
@@ -48,7 +64,7 @@
   "qa8To10Rubric": [
     "Hook (0-10s conflict/stakes)",
     "Readability (mobile safe zone & contrast)",
-    "Motion (visual shift every <=2.5s via Remotion)",
+    "Motion (visual shift every <=2.0s via Remotion)",
     "Continuity (0ms A/V & void-free transitions)",
     "Sync (word timestamps within 0.1s)",
     "Light & Colour (vivid full-color media, zero muddy crushing)",

@@ -153,14 +153,14 @@ export function useWordReveal(targetText?: string, fallbackSec = 0.45): number {
       const candidates = expandWordCandidates(w.text);
       if (candidates.length === 0) return false;
       for (const cw of candidates) {
-        if (cleanTarget && cw.length >= 2 && cleanTarget.includes(cw)) return true;
-        if (tokens.some((tok) => cw.includes(tok) || (cw.length >= 3 && tok.includes(cw)))) return true;
+        if (cleanTarget && cw.length >= 3 && cleanTarget.includes(cw)) return true;
+        if (tokens.some((tok) => tok.length >= 3 && (cw.includes(tok) || (cw.length >= 3 && tok.includes(cw))))) return true;
       }
       return false;
     });
     if (match) {
       matched = true;
-      const maxWait = Math.round(Math.min(1.1, (durationInFrames / fps) * 0.35) * fps);
+      const maxWait = Math.round(Math.min(4.0, (durationInFrames / fps) * 0.72) * fps);
       const rawFrame = Math.max(0, Math.round((match.startSec - beatStartSec) * fps));
       triggerFrame = Math.min(rawFrame, maxWait);
     }
@@ -213,6 +213,7 @@ const DARK_CINEMA_DEFAULT_STYLES = new Set<string>([
 
 export function resolveShellMode(shellMode?: ShellMode, style?: BeatStyle): ShellMode {
   if (shellMode) return shellMode;
+  if (style === 'praman-rekha') return 'editorial';
   if (style && FULLBLEED_DEFAULT_STYLES.has(style)) return 'fullbleed';
   if (style && DARK_CINEMA_DEFAULT_STYLES.has(style)) return 'dark-cinema';
   return 'dark-cinema';

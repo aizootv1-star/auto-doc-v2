@@ -13,13 +13,14 @@ import { SceneShell, useScenePalette, useViewportMetrics } from './SceneShell';
 export const HeroChapterCard: React.FC<{
   heroTitle: string;
   zone?: ZoneMode;
+  allowCutout?: boolean;
   assets?: ResolvedAssets;
   sourceCitation?: string;
   data?: {
     actNumber?: string;
     subtitle?: string;
   };
-}> = ({ heroTitle, zone, assets, sourceCitation, data }) => {
+}> = ({ heroTitle, zone, allowCutout, assets, sourceCitation, data }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const { width, isVertical } = useViewportMetrics();
@@ -56,7 +57,7 @@ export const HeroChapterCard: React.FC<{
               gap: 18,
             }}
           >
-            {assets?.cutout && (
+            {allowCutout !== false && assets?.cutout && (
               <HalftoneCutoutFrame
                 src={staticFile(assets.cutout)}
                 width={isVertical ? 360 : 380}

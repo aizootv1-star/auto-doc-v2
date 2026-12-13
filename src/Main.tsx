@@ -20,7 +20,7 @@ import { HeroChapterCard } from './engine/HeroChapterCard';
 import { HeroTimelineScroll } from './engine/HeroTimelineScroll';
 import { HeroUnitEconomics } from './engine/HeroUnitEconomics';
 import { HeroSaasFlythrough } from './engine/HeroSaasFlythrough';
-import { HeroPramanRekha, resolvePramanPlate } from './engine/HeroPramanRekha';
+import { HeroPramanRekha, isPramanCarbonBeat } from './engine/HeroPramanRekha';
 import { MotionPoster, STYLE_TO_FAMILY } from './engine/families';
 import { BeatGridContext, SubtitleSafeContext } from './engine/SceneShell';
 import { InfiniteWorldCanvas } from './engine/InfiniteWorldCanvas';
@@ -41,6 +41,7 @@ const renderBeatScene = (beat: Beat, idx: number, total: number): React.ReactNod
           heroTitle={beat.hero}
           zone={beat.zone}
           shellMode={beat.shellMode}
+          allowCutout={beat.allowCutout}
           assets={beat.resolvedAssets}
           reactionMood={beat.reactionMood}
           sourceCitation={beat.sourceCitation}
@@ -77,6 +78,7 @@ const renderBeatScene = (beat: Beat, idx: number, total: number): React.ReactNod
           heroTitle={beat.hero}
           zone={beat.zone}
           shellMode={beat.shellMode}
+          allowCutout={beat.allowCutout}
           assets={beat.resolvedAssets}
           reactionMood={beat.reactionMood}
           sourceCitation={beat.sourceCitation}
@@ -88,6 +90,7 @@ const renderBeatScene = (beat: Beat, idx: number, total: number): React.ReactNod
         <HeroKineticQuote
           heroTitle={beat.hero}
           zone={beat.zone}
+          allowCutout={beat.allowCutout}
           assets={beat.resolvedAssets}
           sourceCitation={beat.sourceCitation}
           data={beat.dataQuote ?? { quote: beat.narration }}
@@ -188,6 +191,7 @@ const renderBeatScene = (beat: Beat, idx: number, total: number): React.ReactNod
           heroTitle={beat.hero}
           zone={beat.zone}
           shellMode={beat.shellMode}
+          allowCutout={beat.allowCutout}
           assets={beat.resolvedAssets}
           sourceCitation={beat.sourceCitation}
           data={beat.sceneData}
@@ -209,6 +213,7 @@ const renderBeatScene = (beat: Beat, idx: number, total: number): React.ReactNod
         <HeroChapterCard
           heroTitle={beat.hero}
           zone={beat.zone}
+          allowCutout={beat.allowCutout}
           assets={beat.resolvedAssets}
           sourceCitation={beat.sourceCitation}
           data={beat.sceneData}
@@ -230,6 +235,7 @@ const renderBeatScene = (beat: Beat, idx: number, total: number): React.ReactNod
           heroTitle={beat.hero}
           zone={beat.zone}
           shellMode={beat.shellMode}
+          allowCutout={beat.allowCutout}
           assets={beat.resolvedAssets}
           sourceCitation={beat.sourceCitation}
           data={beat.sceneData}
@@ -287,12 +293,7 @@ export const Main: React.FC<{ doc: BeatsDocument }> = ({ doc }) => {
   const showSubtitlesNow =
     doc.showBurnedSubtitles === true || activeBeat?.showCaptions === true;
   const activeIsPraman = activeBeat?.style === 'praman-rekha';
-  const activePramanPlate = activeIsPraman && activeBeat ? resolvePramanPlate(activeBeat) : undefined;
-  const activePramanCarbon = activeIsPraman
-    ? activeBeat?.dataPraman?.polarity
-      ? activeBeat.dataPraman.polarity === 'carbon'
-      : activePramanPlate === 'counter-flip' || activePramanPlate === 'redflag-strip'
-    : false;
+  const activePramanCarbon = Boolean(activeBeat && isPramanCarbonBeat(activeBeat));
   const subtitleVariant = !activeIsPraman
     ? 'classic'
     : activePramanCarbon

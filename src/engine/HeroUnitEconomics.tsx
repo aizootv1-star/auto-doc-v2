@@ -60,12 +60,13 @@ export const HeroUnitEconomics: React.FC<{
   heroTitle: string;
   zone?: ZoneMode;
   shellMode?: ShellMode;
+  allowCutout?: boolean;
   assets?: ResolvedAssets;
   sourceCitation?: string;
   data?: {
     steps?: EconStep[];
   };
-}> = ({ heroTitle, zone, shellMode, assets, sourceCitation, data }) => {
+}> = ({ heroTitle, zone, shellMode, allowCutout, assets, sourceCitation, data }) => {
   const palette = useScenePalette(zone, 'unitecon', shellMode);
   const { isVertical } = useViewportMetrics();
   const steps: EconStep[] = data?.steps ?? [];
@@ -93,7 +94,7 @@ export const HeroUnitEconomics: React.FC<{
               gap: isVertical ? 24 : 28,
             }}
           >
-            {assets?.cutout && isVertical && (
+            {allowCutout !== false && assets?.cutout && isVertical && (
               <HalftoneCutoutFrame
                 src={staticFile(assets.cutout)}
                 width={320}

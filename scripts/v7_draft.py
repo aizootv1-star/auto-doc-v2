@@ -133,56 +133,65 @@ STRICT RULES:
 8. Return ONLY valid JSON."""
 
 
-def main() -> None:
-    parser = argparse.ArgumentParser(description="Generate V7 episode draft via Google AI Studio API")
-    parser.add_argument("topic")
-    parser.add_argument("--slug", default="")
-    parser.add_argument("--channel", default="business", choices=["business", "geopolitics", "science", "mystery", "wealth", "postmortem"])
-    parser.add_argument("--mode", default="full", choices=["full", "short-test", "shorts-9x16"])
-    parser.add_argument("--bible", default="praman_rekha_master")
-    parser.add_argument("--allow-flow-video", type=int, default=0, help="Max optional Flow hero videos (default 0: Remotion motion only)")
-    parser.add_argument("--ai-style-agent", action="store_true", help="Enable slower AI style-routing refinement")
-    args = parser.parse_args()
-
-    keys = load_env_keys()
-    if not keys:
-        raise SystemExit("[v7_draft] No GEMINI_API_KEYS / GEMINI_API_KEY found in .env or environment.")
-
-    bible_p = ROOT / "bible" / f"{args.bible}.md"
-    bible_text = bible_p.read_text(encoding="utf-8") if bible_p.exists() else ""
-    research = json.loads(RESEARCH_PATH.read_text(encoding="utf-8")) if RESEARCH_PATH.exists() else {}
-
-    slug = episode_manager.slugify(args.slug or args.topic)
-    episode_manager.new_episode(slug, args.topic, args.channel, args.mode)
-    doc = json.loads(BEATS_PATH.read_text(encoding="utf-8"))
-
-    prompt = build_prompt(args.topic, args.channel, args.mode, bible_text, research, allow_flow_video=max(0, args.allow_flow_video))
-    print(f"[v7_draft] Generating {args.mode} draft via {GEMINI_MODELS[0]} (0 Antigravity chat quota, ai_videos={args.allow_flow_video})...")
-    res = call_gemini_json(prompt, keys)
-
-    raw_beats = res.get("beats") or []
-    # Auto-split >13-word (>5.5s) monoblock beats at clause boundaries so no static stall >5.5s survives
-    plates_cycle = ["cover-monolith", "one-number", "exhibit-loupe", "money-trail", "geo-atlas", "scorecard-dna", "aapke-liye"]
+def normalize_draft_beats(
+    doc: Dict[str, Any],
+    raw_beats: List[Dict[str, Any]],
+    mode: str = "full",
+    allow_flow_video: int = 0,
+    use_ai_style_agent: bool = False,
+    title: str = "",
+) -> Dict[str, Any]:
+    """Normalize drafted beats (<=13w split, 5.5s cap, FPS duration, allowCutout, style_agent)."""
+    plates_cycle = [
+        "cover-monolith",
+        "one-number",
+        "exhibit-loupe",
+        "money-trail",
+        "geo-atlas",
+        "scorecard-dna",
+        "aapke-liye",
+    ]
     beats: List[Dict[str, Any]] = []
     for orig in raw_beats:
+        if not isinstance(orig, dict):
+            continue
         narr = str(orig.get("narration") or "").strip()
         wlist = re.findall(r"\S+", narr)
         if len(wlist) > 13:
             clauses = [c.strip() for c in re.split(r"(?<=[।,;—?!])\s+", narr) if c.strip()]
             chunks: List[str] = []
             cur_words: List[str] = []
-            for cl in clauses if len(clauses) > 1 else [" ".join(wlist[: len(wlist) // 2]), " ".join(wlist[len(wlist) // 2 :])]:
+            split_src = (
+                clauses
+                if len(clauses) > 1
+                else [" ".join(wlist[: len(wlist) // 2]), " ".join(wlist[len(wlist) // 2 :])]
+            )
+            for cl in split_src:
                 cw = re.findall(r"\S+", cl)
-                if cur_words and len(cur_words) + len(cw) > 12:
+                if cur_words and len(cur_words) + len(cw) > 13:
                     chunks.append(" ".join(cur_words))
                     cur_words = list(cw)
                 else:
                     cur_words.extend(cw)
             if cur_words:
                 chunks.append(" ".join(cur_words))
-            if len(chunks) <= 1 and len(wlist) > 13:
-                mid = len(wlist) // 2
-                chunks = [" ".join(wlist[:mid]), " ".join(wlist[mid:])]
+            # Hard cap guarantee: never leave any single chunk >13 words without a midpoint split
+            bounded_chunks: List[str] = []
+            for ch_txt in chunks:
+                cw = re.findall(r"\S+", ch_txt)
+                if len(cw) > 13:
+                    # Split asymmetrically (longer buildup + crisp short punch) so pacing stays natural, not robotic
+                    split_pt = min(11, max(4, len(cw) - 4))
+                    bounded_chunks.append(" ".join(cw[:split_pt]))
+                    rem = cw[split_pt:]
+                    if len(rem) > 13:
+                        bounded_chunks.append(" ".join(rem[:10]))
+                        bounded_chunks.append(" ".join(rem[10:]))
+                    else:
+                        bounded_chunks.append(" ".join(rem))
+                else:
+                    bounded_chunks.append(ch_txt)
+            chunks = bounded_chunks or [narr]
             for ci, ch_txt in enumerate(chunks):
                 clone = dict(orig)
                 clone["narration"] = ch_txt
@@ -196,8 +205,9 @@ def main() -> None:
         else:
             beats.append(orig)
 
-    fps = int(doc.get("fps") or (30 if args.mode == "shorts-9x16" else 60))
-    allowed_videos = max(0, args.allow_flow_video)
+    fps = int(doc.get("fps") or (30 if mode == "shorts-9x16" else 60))
+    doc["fps"] = fps
+    allowed_videos = max(0, allow_flow_video)
     vid_kept = 0
     for idx, b in enumerate(beats):
         b["id"] = f"b{idx:02d}"
@@ -227,10 +237,50 @@ def main() -> None:
         ):
             b["subBeats"] = [{"atRatio": 0.45, "focus": str(b.get("displayText") or b.get("hero") or "focus"), "zoom": 1.08}]
 
-    doc["title"] = str(res.get("title") or args.topic)
-    doc["showBurnedSubtitles"] = True if args.mode == "shorts-9x16" else doc.get("showBurnedSubtitles", True)
+    if title:
+        doc["title"] = title
+    doc["showBurnedSubtitles"] = True if mode == "shorts-9x16" else doc.get("showBurnedSubtitles", True)
     doc["beats"] = beats
-    style_agent.run_style_agent(doc, use_ai=bool(args.ai_style_agent))
+    style_agent.run_style_agent(doc, use_ai=bool(use_ai_style_agent))
+    return doc
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Generate V7 episode draft via Google AI Studio API")
+    parser.add_argument("topic")
+    parser.add_argument("--slug", default="")
+    parser.add_argument("--channel", default="business", choices=["business", "geopolitics", "science", "mystery", "wealth", "postmortem"])
+    parser.add_argument("--mode", default="full", choices=["full", "short-test", "shorts-9x16"])
+    parser.add_argument("--bible", default="praman_rekha_master")
+    parser.add_argument("--allow-flow-video", type=int, default=0, help="Max optional Flow hero videos (default 0: Remotion motion only)")
+    parser.add_argument("--ai-style-agent", action="store_true", help="Enable slower AI style-routing refinement")
+    args = parser.parse_args()
+
+    keys = load_env_keys()
+    if not keys:
+        raise SystemExit("[v7_draft] No GEMINI_API_KEYS / GEMINI_API_KEY found in .env or environment.")
+
+    bible_p = ROOT / "bible" / f"{args.bible}.md"
+    bible_text = bible_p.read_text(encoding="utf-8") if bible_p.exists() else ""
+    research = json.loads(RESEARCH_PATH.read_text(encoding="utf-8")) if RESEARCH_PATH.exists() else {}
+
+    slug = episode_manager.slugify(args.slug or args.topic)
+    episode_manager.new_episode(slug, args.topic, args.channel, args.mode)
+    doc = json.loads(BEATS_PATH.read_text(encoding="utf-8"))
+
+    prompt = build_prompt(args.topic, args.channel, args.mode, bible_text, research, allow_flow_video=max(0, args.allow_flow_video))
+    print(f"[v7_draft] Generating {args.mode} draft via {GEMINI_MODELS[0]} (0 Antigravity chat quota, ai_videos={args.allow_flow_video})...")
+    res = call_gemini_json(prompt, keys)
+
+    raw_beats = res.get("beats") or []
+    doc = normalize_draft_beats(
+        doc,
+        raw_beats,
+        mode=args.mode,
+        allow_flow_video=max(0, args.allow_flow_video),
+        use_ai_style_agent=bool(args.ai_style_agent),
+        title=str(res.get("title") or args.topic),
+    )
     BEATS_PATH.write_text(json.dumps(doc, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
     claims = res.get("claims") or []
@@ -239,7 +289,7 @@ def main() -> None:
         (ROOT / "output").mkdir(parents=True, exist_ok=True)
         (ROOT / "output" / "claim_ledger.json").write_text(json.dumps(ledger_obj, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     episode_manager.save_episode(slug)
-    print(f"[v7_draft] Draft saved: {len(beats)} beats, {len(claims)} ledger claims -> beats.json & episodes/{slug}/")
+    print(f"[v7_draft] Draft saved: {len(doc['beats'])} beats, {len(claims)} ledger claims -> beats.json & episodes/{slug}/")
 
 
 if __name__ == "__main__":

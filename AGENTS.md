@@ -14,6 +14,7 @@
 2. `python3 scripts/episode_manager.py new <slug> --channel <niche> --mode <full|short-test|shorts-9x16>` — Archives any active episode into `episodes/<slug>/` before starting fresh.
 3. `python3 scripts/web_research.py "<topic>"` — Gather live factual brief into `output/research_brief.json`.
 4. `python3 scripts/v7_draft.py "<topic>" --slug <slug> --channel <niche> --mode <mode> --bible praman_rekha_master` — Uses your **Google AI Studio API keys** (`GEMINI_API_KEYS`, 0 Antigravity chat quota!) + `bible/` Style Bibles + `style_agent.py` to craft `beats.json` (`0` AI video by default, `<= 13` words & `<= 5.5s` per beat).
+   - *External Multi-AI Zero-Quota Mode (`sync/`):* Alternatively run **`sync/02_AI_MODE_CARBON_SCOUT.md`** (`AI Mode 4 Carbon`) + **`sync/03_GEMINI_NEON_GEM_SHOWRUNNER.md`** (`Gemini Neon` Jio Pro) -> `python3 scripts/bridge_import.py --input <file> --verify`.
 5. `python3 scripts/flow_manifest.py extract --max-hero-videos 0` — Extracts Flow backdrop & isolated cutout prompts (`output/flow_batch_prompts.txt`).
    - Generate via `deepx-google-flow` batch → download into a folder → `python3 scripts/flow_manifest.py ingest <folder>`.
 6. `bash scripts/run_gates.sh episodes/<slug> beats.json && node scripts/watchdog_check.js --pre-cloud && bash scripts/local_still_qa.sh` — Validates copy, ledger, schema, and renders 3 local verification PNGs before cloud dispatch.

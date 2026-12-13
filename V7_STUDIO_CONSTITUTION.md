@@ -10,9 +10,11 @@
    ```bash
    python3 scripts/web_research.py "Your Topic Here"
    ```
-3. **Draft Episode via AI Studio Keys (0 Antigravity Chat Quota, 0 AI Video Default):**
+3. **Draft Episode via AI Studio Keys OR Browser Multi-AI Sync (`sync/`):**
    ```bash
    python3 scripts/v7_draft.py "Your Topic Here" --slug my-topic --channel business --mode full --bible praman_rekha_master
+   # OR import Gemini Neon + AI Mode 4 Carbon output directly (0 Antigravity quota):
+   python3 scripts/bridge_import.py --input tmp/gemini_out.md --verify
    ```
 4. **Extract & Run Google Flow Photo/Cutout Batch (Unlimited Photos & Subjects, 0 Video Credits):**
    ```bash

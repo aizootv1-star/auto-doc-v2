@@ -210,8 +210,21 @@ def route_document_styles(
     max_carbon = max(1, math.floor(n * 0.25))
     carbon_used = 0
     prev_style = ""
+    prev_style_key = ""
     recent_styles: List[str] = []
     style_counts: Dict[str, int] = {}
+    praman_plates = [
+        "cover-monolith",
+        "one-number",
+        "exhibit-loupe",
+        "money-trail",
+        "geo-atlas",
+        "timeline-ledger",
+        "mechanism-cad",
+        "counter-flip",
+        "scorecard-dna",
+        "aapke-liye",
+    ]
 
     default_zone = (
         "atlas" if channel == "geopolitics"
@@ -220,6 +233,9 @@ def route_document_styles(
 
     for idx, beat in enumerate(beats):
         cur_style = str(beat.get("style") or "")
+        dp_cur = beat.get("dataPraman") or {}
+        cur_plate = str(dp_cur.get("plate") or (beat.get("sceneData") or {}).get("plate") or "cover-monolith")
+        cur_key = f"praman-rekha:{cur_plate}" if cur_style == "praman-rekha" else cur_style
         locked_fn = DATA_LOCKED_CORE.get(cur_style)
         is_locked = bool(locked_fn and locked_fn(beat))
 
@@ -238,17 +254,30 @@ def route_document_styles(
                 key=lambda c: (1 if c in recent_styles[-3:] else 0, style_counts.get(c, 0), valid_cands.index(c)),
             )
             beat["style"] = chosen
-        elif cur_style == prev_style:
-            # Break accidental consecutive style repeat cleanly
-            candidates = list(pools.get("data", []))
-            valid_cands = [c for c in candidates if c != prev_style and c not in DATA_LOCKED_CORE]
-            alt = min(
-                valid_cands,
-                key=lambda c: (1 if c in recent_styles[-3:] else 0, style_counts.get(c, 0)),
-            ) if valid_cands else "dark-keynote"
-            beat["style"] = alt
+        elif cur_key == prev_style_key:
+            if cur_style == "praman-rekha":
+                alt_plates = [p for p in praman_plates if p != cur_plate]
+                new_plate = alt_plates[idx % len(alt_plates)]
+                dp_next = dict(dp_cur)
+                dp_next["plate"] = new_plate
+                beat["dataPraman"] = dp_next
+            else:
+                # Break accidental consecutive non-praman style repeat cleanly
+                candidates = list(pools.get("data", []))
+                valid_cands = [c for c in candidates if c != prev_style and c not in DATA_LOCKED_CORE]
+                alt = min(
+                    valid_cands,
+                    key=lambda c: (1 if c in recent_styles[-3:] else 0, style_counts.get(c, 0)),
+                ) if valid_cands else "dark-keynote"
+                beat["style"] = alt
 
         prev_style = str(beat["style"])
+        if prev_style == "praman-rekha":
+            dp_fin = beat.get("dataPraman") or {}
+            plt_fin = str(dp_fin.get("plate") or (beat.get("sceneData") or {}).get("plate") or "cover-monolith")
+            prev_style_key = f"praman-rekha:{plt_fin}"
+        else:
+            prev_style_key = prev_style
         recent_styles.append(prev_style)
         style_counts[prev_style] = style_counts.get(prev_style, 0) + 1
 

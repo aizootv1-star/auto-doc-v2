@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>PRAMAN REKHA™ v2.0 — Multi-AI Studio Launchpad</title>
+<style>
+  :root {
+    --paper: #F2EDE2;
+    --sheet: #FBF8F0;
+    --carbon: #111215;
+    --ink: #14110E;
+    --vermilion: #C8321A;
+    --teal: #1D4E5F;
+    --amber: #F2B31B;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 16px;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+  .wrap { max-width: 880px; margin: 0 auto; }
+  .header {
+    background: var(--sheet);
+    border: 2px solid var(--ink);
+    box-shadow: 5px 5px 0 var(--ink);
+    padding: 16px;
+    margin-bottom: 16px;
+  }
+  .kicker { font-size: 11px; font-weight: 800; letter-spacing: 1.5px; color: var(--vermilion); text-transform: uppercase; }
+  h1 { margin: 4px 0 6px; font-size: 22px; }
+  .sub { font-size: 13px; color: #4A443B; margin: 0; }
+  .tabs-bar { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  a.btn, button {
+    appearance: none;
+    cursor: pointer;
+    border: 1.5px solid var(--ink);
+    box-shadow: 3px 3px 0 var(--ink);
+    background: var(--sheet);
+    color: var(--ink);
+    font-weight: 700;
+    font-size: 13px;
+    padding: 8px 12px;
+    text-decoration: none;
+    display: inline-block;
+  }
+  a.btn.primary, button.primary { background: var(--vermilion); color: #FFFDF8; }
+  a.btn.dark, button.dark { background: var(--carbon); color: #F5F0E5; }
+  .card {
+    background: var(--sheet);
+    border: 1.5px solid var(--ink);
+    box-shadow: 4px 4px 0 var(--ink);
+    padding: 14px;
+    margin-bottom: 14px;
+  }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+  @media (max-width: 600px) { .row { grid-template-columns: 1fr; } }
+  label { display: block; font-size: 12px; font-weight: 700; margin-bottom: 4px; color: var(--teal); }
+  input, select, textarea {
+    width: 100%;
+    padding: 9px;
+    border: 1.5px solid var(--ink);
+    background: #FFFDF8;
+    color: var(--ink);
+    font-size: 14px;
+  }
+  textarea { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; min-height: 110px; }
+  .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  .status {
+    margin-top: 10px;
+    padding: 10px;
+    background: #EFE9DA;
+    border-left: 4px solid var(--teal);
+    font-size: 12px;
+    white-space: pre-wrap;
+    font-family: ui-monospace, monospace;
+  }
+  .status.fail { border-left-color: var(--vermilion); background: #FCE8E4; }
+  .cmd {
+    background: var(--carbon);
+    color: #F5F0E5;
+    padding: 10px;
+    font-family: ui-monospace, monospace;
+    font-size: 12px;
+    overflow-x: auto;
+    margin-top: 8px;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="header">
+    <div class="kicker">V7.2 PRAMAN REKHA™ · ZERO-QUOTA STUDIO HUB</div>
+    <h1>Multi-AI Orchestrator &amp; Prompt Launchpad</h1>
+    <p class="sub">Run 2–3 light tabs in waves: AI Mode 4 Carbon -> Gemini Skill -> Flow Nano Banana 3 + ChatGPT -> bridge_import.py</p>
+    <div class="tabs-bar">
+      <a class="btn primary" href="https://www.google.com/search?udm=50" target="_blank" rel="noopener">1. AI Mode (4 Carbon)</a>
+      <a class="btn dark" href="https://gemini.google.com/app" target="_blank" rel="noopener">2. Gemini App</a>
+      <a class="btn" href="https://gemini.google.com/scheduled" target="_blank" rel="noopener">Scheduled Radar</a>
+      <a class="btn" href="https://gemini.google.com/customize/skills" target="_blank" rel="noopener">Gemini Skills</a>
+      <a class="btn primary" href="https://flow.google.com/" target="_blank" rel="noopener">3. Google Flow</a>
+      <a class="btn" href="https://chatgpt.com/" target="_blank" rel="noopener">4. ChatGPT Critic</a>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="row">
+      <div>
+        <label for="topic">Episode Topic + Core Angle</label>
+        <input id="topic" value="RBI UPI RuPay Credit Fee Contradiction FY26" />
+      </div>
+      <div>
+        <label for="slug">Episode Slug (kebab-case)</label>
+        <input id="slug" value="upi-credit-fee-2026" />
+      </div>
+    </div>
+    <div class="row">
+      <div>
+        <label for="channel">Channel Niche</label>
+        <select id="channel">
+          <option value="business">business</option>
+          <option value="geopolitics">geopolitics</option>
+          <option value="science">science</option>
+          <option value="mystery">mystery</option>
+          <option value="wealth">wealth</option>
+          <option value="postmortem">postmortem</option>
+        </select>
+      </div>
+      <div>
+        <label for="mode">Video Format</label>
+        <select id="mode">
+          <option value="shorts-9x16">shorts-9x16 (9–14 beats)</option>
+          <option value="full">full (25–50 beats)</option>
+        </select>
+      </div>
+    </div>
+    <div class="actions">
+      <button class="primary" onclick="copyPrompt('aimode')">Copy AI Mode 4 Carbon Prompt</button>
+      <button class="dark" onclick="copyPrompt('deep')">Copy Gemini Deep Research</button>
+      <button class="primary" onclick="copyPrompt('gemini')">Copy Gemini Showrunner Turn</button>
+      <button onclick="copyPrompt('chatgpt')">Copy ChatGPT Hook Audit</button>
+    </div>
+    <div id="copyMsg" class="status">Tap any button above to generate &amp; copy the synced prompt for that tab.</div>
+  </div>
+
+  <div class="card">
+    <label for="jsonCheck">Pre-Import JSON Sanity Check (Paste Gemini beats.json before saving to tmp/gemini_out.md)</label>
+    <textarea id="jsonCheck" placeholder='Paste raw Gemini ```json output here to verify word count <= 13w, stdDev >= 2.5, and banned SFX/tags...'></textarea>
+    <div class="actions">
+      <button class="dark" onclick="validateJson()">Check Beats Rhythm &amp; Rules</button>
+    </div>
+    <div id="qaOut" class="status">Waiting for beats JSON...</div>
+    <div class="cmd">python3 scripts/bridge_import.py --input tmp/gemini_out.md --verify</div>
+  </div>
+</div>
+
+<script>
+function cfg() {
+  return {
+    topic: document.getElementById('topic').value.trim() || 'Untitled Topic',
+    slug: document.getElementById('slug').value.trim() || 'episode-01',
+    channel: document.getElementById('channel').value,
+    mode: document.getElementById('mode').value
+  };
+}
+
+function buildPrompts(c) {
+  return {
+    aimode: `Research topic using File Method ("कागज़ बोलते हैं"): "${c.topic}".
+Select primary filings (SEBI, RBI, MCA/ROC, NCLT, SEC, annual reports, court orders).
+Find ONE NUMBER, Popular Myth vs Document Contradiction, timeline, unit economics per ₹100/$100, and exact source URLs/page locators.
+Return ONLY one fenced json block:
+{"episode":"${c.slug}","oneNumber":"...","contradiction":{"popular":"...","document":"..."},"claims":[{"id":"C01","beat":"b00","text":"...","type":"number","value":"...","framing":"fact","sensitive":false,"confidence":"high","sources":[{"kind":"primary","title":"...","url":"https://...","locator":"p.12","retrieved":"2026-12-13"}]}]}`,
+    deep: `Run Deep Research for a documentary dossier on: "${c.topic}" (niche: ${c.channel}).
+Cross-check 100+ credible sources and extract: (1) primary regulator/corporate filings with exact numbers & dates, (2) two-document contradictions, (3) geographic/entity corridors if applicable, (4) full URL + page/section citations. Zero speculation.`,
+    gemini: `Use praman-rekha-showrunner skill. Build a ${c.mode} episode JSON from the attached verified claim ledger for channel="${c.channel}", slug="${c.slug}".
+Mandatory: ${c.mode === 'shorts-9x16' ? '9-14 beats' : '25-50 beats'}, EVERY narration <= 13 words (tag-free Devanagari + English nouns), asymmetric wordCount stdDev >= 2.6, 80% Daylight Paper / <=20% Carbon counter-flip, rotate dataPraman plates & 17 Foley cues without repeats, set allowCutout: true + flowPhotoPrompt/flowCutoutPrompt, ZERO flowVideoPrompt. Return ONE fenced json block only.`,
+    chatgpt: `Brutally audit this Hindi/Hinglish documentary script & beats JSON:
+1. First 6.5s (b00-b01): sharpen One Number & stakes (<=12 words/beat).
+2. Flag any dull/Wikipedia consecutive beats & give a sharper Head-Fake line.
+3. Strip textbook Hindi or hype words.
+4. Ensure every displayText is <=4 words without repeating narration.
+5. Give 3 high-CTR Titles + 3 clean 2-element Thumbnail concepts.`
+  };
+}
+
+async function copyPrompt(kind) {
+  const txt = buildPrompts(cfg())[kind];
+  const el = document.getElementById('copyMsg');
+  try {
+    await navigator.clipboard.writeText(txt);
+    el.textContent = 'Copied ' + kind.toUpperCase() + ' prompt (' + txt.length + ' chars):\n\n' + txt;
+  } catch (_) {
+    el.textContent = 'Select & copy manually:\n\n' + txt;
+  }
+}
+
+function validateJson() {
+  const out = document.getElementById('qaOut');
+  let raw = document.getElementById('jsonCheck').value.trim();
+  const m = raw.match(/```(?:json)?\s*([\s\S]*?)```/i);
+  if (m) raw = m[1].trim();
+  try {
+    const obj = JSON.parse(raw);
+    const beats = obj.beats || [];
+    if (!beats.length) throw new Error('No beats[] array found.');
+    const counts = beats.map(b => (b.narration || '').trim().split(/\s+/).filter(Boolean).length);
+    const mean = counts.reduce((a, b) => a + b, 0) / counts.length;
+    const std = Math.sqrt(counts.reduce((a, b) => a + (b - mean) ** 2, 0) / counts.length);
+    const over13 = beats.filter((b, i) => counts[i] > 13).map(b => b.id || '?');
+    const tags = beats.filter(b => /[*#`]|\[[^\]]*\]/.test(b.narration || '')).map(b => b.id || '?');
+    const risers = beats.filter(b => /tension_riser|sub_bass_boom/.test(b.sfx || '')).map(b => b.id || '?');
+    const msgs = [
+      'Beats: ' + beats.length + ' | Word counts: [' + counts.join(', ') + ']',
+      'Rhythm stdDev: ' + std.toFixed(2) + (std >= 2.5 ? ' (PASS >= 2.5)' : ' (LOW < 2.5 - mix short 3-5w & 10-12w beats!)'),
+      'Beats >13 words: ' + (over13.length ? over13.join(', ') + ' (bridge_import will auto-split)' : 'None (PASS)'),
+      'Markdown/Brackets: ' + (tags.length ? tags.join(', ') : 'None (PASS)'),
+      'Banned SFX: ' + (risers.length ? risers.join(', ') + ' (bridge_import will remap)' : 'None (PASS)')
+    ];
+    out.className = 'status' + (std < 2.5 ? ' fail' : '');
+    out.textContent = msgs.join('\n');
+  } catch (e) {
+    out.className = 'status fail';
+    out.textContent = 'Parse Error: ' + e.message;
+  }
+}
+</script>
+</body>
+</html>

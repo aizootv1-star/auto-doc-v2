@@ -9,4 +9,5 @@ Use your browser shortcuts + Jio Gemini Pro + 2 Google accounts so **Antigravity
 4. **ChatGPT (`chatgpt.com`)**: 5-point Retention & Title/Thumbnail Red-Team Critic -> `sync/04_CHATGPT_REDTEAM_CRITIC.md`.
 5. **Google Flow (`flow.google.com`, Acc 1 + Acc 2)**: Unlimited `flowPhotoPrompt` backdrops + `flowCutoutPrompt` subjects (`0` AI video credits).
 6. **Zero-Quota Local Bridge (`scripts/bridge_import.py`)**: Auto-repairs raw Gemini / AI Mode markdown/JSON outputs (`<=13` words split, `17` canonical Foley cues, zero duplicates, `allowCutout: true`) and runs all Watchdog + Content gates in `<3s`.
-7. **Antigravity + `5–20` GitHub Cloud PCs**: `local_still_qa.sh` visual inspection -> `ship_and_fetch.sh` -> final `1080p`/4K MP4 + `THUMB_A/B/C` QA -> `sync/05_ONE_TAP_SYNC_WORKFLOW.md`.
+7. **2–3 Tab Browser Operator + Launchpad**: Open `sync/studio_launchpad.html` in AntiGem browser + follow `sync/06_MULTI_TAB_AUTOPILOT.md` (`browser-operator` team + light-tab `block: ["media", "trackers"]` + Gemini `Deep Research` / `Canvas` / `Drive PDFs` extraction).
+8. **Antigravity + `5–20` GitHub Cloud PCs**: `local_still_qa.sh` visual inspection -> `ship_and_fetch.sh` -> final `1080p`/4K MP4 + `THUMB_A/B/C` QA -> `sync/05_ONE_TAP_SYNC_WORKFLOW.md`.

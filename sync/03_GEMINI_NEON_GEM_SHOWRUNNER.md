@@ -1,6 +1,7 @@
 # 03 · Gemini Web (`praman-rekha-showrunner` Skill) — PRAMAN REKHA™ v2.0 Showrunner
 
 > **Status:** Installed in Jio Gemini Pro Acc 1 (`gemini.google.com/customize/skills`) as **`praman-rekha-showrunner`** via `sync/SKILL.md` (Google migrated Gems -> **Skills**). For Account 2, upload `sync/SKILL.md` once under **Customize -> Skills -> Create -> Upload**!
+> **Power Tips ("Gemini Full Nichod"):** Use **Deep Research** for 100+ source episode dossiers, attach Annual/SEBI/RBI **PDFs via `+` (Drive/Files)** for exact page citations, and toggle **Canvas** for fast side-by-side Hinglish hook tightening.
 
 ## A. Installed Skill Source (`sync/SKILL.md`)
 ```text

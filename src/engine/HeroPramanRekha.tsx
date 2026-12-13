@@ -894,14 +894,16 @@ const GeoAtlasGraphic: React.FC<{
   const ys = allPts.map((p) => p[1]);
   const cx = (Math.min(...xs) + Math.max(...xs)) / 2;
   const cy = (Math.min(...ys) + Math.max(...ys)) / 2;
-  const baseSpanX = Math.max(220, (Math.max(...xs) - Math.min(...xs)) * 2.1);
-  const baseSpanY = Math.max(160, (Math.max(...ys) - Math.min(...ys)) * 2.3);
-  const zoomFactor = interpolate(frame, [0, Math.max(1, durationInFrames)], [1.04, 0.88], {
+  const spanX = Math.max(1, Math.max(...xs) - Math.min(...xs));
+  const spanY = Math.max(1, Math.max(...ys) - Math.min(...ys));
+  const baseSpanX = Math.max(260, spanX * 2.55);
+  const baseSpanY = Math.max(180, spanY * 2.55);
+  const zoomFactor = interpolate(frame, [0, Math.max(1, durationInFrames)], [1.04, 0.95], {
     easing: Easing.inOut(Easing.cubic),
     extrapolateLeft: 'clamp',
     extrapolateRight: 'clamp',
   });
-  const panShift = interpolate(frame, [0, Math.max(1, durationInFrames)], [-8, 8], {
+  const panShift = interpolate(frame, [0, Math.max(1, durationInFrames)], [-4, 4], {
     extrapolateLeft: 'clamp',
     extrapolateRight: 'clamp',
   });
@@ -916,14 +918,14 @@ const GeoAtlasGraphic: React.FC<{
         style={{
           width: '100%',
           height: '100%',
-          transform: `perspective(1000px) rotateX(${interpolate(frame, [0, Math.max(1, durationInFrames)], [8, 13], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' })}deg) scale(1.06)`,
+          transform: `perspective(1000px) rotateX(${interpolate(frame, [0, Math.max(1, durationInFrames)], [6, 10], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' })}deg) scale(1.02)`,
         }}
       >
         <svg
           width="100%"
           height="100%"
           viewBox={`${vbX} ${vbY} ${vbW} ${vbH}`}
-          preserveAspectRatio="xMidYMid slice"
+          preserveAspectRatio="xMidYMid meet"
           style={{ width: '100%', height: '100%', display: 'block' }}
         >
           <defs>

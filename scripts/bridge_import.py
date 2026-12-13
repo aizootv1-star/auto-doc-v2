@@ -293,10 +293,52 @@ def repair_beats(beats: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
 
         dp = b.get("dataPraman")
         if isinstance(dp, dict):
+            if "paperTone" in dp and "polarity" not in dp:
+                pt = str(dp.pop("paperTone") or "").lower()
+                dp["polarity"] = "carbon" if pt == "carbon" else "daylight"
+            hw = dp.get("heroWidget")
+            if isinstance(hw, dict):
+                hw_type = str(hw.pop("type", "") or "").strip()
+                for k, v in hw.items():
+                    if k not in dp:
+                        dp[k] = v
+                if hw_type in WIDGET_SET:
+                    dp["heroWidget"] = hw_type
+                else:
+                    dp.pop("heroWidget", None)
+            elif hw and hw not in WIDGET_SET:
+                dp.pop("heroWidget", None)
+            if isinstance(dp.get("geo"), dict):
+                geo_obj = dp.pop("geo")
+                sd = b.get("sceneData") if isinstance(b.get("sceneData"), dict) else {}
+                for k, v in geo_obj.items():
+                    if k not in sd:
+                        sd[k] = v
+                b["sceneData"] = sd
+            if isinstance(dp.get("liquidSegments"), list):
+                fixed_ls = []
+                for seg in dp["liquidSegments"]:
+                    if isinstance(seg, dict):
+                        s2 = dict(seg)
+                        if "pct" not in s2 and "value" in s2:
+                            try:
+                                num_val = float(re.sub(r"[^0-9.]", "", str(s2["value"])) or 0)
+                            except ValueError:
+                                num_val = 0
+                            s2["pct"] = num_val
+                            s2["value"] = str(s2["value"])
+                        fixed_ls.append(s2)
+                dp["liquidSegments"] = fixed_ls
+            if isinstance(dp.get("actions"), list):
+                fixed_act = []
+                for ai, act in enumerate(dp["actions"], 1):
+                    if isinstance(act, str):
+                        fixed_act.append({"num": f"0{ai}" if ai < 10 else str(ai), "text": act})
+                    elif isinstance(act, dict):
+                        fixed_act.append(act)
+                dp["actions"] = fixed_act
             if dp.get("reveal") and dp["reveal"] not in REVEAL_SET:
                 dp["reveal"] = "curtain-wing"
-            if dp.get("heroWidget") and dp["heroWidget"] not in WIDGET_SET:
-                dp.pop("heroWidget", None)
             if b.get("sourceCitation") and not dp.get("sourceCitation"):
                 dp["sourceCitation"] = b["sourceCitation"]
     return beats
@@ -376,7 +418,20 @@ def main() -> None:
         print(f"[bridge_import] Normalized {len(doc['beats'])} beats -> beats.json (channel={channel}, mode={mode})")
 
     if raw_claims:
-        norm_claims = [normalize_claim(c, i) for i, c in enumerate(raw_claims)]
+        dedup: Dict[str, Dict[str, Any]] = {}
+        order: List[str] = []
+        for i, c in enumerate(raw_claims):
+            nc = normalize_claim(c, i)
+            cid = nc["id"]
+            if cid not in dedup:
+                dedup[cid] = nc
+                order.append(cid)
+            else:
+                old_urls = sum(1 for s in dedup[cid].get("sources", []) if s.get("url"))
+                new_urls = sum(1 for s in nc.get("sources", []) if s.get("url"))
+                if new_urls >= old_urls:
+                    dedup[cid] = nc
+        norm_claims = [dedup[cid] for cid in order]
         if raw_beats:
             norm_claims = auto_link_claims_to_beats(doc["beats"], norm_claims)
         ledger_obj = {"episode": slug, "claims": norm_claims}

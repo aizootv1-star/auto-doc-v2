@@ -1,16 +1,663 @@
 {
-  "title": "Idle",
-  "slug": "idle",
-  "channel": "business",
-  "episodeMode": "shorts-9x16",
+  "title": "95% Samundar Mein Phasa India: The 105-Day Tariff & IMEC Reality",
+  "slug": "india-maritime-chokepoints-imec",
+  "channel": "geopolitics",
+  "episodeMode": "short-test",
   "fps": 60,
-  "width": 1080,
-  "height": 1920,
-  "transitionFrames": 27,
-  "showBurnedSubtitles": true,
+  "width": 1920,
+  "height": 1080,
+  "transitionFrames": 12,
+  "showBurnedSubtitles": false,
   "audioDurationSec": 0,
   "totalFrames": 0,
   "captions": [],
   "wordTimestamps": [],
-  "beats": []
+  "beats": [
+    {
+      "id": "b00",
+      "durationSec": 4.2,
+      "style": "praman-rekha",
+      "hero": "India's Sea Trade Dependency",
+      "displayText": "95% BY SEA",
+      "narration": "भारत का 95% trade volume और 70% value सिर्फ समुद्र से चलता है।",
+      "sourceCitation": "PIB Maritime Release (2026) | PRID 2233239",
+      "sfx": "stamp_slam",
+      "allowCutout": true,
+      "flowPhotoPrompt": "16:9 photorealistic documentary aerial photograph of a massive container ship entering Nhava Sheva port in Mumbai at golden hour, crisp industrial cranes, natural daylight, sharp editorial photography",
+      "flowCutoutPrompt": "Single loaded cargo container ship isometric view, clean studio white background, sharp edges, documentary product cutout style",
+      "dataPraman": {
+        "plate": "cover-monolith",
+        "reveal": "rip",
+        "heroWidget": "odometer",
+        "polarity": "daylight",
+        "odometerFrom": 0,
+        "odometerTo": 95,
+        "odometerPrefix": "",
+        "odometerSuffix": "%",
+        "brushCircle": true,
+        "sourceCitation": "PIB Maritime Release (2026) | PRID 2233239"
+      },
+      "durationInFrames": 330,
+      "shellMode": "editorial",
+      "zone": "atlas",
+      "transitionMode": "pan",
+      "transitionFramesOut": 12,
+      "resolvedAssets": {
+        "photo": "assets/flow/india-maritime-chokepoints-imec/b00.webp",
+        "cutoutSrc": "assets/flow/india-maritime-chokepoints-imec/b00_cutout_src.webp"
+      }
+    },
+    {
+      "id": "b01",
+      "durationSec": 2.3,
+      "style": "praman-rekha",
+      "hero": "The Hidden Maritime Chokepoint",
+      "displayText": "70% TRADE VALUE",
+      "narration": "और यही सबसे बड़ा खतरा।",
+      "sourceCitation": "PIB Maritime Release (2026) | PRID 2233239",
+      "sfx": "paper_tear",
+      "allowCutout": true,
+      "flowPhotoPrompt": "16:9 photorealistic documentary close-up of a maritime navigation chart showing the Arabian Sea and Strait of Hormuz with brass dividers on a wooden desk, daylight",
+      "flowCutoutPrompt": "Single vintage brass maritime compass centered on clean studio white background, high contrast studio lighting",
+      "dataPraman": {
+        "plate": "one-number",
+        "reveal": "origami",
+        "heroWidget": "gauge",
+        "polarity": "daylight",
+        "gaugeValue": 70,
+        "gaugeMax": 100,
+        "gaugeLabel": "Trade Value via Sea Ports",
+        "sourceCitation": "PIB Maritime Release (2026) | PRID 2233239"
+      },
+      "durationInFrames": 128,
+      "shellMode": "editorial",
+      "zone": "atlas",
+      "transitionMode": "pan",
+      "transitionFramesOut": 12,
+      "resolvedAssets": {
+        "photo": "assets/flow/india-maritime-chokepoints-imec/b01.webp",
+        "cutoutSrc": "assets/flow/india-maritime-chokepoints-imec/b01_cutout_src.webp"
+      }
+    },
+    {
+      "id": "b02",
+      "durationSec": 4.5,
+      "style": "map-explainer",
+      "hero": "Strait of Hormuz Freeze",
+      "displayText": "-90% TRANSIT DROP",
+      "narration": "February 2026 के बाद Strait of Hormuz में shipping 90% गिर गई।",
+      "sourceCitation": "IMPRI Hormuz Analysis (2026)",
+      "sfx": "radar_ping",
+      "allowCutout": true,
+      "flowPhotoPrompt": "16:9 photorealistic high-altitude satellite view of the Strait of Hormuz coastline with sparse oil tanker wakes in deep blue water, crisp documentary clarity",
+      "flowCutoutPrompt": "Single crude oil supertanker angled side view on clean studio white background, sharp photorealistic detail",
+      "dataPraman": {
+        "plate": "data-chart",
+        "reveal": "iris",
+        "heroWidget": "liquid",
+        "polarity": "daylight",
+        "liquidSegments": [
+          {
+            "label": "Hormuz Transit Drop",
+            "value": "90",
+            "pct": 90.0
+          },
+          {
+            "label": "India Crude Share",
+            "value": "40",
+            "pct": 40.0
+          }
+        ],
+        "sourceCitation": "IMPRI Hormuz Analysis (2026)"
+      },
+      "durationInFrames": 307,
+      "shellMode": "editorial",
+      "zone": "atlas",
+      "transitionMode": "zoom-in",
+      "transitionFramesOut": 12,
+      "resolvedAssets": {
+        "photo": "assets/flow/india-maritime-chokepoints-imec/b02.webp",
+        "cutoutSrc": "assets/flow/india-maritime-chokepoints-imec/b02_cutout_src.webp"
+      }
+    },
+    {
+      "id": "b03",
+      "durationSec": 3.4,
+      "style": "data-physical",
+      "hero": "West Coast Freight Shock",
+      "displayText": "1,900% RATE SPIKE",
+      "narration": "Spot rates सीधे 1,900% उछल गए।",
+      "sourceCitation": "Maritime Gateway Report (2026)",
+      "sfx": "splitflap_clack",
+      "allowCutout": true,
+      "flowPhotoPrompt": "16:9 photorealistic documentary photo of stacked colorful shipping containers at Mundra Port terminal with freight trucks lined up, crisp daylight",
+      "flowCutoutPrompt": "Single weathered red steel 40-foot shipping container centered on clean studio white background",
+      "dataPraman": {
+        "plate": "counter-flip",
+        "reveal": "mask-swipe",
+        "heroWidget": "odometer",
+        "polarity": "daylight",
+        "odometerFrom": 127,
+        "odometerTo": 257,
+        "odometerPrefix": "",
+        "odometerSuffix": " Lines",
+        "sourceCitation": "Maritime Gateway Report (2026)"
+      },
+      "durationInFrames": 153,
+      "shellMode": "editorial",
+      "zone": "atlas",
+      "transitionMode": "pan",
+      "transitionFramesOut": 12,
+      "resolvedAssets": {
+        "photo": "assets/flow/india-maritime-chokepoints-imec/b03.webp",
+        "cutoutSrc": "assets/flow/india-maritime-chokepoints-imec/b03_cutout_src.webp"
+      }
+    },
+    {
+      "id": "b04",
+      "durationSec": 4.4,
+      "style": "praman-rekha",
+      "hero": "Cape of Good Hope Detour",
+      "displayText": "+14 EXTRA DAYS",
+      "narration": "Cape of Good Hope घूमने से Europe trade में 14 दिन बढ़े।",
+      "sourceCitation": "Maritime Gateway Report (2026)",
+      "sfx": "whip_air_04s",
+      "allowCutout": true,
+      "flowPhotoPrompt": "16:9 photorealistic documentary shot of a cargo vessel navigating rough ocean swells off the southern coast of Africa under overcast sky, natural lighting",
+      "flowCutoutPrompt": "Single industrial marine radar dome unit centered on clean studio white background",
+      "dataPraman": {
+        "plate": "fullbleed-photo",
+        "reveal": "polaroid",
+        "heroWidget": "gauge",
+        "polarity": "daylight",
+        "gaugeValue": 80,
+        "gaugeMax": 100,
+        "gaugeLabel": "India-EU Goods via Red Sea Lane",
+        "sourceCitation": "Maritime Gateway Report (2026)"
+      },
+      "durationInFrames": 307,
+      "shellMode": "editorial",
+      "zone": "atlas",
+      "transitionMode": "pan",
+      "transitionFramesOut": 12,
+      "resolvedAssets": {
+        "photo": "assets/flow/india-maritime-chokepoints-imec/b04.webp",
+        "cutoutSrc": "assets/flow/india-maritime-chokepoints-imec/b04_cutout_src.webp"
+      }
+    },
+    {
+      "id": "b05",
+      "durationSec": 2.5,
+      "style": "praman-rekha",
+      "hero": "Beyond The Crude Oil Myth",
+      "displayText": "FACTORY INPUT SHOCK",
+      "narration": "संकट सिर्फ तेल का नहीं।",
+      "sourceCitation": "Customs Notification 12/2026 (2026) | PRID 2248110",
+      "sfx": "sub_pulse_tight",
+      "allowCutout": true,
+      "flowPhotoPrompt": "16:9 photorealistic documentary interior of an Indian petrochemical refining and polymer manufacturing plant with steel pipes and pressure gauges, moody industrial lighting",
+      "flowCutoutPrompt": "Single blue industrial chemical drum barrel centered on clean studio white background",
+      "dataPraman": {
+        "plate": "redflag-strip",
+        "reveal": "flash",
+        "heroWidget": "stamp",
+        "polarity": "carbon",
+        "brushCircle": true,
+        "sourceCitation": "Customs Notification 12/2026 (2026) | PRID 2248110"
+      },
+      "durationInFrames": 128,
+      "shellMode": "dark-cinema",
+      "zone": "noir",
+      "transitionMode": "hard-cut",
+      "transitionFramesOut": 0,
+      "resolvedAssets": {
+        "photo": "assets/flow/india-maritime-chokepoints-imec/b05.webp",
+        "cutoutSrc": "assets/flow/india-maritime-chokepoints-imec/b05_cutout_src.webp"
+      }
+    },
+    {
+      "id": "b06",
+      "durationSec": 4.6,
+      "style": "praman-rekha",
+      "hero": "Emergency 0% Tariff Waiver",
+      "displayText": "0% ON 40 ITEMS",
+      "narration": "Notification 12/2026 ने 40 petrochemical inputs पर customs duty 0% कर दी।",
+      "sourceCitation": "Customs Notification 12/2026 (2026) | PRID 2248110",
+      "sfx": "page_flip_fast",
+      "allowCutout": true,
+      "flowPhotoPrompt": "16:9 photorealistic documentary macro photograph of an official Gazette of India customs tariff notification document on a wooden desk with a magnifying loupe",
+      "flowCutoutPrompt": "Single clear glass laboratory beaker filled with white PVC resin pellets centered on clean studio white background",
+      "dataPraman": {
+        "plate": "exhibit-loupe",
+        "reveal": "caliper",
+        "heroWidget": "receipt",
+        "polarity": "daylight",
+        "receiptRows": [
+          {
+            "label": "Notification",
+            "value": "12/2026-Customs"
+          },
+          {
+            "label": "Tariff Entries",
+            "value": "40 Petrochemicals"
+          },
+          {
+            "label": "Key Inputs",
+            "value": "Methanol, Styrene, PVC"
+          },
+          {
+            "label": "Basic Customs Duty",
+            "value": "0%"
+          }
+        ],
+        "sourceCitation": "Customs Notification 12/2026 (2026) | PRID 2248110"
+      },
+      "durationInFrames": 307,
+      "shellMode": "editorial",
+      "zone": "atlas",
+      "transitionMode": "pan",
+      "transitionFramesOut": 12,
+      "resolvedAssets": {
+        "photo": "assets/flow/india-maritime-chokepoints-imec/b06.webp",
+        "cutoutSrc": "assets/flow/india-maritime-chokepoints-imec/b06_cutout_src.webp"
+      }
+    },
+    {
+      "id": "b07",
+      "durationSec": 3.8,
+      "style": "praman-rekha",
+      "hero": "The 105-Day LPG Stopgap",
+      "displayText": "105 DAYS ONLY",
+      "narration": "सिर्फ 105 दिन, क्योंकि refiners LPG बना रहे।",
+      "sourceCitation": "PIB Duty Extension Release (2026) | PRID 2279424",
+      "sfx": "clock_tick",
+      "allowCutout": true,
+      "flowPhotoPrompt": "16:9 photorealistic documentary photo of an Indian oil refinery LPG bottling and spherical storage tanks under clear afternoon sky",
+      "flowCutoutPrompt": "Single red domestic Indian LPG gas cylinder centered on clean studio white background",
+      "dataPraman": {
+        "plate": "timeline-ledger",
+        "reveal": "curtain-wing",
+        "heroWidget": "receipt",
+        "polarity": "daylight",
+        "receiptRows": [
+          {
+            "label": "Apr 2 - Jun 30, 2026",
+            "value": "Notif. 12/2026 (90d)"
+          },
+          {
+            "label": "Jul 1 - Jul 15, 2026",
+            "value": "Notif. 22/2026 (+15d)"
+          },
+          {
+            "label": "Total Window",
+            "value": "105 Days Stopgap"
+          }
+        ],
+        "sourceCitation": "PIB Duty Extension Release (2026) | PRID 2279424"
+      },
+      "durationInFrames": 204,
+      "shellMode": "editorial",
+      "zone": "atlas",
+      "transitionMode": "pan",
+      "transitionFramesOut": 12,
+      "resolvedAssets": {
+        "photo": "assets/flow/india-maritime-chokepoints-imec/b07.webp",
+        "cutoutSrc": "assets/flow/india-maritime-chokepoints-imec/b07_cutout_src.webp"
+      }
+    },
+    {
+      "id": "b08",
+      "durationSec": 2.5,
+      "style": "praman-rekha",
+      "hero": "The IMEC Bypass Question",
+      "displayText": "MYTH VS RECORD",
+      "narration": "तो क्या IMEC ने बचाया?",
+      "sourceCitation": "Lok Sabha Reply 2188 (2026) | PRID 2292404",
+      "sfx": "sub_pulse_tight",
+      "allowCutout": true,
+      "flowPhotoPrompt": "16:9 photorealistic documentary shot of Parliament of India Sansad Bhavan exterior with official file folders in foreground, crisp daylight",
+      "flowCutoutPrompt": "Single beige government archive file folder tied with red cotton tape centered on clean studio white background",
+      "dataPraman": {
+        "plate": "dual-ledger",
+        "reveal": "rip",
+        "heroWidget": "stamp",
+        "polarity": "carbon",
+        "sourceCitation": "Lok Sabha Reply 2188 (2026) | PRID 2292404"
+      },
+      "durationInFrames": 128,
+      "shellMode": "dark-cinema",
+      "zone": "noir",
+      "transitionMode": "hard-cut",
+      "transitionFramesOut": 0,
+      "resolvedAssets": {
+        "photo": "assets/flow/india-maritime-chokepoints-imec/b08.webp",
+        "cutoutSrc": "assets/flow/india-maritime-chokepoints-imec/b08_cutout_src.webp"
+      }
+    },
+    {
+      "id": "b09",
+      "durationSec": 4.5,
+      "style": "praman-rekha",
+      "hero": "Sovereign Marine Insurance Pool",
+      "displayText": "$1.5B GUARANTEE",
+      "narration": "Cabinet ने घरेलू marine insurance pool के लिए $1.5B guarantee दी।",
+      "sourceCitation": "Lok Sabha Reply 2188 (2026) | PRID 2292404",
+      "sfx": "coin_clink",
+      "allowCutout": true,
+      "flowPhotoPrompt": "16:9 photorealistic documentary photograph of maritime shipping manifests and sovereign insurance underwriting ledgers on a port authority desk",
+      "flowCutoutPrompt": "Single heavy steel ship anchor centered on clean studio white background",
+      "dataPraman": {
+        "plate": "money-trail",
+        "reveal": "mask-swipe",
+        "heroWidget": "odometer",
+        "polarity": "daylight",
+        "odometerFrom": 0,
+        "odometerTo": 1.5,
+        "odometerPrefix": "$",
+        "odometerSuffix": "B",
+        "sourceCitation": "Lok Sabha Reply 2188 (2026) | PRID 2292404"
+      },
+      "durationInFrames": 281,
+      "shellMode": "editorial",
+      "zone": "atlas",
+      "transitionMode": "pan",
+      "transitionFramesOut": 12,
+      "resolvedAssets": {
+        "photo": "assets/flow/india-maritime-chokepoints-imec/b09.webp",
+        "cutoutSrc": "assets/flow/india-maritime-chokepoints-imec/b09_cutout_src.webp"
+      }
+    },
+    {
+      "id": "b10",
+      "durationSec": 4.0,
+      "style": "transit-map",
+      "hero": "Port Waivers & DFC Clearing",
+      "displayText": "10,000 CONTAINERS",
+      "narration": "100% demurrage माफ, 10,000 containers DFC से निकले।",
+      "sourceCitation": "Lok Sabha Reply 2188 (2026) | PRID 2292404",
+      "sfx": "typewriter_tick",
+      "allowCutout": true,
+      "flowPhotoPrompt": "16:9 photorealistic documentary photo of an Indian Railways Western Dedicated Freight Corridor double-stack container electric freight train moving across Gujarat plains",
+      "flowCutoutPrompt": "Single Indian Railways electric freight locomotive with double-stack container car centered on clean studio white background",
+      "dataPraman": {
+        "plate": "mechanism-cad",
+        "reveal": "caliper",
+        "heroWidget": "blueprint",
+        "polarity": "daylight",
+        "receiptRows": [
+          {
+            "label": "Demurrage Waiver",
+            "value": "100% at Major Ports"
+          },
+          {
+            "label": "Reefer Fee Waiver",
+            "value": "80% Discount"
+          },
+          {
+            "label": "Stranded Cargo Cleared",
+            "value": "~10,000 Containers"
+          }
+        ],
+        "sourceCitation": "Lok Sabha Reply 2188 (2026) | PRID 2292404"
+      },
+      "durationInFrames": 204,
+      "shellMode": "editorial",
+      "zone": "atlas",
+      "transitionMode": "pan",
+      "transitionFramesOut": 12,
+      "resolvedAssets": {
+        "photo": "assets/flow/india-maritime-chokepoints-imec/b10.webp",
+        "cutoutSrc": "assets/flow/india-maritime-chokepoints-imec/b10_cutout_src.webp"
+      }
+    },
+    {
+      "id": "b11",
+      "durationSec": 5.0,
+      "style": "praman-rekha",
+      "hero": "The IMEC Corridor Blueprint",
+      "displayText": "40% FASTER ROUTE",
+      "narration": "IMEC का वादा है Europe तक 40% कम समय और 30% कम खर्च।",
+      "sourceCitation": "PIB Commerce Statement (2025) | PRID 2122299",
+      "sfx": "curtain_wipe",
+      "allowCutout": true,
+      "flowPhotoPrompt": "16:9 photorealistic documentary aerial photograph of a modern desert railway line connecting a Gulf container port toward the horizon in crisp daylight",
+      "flowCutoutPrompt": "Single modern intermodal shipping crane model centered on clean studio white background",
+      "dataPraman": {
+        "plate": "geo-atlas",
+        "reveal": "iris",
+        "heroWidget": "liquid",
+        "polarity": "daylight",
+        "liquidSegments": [
+          {
+            "label": "Projected Time Cut",
+            "value": "40",
+            "pct": 40.0
+          },
+          {
+            "label": "Projected Cost Cut",
+            "value": "30",
+            "pct": 30.0
+          }
+        ],
+        "sourceCitation": "PIB Commerce Statement (2025) | PRID 2122299",
+        "rows": [
+          {
+            "label": "Transit Time Cut",
+            "value": "-40%"
+          },
+          {
+            "label": "Logistics Cost Cut",
+            "value": "-30%"
+          },
+          {
+            "label": "2026 Status",
+            "value": "Preliminary",
+            "alert": true
+          }
+        ]
+      },
+      "sceneData": {
+        "origin": {
+          "name": "MUNDRA",
+          "lat": 22.84,
+          "lon": 69.72
+        },
+        "destinations": [
+          {
+            "name": "FUJAIRAH",
+            "lat": 25.13,
+            "lon": 56.33
+          },
+          {
+            "name": "SAUDI RAIL",
+            "lat": 26.5,
+            "lon": 41.5
+          },
+          {
+            "name": "HAIFA",
+            "lat": 32.82,
+            "lon": 35.0
+          },
+          {
+            "name": "PIRAEUS",
+            "lat": 37.94,
+            "lon": 23.65
+          }
+        ]
+      },
+      "durationInFrames": 330,
+      "shellMode": "editorial",
+      "zone": "atlas",
+      "familyData": {
+        "origin": {
+          "name": "Mundra / Mumbai",
+          "lat": 22.8395,
+          "lon": 69.7241
+        },
+        "destinations": [
+          {
+            "name": "Fujairah / Jebel Ali (UAE)",
+            "lat": 25.1288,
+            "lon": 56.3265
+          },
+          {
+            "name": "Saudi-Jordan Rail",
+            "lat": 26.5,
+            "lon": 41.5
+          },
+          {
+            "name": "Haifa Port",
+            "lat": 32.8191,
+            "lon": 34.9983
+          },
+          {
+            "name": "Piraeus / Europe",
+            "lat": 37.9429,
+            "lon": 23.6469
+          }
+        ]
+      },
+      "transitionMode": "hard-cut",
+      "transitionFramesOut": 0,
+      "resolvedAssets": {
+        "photo": "assets/flow/india-maritime-chokepoints-imec/b11.webp",
+        "cutoutSrc": "assets/flow/india-maritime-chokepoints-imec/b11_cutout_src.webp"
+      }
+    },
+    {
+      "id": "b12",
+      "durationSec": 3.8,
+      "style": "praman-rekha",
+      "hero": "IMEC Still In Preliminary Stage",
+      "displayText": "PRELIMINARY TALKS",
+      "narration": "पर 2026 तक IMEC सिर्फ कागज़ पर।",
+      "sourceCitation": "India-France Statement (2026) | PRID 2229412",
+      "sfx": "sub_pulse_tight",
+      "allowCutout": true,
+      "flowPhotoPrompt": "16:9 photorealistic documentary close-up of a diplomatic joint statement paper with official stamps under warm editorial desk lamp",
+      "flowCutoutPrompt": "Single fountain pen resting on a stamped diplomatic dossier centered on clean studio white background",
+      "dataPraman": {
+        "plate": "exhibit-loupe",
+        "reveal": "flash",
+        "heroWidget": "stamp",
+        "polarity": "carbon",
+        "newsOutlet": "India-France Joint Statement (PIB)",
+        "newsDate": "Feb 17, 2026",
+        "newsExcerpt": "IMEC discussions remained preliminary; both sides urged convening the first IMEC Ministerial Meeting in 2026.",
+        "newsHighlights": [
+          "preliminary",
+          "first IMEC Ministerial Meeting"
+        ],
+        "sourceCitation": "India-France Statement (2026) | PRID 2229412"
+      },
+      "durationInFrames": 179,
+      "shellMode": "dark-cinema",
+      "zone": "noir",
+      "transitionMode": "hard-cut",
+      "transitionFramesOut": 0,
+      "resolvedAssets": {
+        "photo": "assets/flow/india-maritime-chokepoints-imec/b12.webp",
+        "cutoutSrc": "assets/flow/india-maritime-chokepoints-imec/b12_cutout_src.webp"
+      }
+    },
+    {
+      "id": "b13",
+      "durationSec": 4.5,
+      "style": "praman-rekha",
+      "hero": "5-Axis Maritime Resilience DNA",
+      "displayText": "PRAMAN SCORECARD",
+      "narration": "असली तस्वीर यह रही।",
+      "sourceCitation": "Lok Sabha Reply 2188 & PIB 2026 Filings",
+      "sfx": "marker_brush",
+      "allowCutout": true,
+      "flowPhotoPrompt": "16:9 photorealistic documentary overhead shot of an analyst desk with printed port throughput charts and red pencil annotations",
+      "flowCutoutPrompt": "Single red editorial marking pencil centered on clean studio white background",
+      "dataPraman": {
+        "plate": "scorecard-dna",
+        "reveal": "origami",
+        "heroWidget": "blueprint",
+        "polarity": "daylight",
+        "scores": [
+          {
+            "axis": "Chokepoint Exposure",
+            "score": 9.5,
+            "max": 10
+          },
+          {
+            "axis": "Tariff Rapid Response",
+            "score": 8.0,
+            "max": 10
+          },
+          {
+            "axis": "Domestic Port & DFC Buffer",
+            "score": 8.5,
+            "max": 10
+          },
+          {
+            "axis": "Marine Insurance Autonomy",
+            "score": 7.5,
+            "max": 10
+          },
+          {
+            "axis": "IMEC Operational Readiness",
+            "score": 2.5,
+            "max": 10
+          }
+        ],
+        "sourceCitation": "Lok Sabha Reply 2188 & PIB 2026 Filings"
+      },
+      "durationInFrames": 108,
+      "shellMode": "editorial",
+      "zone": "atlas",
+      "transitionMode": "pan",
+      "transitionFramesOut": 12,
+      "resolvedAssets": {
+        "photo": "assets/flow/india-maritime-chokepoints-imec/b13.webp",
+        "cutoutSrc": "assets/flow/india-maritime-chokepoints-imec/b13_cutout_src.webp"
+      }
+    },
+    {
+      "id": "b14",
+      "durationSec": 5.0,
+      "style": "praman-rekha",
+      "hero": "What This Means For You",
+      "displayText": "DOMESTIC SHIELD FIRST",
+      "narration": "आपके लिए सबक: नए corridors से पहले घरेलू logistics ही ढाल है।",
+      "sourceCitation": "Lok Sabha Reply 2188 (2026) | PRID 2292404",
+      "sfx": "page_curl",
+      "allowCutout": true,
+      "flowPhotoPrompt": "16:9 photorealistic documentary wide shot of an Indian port seamlessly connecting container ships to dedicated freight rail tracks at sunrise",
+      "flowCutoutPrompt": "Single brass magnifying glass centered on clean studio white background",
+      "dataPraman": {
+        "plate": "aapke-liye",
+        "reveal": "curtain-wing",
+        "heroWidget": "receipt",
+        "polarity": "daylight",
+        "actions": [
+          {
+            "num": "01",
+            "text": "Track Customs expiry dates (e.g., Jul 15, 2026) before assuming permanent tariff cuts."
+          },
+          {
+            "num": "02",
+            "text": "Watch domestic DFC & $1.5B insurance pool execution over distant corridor headlines."
+          },
+          {
+            "num": "03",
+            "text": "Verify ministerial milestones before pricing IMEC 40% transit savings into trade models."
+          }
+        ],
+        "sourceCitation": "Lok Sabha Reply 2188 (2026) | PRID 2292404"
+      },
+      "durationInFrames": 307,
+      "shellMode": "editorial",
+      "zone": "atlas",
+      "transitionMode": "pan",
+      "transitionFramesOut": 0,
+      "resolvedAssets": {
+        "photo": "assets/flow/india-maritime-chokepoints-imec/b14.webp",
+        "cutoutSrc": "assets/flow/india-maritime-chokepoints-imec/b14_cutout_src.webp"
+      }
+    }
+  ]
 }

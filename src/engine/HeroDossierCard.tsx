@@ -164,7 +164,7 @@ export const HeroDossierCard: React.FC<{
                     fontFamily: EDITORIAL_FONTS.mono,
                     fontSize: 17,
                     fontWeight: 800,
-                    letterSpacing: 2,
+                    letterSpacing: /[\u0900-\u097F]/.test(data?.caseId ?? '') ? 0 : 2,
                     color: '#64748B',
                   }}
                 >
@@ -180,7 +180,7 @@ export const HeroDossierCard: React.FC<{
                       backgroundColor: 'rgba(254, 242, 242, 0.92)',
                       fontFamily: EDITORIAL_FONTS.poster,
                       fontSize: isVertical ? 24 : 30,
-                      letterSpacing: 2.5,
+                      letterSpacing: /[\u0900-\u097F]/.test(data.stamp) ? 0 : 2.5,
                       transform: `rotate(-4deg) scale(${stampScale})`,
                     }}
                   >

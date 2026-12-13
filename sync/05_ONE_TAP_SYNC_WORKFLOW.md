@@ -1,9 +1,9 @@
 # 05 · Fast Multi-AI Production Workflow (Zero-Slop, Minimum Quota)
 
 ## Phase 1 — Research & Script Outside Antigravity (~75% Quota Saved)
-1. **Pick Topic (`0` quota):** Take top idea from **`Gemini Task`** (`01_GEMINI_TASK_RADAR.md`).
+1. **Pick Topic (`0` quota):** Take top idea from **`Gemini Scheduled` (`PRAMAN REKHA Daily Topic Radar`)** (`01_GEMINI_TASK_RADAR.md`).
 2. **Verify Facts (`AI Mode -> 4 Carbon`):** Run `02_AI_MODE_CARBON_SCOUT.md` -> copy JSON output. *(Or attach PDFs via AI Mode Drive/Files.)*
-3. **Draft Episode (`Gemini Neon Gem`):** Paste AI Mode JSON into your `PRAMAN REKHA Showrunner` Gem (`03_GEMINI_NEON_GEM_SHOWRUNNER.md`) -> copy JSON output (`beats` + `claims`).
+3. **Draft Episode (`Gemini Skill: praman-rekha-showrunner`):** Invoke `@praman-rekha-showrunner` (or run in Gemini Chat) + paste AI Mode JSON -> copy JSON output (`beats` + `claims`).
 4. **Optional Hook Polish (`ChatGPT`):** Run `04_CHATGPT_REDTEAM_CRITIC.md` on the hook/titles if making a flagship `full` episode.
 
 ## Phase 2 — Auto-Import, Repair & Gate Check (Antigravity / 1 Command)

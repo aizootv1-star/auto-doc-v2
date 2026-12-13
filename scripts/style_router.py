@@ -57,7 +57,7 @@ DATA_LOCKED_CORE = {
     "praman-rekha": lambda b: b.get("style") == "praman-rekha",
 }
 
-# PRAMAN REKHA™ v2.0 + 118-Style Hybrid Pools per Channel & Narrative Role
+# PRAMAN REKHA™ v2.0 + 119-Style Hybrid Pools per Channel & Narrative Role
 NICHE_STYLE_POOLS: Dict[str, Dict[str, List[str]]] = {
     "business": {
         "hook": ["praman-rekha", "2.5d", "dark-keynote", "news-package", "halftone-dossier"],

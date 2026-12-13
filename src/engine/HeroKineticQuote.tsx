@@ -90,8 +90,8 @@ export const HeroKineticQuote: React.FC<HeroKineticQuoteProps> = ({
                   fontSize: isVertical ? 24 : 28,
                   fontWeight: 800,
                   color: palette.accent,
-                  letterSpacing: '0.06em',
-                  textTransform: 'uppercase',
+                  letterSpacing: /[\u0900-\u097F]/.test(data.attribution) ? 0 : '0.06em',
+                  textTransform: /[\u0900-\u097F]/.test(data.attribution) ? 'none' : 'uppercase',
                   paddingLeft: isVertical ? 32 : 42,
                 }}
               >

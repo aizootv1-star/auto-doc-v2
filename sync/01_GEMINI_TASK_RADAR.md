@@ -1,6 +1,6 @@
-# 01 · Gemini Web `Task` Radar Prompt (`gemini.google.com` -> `Task` Toggle)
+# 01 · Gemini Web `Scheduled` Radar Prompt (`gemini.google.com/scheduled` — Active!)
 
-Select **`Gemini Neon`** + tap **`Task`** above `"Ask Gemini"` and set this recurring prompt (once daily at 8:00 AM IST):
+> **Status:** `PRAMAN REKHA Daily Topic Radar` is ALREADY created & Active under **`gemini.google.com/scheduled`** (`Daily`, Jio Gemini Pro Acc 1). If you ever recreate it or add it to Account 2, open **`Scheduled`** (or toggle **`Task`** above `"Ask Gemini"`) with this prompt:
 
 ```text
 Every morning at 8:00 AM IST, find 3 high-retention Indian documentary video ideas across:

@@ -72,10 +72,10 @@ const TimelineEventCol: React.FC<{
         style={{
           fontFamily: EDITORIAL_FONTS.editorial,
           fontSize: isVertical ? 34 : 40,
-          lineHeight: 1.12,
+          lineHeight: /[\u0900-\u097F]/.test(ev.label) ? 1.24 : 1.12,
           fontWeight: 800,
           color: ev.highlight ? danger : ink,
-          textTransform: 'uppercase',
+          textTransform: /[\u0900-\u097F]/.test(ev.label) ? 'none' : 'uppercase',
         }}
       >
         {ev.label}

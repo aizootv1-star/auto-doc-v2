@@ -63,7 +63,10 @@ export const HeroArchivalVideo: React.FC<{
                 width: '100%',
                 height: '100%',
                 objectFit: 'cover',
-                transform: `scale(${interpolate(frame, [0, Math.max(1, durationInFrames)], [1.0, 1.09])})`,
+                transform: `scale(${interpolate(frame, [0, Math.max(1, durationInFrames)], [1.0, 1.09], {
+                  extrapolateLeft: 'clamp',
+                  extrapolateRight: 'clamp',
+                })})`,
               }}
             />
           ) : null}
@@ -118,9 +121,9 @@ export const HeroArchivalVideo: React.FC<{
                   fontFamily: EDITORIAL_FONTS.mono,
                   fontSize: 18,
                   fontWeight: 800,
-                  letterSpacing: 3,
+                  letterSpacing: /[\u0900-\u097F]/.test(data?.yearTag ?? '') ? 0 : 3,
                   color: '#F59E0B',
-                  textTransform: 'uppercase',
+                  textTransform: /[\u0900-\u097F]/.test(data?.yearTag ?? '') ? 'none' : 'uppercase',
                 }}
               >
                 {data?.yearTag ?? 'GROUND REALITY'}

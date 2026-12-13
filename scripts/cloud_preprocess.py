@@ -2185,8 +2185,9 @@ async def run_pipeline() -> None:
                 mix_labels.append(lbl)
                 in_idx += 1
 
-        if idx in climax_indices and "sub_bass_boom" in sfx_lookup:
-            ffmpeg_inputs.extend(["-i", str(sfx_lookup["sub_bass_boom"])])
+        climax_cue = "sub_pulse_tight" if "sub_pulse_tight" in sfx_lookup else "sub_bass_boom"
+        if idx in climax_indices and climax_cue in sfx_lookup:
+            ffmpeg_inputs.extend(["-i", str(sfx_lookup[climax_cue])])
             b_ms = int(t_cur * 1000)
             lbl = f"[sfx{in_idx}]"
             filter_parts.append(f"[{in_idx}:a]adelay={b_ms}|{b_ms},volume=0.78{lbl}")

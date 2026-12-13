@@ -5,7 +5,7 @@ AI Style Director Agent (`scripts/style_agent.py`).
 Uses Gemini Flash (structured JSON, 1 call per <=40 unlocked beats) to select
 the best-fitting 2026 visual style, shellMode, and zone for every unlocked beat
 based on narration meaning, visual metaphor, and channel niche — then runs
-deterministic guardrails via `style_router.py` (118-style validation, >=4 visual
+deterministic guardrails via `style_router.py` (119-style validation, >=4 visual
 families, <=20% paper contrast, zero consecutive repeats, transition sync).
 
 Falls back cleanly to `style_router.route_document_styles()` if no API key is

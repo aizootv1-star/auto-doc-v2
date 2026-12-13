@@ -92,9 +92,9 @@ export const HeroNetworkMap: React.FC<HeroNetworkMapProps> = ({
             style={{
               fontFamily: EDITORIAL_FONTS.poster,
               fontSize: isVertical ? 68 : 92,
-              lineHeight: 0.94,
+              lineHeight: /[\u0900-\u097F]/.test(data.hubLabel ?? data.title ?? '') ? 1.24 : 0.94,
               color: palette.accent,
-              textTransform: 'uppercase',
+              textTransform: /[\u0900-\u097F]/.test(data.hubLabel ?? data.title ?? '') ? 'none' : 'uppercase',
             }}
           >
             {data.hubLabel ?? data.title}

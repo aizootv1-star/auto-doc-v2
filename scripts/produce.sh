@@ -8,7 +8,7 @@ TOPIC=""
 SLUG=""
 CHANNEL="business"
 MODE="full"
-BIBLE="vox_documentary"
+BIBLE="praman_rekha_master"
 FLOW_DIR=""
 DO_DRAFT=0
 DO_SHIP=0
@@ -20,7 +20,7 @@ while [ $# -gt 0 ]; do
     --slug) SLUG="${2:-}"; shift 2 ;;
     --channel) CHANNEL="${2:-business}"; shift 2 ;;
     --mode) MODE="${2:-full}"; shift 2 ;;
-    --bible) BIBLE="${2:-vox_documentary}"; shift 2 ;;
+    --bible) BIBLE="${2:-praman_rekha_master}"; shift 2 ;;
     --flow-dir) FLOW_DIR="${2:-}"; shift 2 ;;
     --draft) DO_DRAFT=1; shift ;;
     --ship) DO_SHIP=1; shift ;;
@@ -32,7 +32,7 @@ Usage: bash scripts/produce.sh [options]
   --slug <slug>        Episode slug
   --channel <name>     business|geopolitics|science|mystery|wealth|postmortem
   --mode <mode>        full|short-test|shorts-9x16
-  --bible <name>       vox_documentary|geopolitics_map|noir_investigation|tech_explainer
+  --bible <name>       praman_rekha_master|vox_documentary|geopolitics_map|noir_investigation|tech_explainer
   --draft              Run live web_research.py + v7_draft.py
   --flow-dir <path>    Ingest Flow photos/cutouts from <path> into beats.json
   --ship               Run pre-cloud gates + local_still_qa + ship_and_fetch.sh + youtube packager

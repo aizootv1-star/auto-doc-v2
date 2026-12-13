@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useId } from 'react';
 import { interpolate, spring, useCurrentFrame, useVideoConfig } from 'remotion';
 import { CameraRig25D, MicroBeatZoom, useMicroBeat } from '../presets/MotionPrimitives';
 import { EDITORIAL_FONTS } from '../theme/editorialTheme';
@@ -30,6 +30,9 @@ export const HeroCandlestickWipe: React.FC<{
 }> = ({ heroTitle, zone, shellMode, chartMode, assets, sourceCitation, data }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
+  const crashGradId = `crashGrad-${useId().replace(/:/g, '')}`;
+  const isHindiHero = /[\u0900-\u097F]/.test(heroTitle || '');
+  const isHindiTicker = /[\u0900-\u097F]/.test(data?.ticker ?? '');
   const { width, isVertical, padX, bottomSafe } = useViewportMetrics();
   const { isCutoutPhase } = useMicroBeat(2.0);
   const palette = useScenePalette(zone, 'candlestick', shellMode);
@@ -154,7 +157,7 @@ export const HeroCandlestickWipe: React.FC<{
                     fontSize: 20,
                     fontWeight: 800,
                     color: palette.accentSecondary,
-                    letterSpacing: 3,
+                    letterSpacing: isHindiTicker ? 0 : 3,
                     marginBottom: 10,
                   }}
                 >
@@ -164,9 +167,9 @@ export const HeroCandlestickWipe: React.FC<{
                   style={{
                     fontFamily: EDITORIAL_FONTS.poster,
                     fontSize: isVertical ? 58 : 72,
-                    lineHeight: 0.96,
+                    lineHeight: isHindiHero ? 1.24 : 0.96,
                     color: '#F8FAFC',
-                    textTransform: 'uppercase',
+                    textTransform: isHindiHero ? 'none' : 'uppercase',
                     maxWidth: isVertical ? '100%' : 920,
                   }}
                 >
@@ -197,7 +200,7 @@ export const HeroCandlestickWipe: React.FC<{
 
             <svg width={width} height={H} viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMid meet" style={{ width: '100%', height: H }}>
             <defs>
-              <linearGradient id="crashGrad" x1="0" y1="0" x2="0" y2="1">
+              <linearGradient id={crashGradId} x1="0" y1="0" x2="0" y2="1">
                 <stop offset="0%" stopColor={palette.danger} stopOpacity={0.42} />
                 <stop offset="100%" stopColor={palette.danger} stopOpacity={0.02} />
               </linearGradient>
@@ -222,7 +225,7 @@ export const HeroCandlestickWipe: React.FC<{
 
             {effectiveMode === 'area-trend' ? (
               <>
-                <path d={areaPath} fill="url(#crashGrad)" opacity={lineReveal} />
+                <path d={areaPath} fill={`url(#${crashGradId})`} opacity={lineReveal} />
                 <polyline
                   points={polyPts}
                   fill="none"

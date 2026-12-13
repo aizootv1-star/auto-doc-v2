@@ -136,7 +136,7 @@ export const HeroEvidenceBoard: React.FC<{
                   fontSize: isVertical ? 18 : 18,
                   fontWeight: 800,
                   color: '#FF4A2E',
-                  letterSpacing: 3,
+                  letterSpacing: /[\u0900-\u097F]/.test(data?.clockTag ?? '') ? 0 : 3,
                   marginBottom: 8,
                 }}
               >
@@ -146,9 +146,9 @@ export const HeroEvidenceBoard: React.FC<{
                 style={{
                   fontFamily: EDITORIAL_FONTS.poster,
                   fontSize: isVertical ? 58 : 68,
-                  lineHeight: 0.96,
+                  lineHeight: /[\u0900-\u097F]/.test(heroTitle || '') ? 1.24 : 0.96,
                   color: '#F8FAFC',
-                  textTransform: 'uppercase',
+                  textTransform: /[\u0900-\u097F]/.test(heroTitle || '') ? 'none' : 'uppercase',
                 }}
               >
                 {heroTitle}

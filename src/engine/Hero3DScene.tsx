@@ -30,8 +30,15 @@ export const Hero3DScene: React.FC<Hero3DSceneProps> = ({
   const palette = useScenePalette(zone, '3d', shellMode);
   const accent = data.accentColor ?? palette.accentSecondary;
 
-  const rotY = interpolate(frame, [0, durationInFrames], [0, Math.PI * 0.85]);
-  const camZ = interpolate(frame, [0, durationInFrames], [8.6, 7.2]);
+  const rotY = interpolate(frame, [0, Math.max(1, durationInFrames)], [0, Math.PI * 0.85], {
+    extrapolateLeft: 'clamp',
+    extrapolateRight: 'clamp',
+  });
+  const camZ = interpolate(frame, [0, Math.max(1, durationInFrames)], [8.6, 7.2], {
+    extrapolateLeft: 'clamp',
+    extrapolateRight: 'clamp',
+  });
+  const isHindiTitle = /[\u0900-\u097F]/.test(data.title || '');
 
   const bars = data.bars ?? [
     { label: '2023 • 1.2x', height: 1.2 },
@@ -91,9 +98,9 @@ export const Hero3DScene: React.FC<Hero3DSceneProps> = ({
             bottom: bottomSafe,
             fontFamily: EDITORIAL_FONTS.poster,
             fontSize: isVertical ? 58 : 88,
-            lineHeight: 0.95,
+            lineHeight: isHindiTitle ? 1.24 : 0.95,
             color: palette.ink,
-            textTransform: 'uppercase',
+            textTransform: isHindiTitle ? 'none' : 'uppercase',
             opacity: statReveal,
             maxWidth: isVertical ? '100%' : 1480,
           }}

@@ -1,8 +1,8 @@
-# 03 · Gemini Web (`Gemini Neon` Gem) — PRAMAN REKHA™ v2.0 Showrunner Blueprint
+# 03 · Gemini Web (`praman-rekha-showrunner` Skill) — PRAMAN REKHA™ v2.0 Showrunner
 
-Create a **Gem** in **`gemini.google.com`** (Account 1 — Jio Gemini Pro) named **`PRAMAN REKHA Showrunner`**, paste the **Gem System Instruction** below once, and then in any new episode chat simply paste your AI Mode JSON + run the short **Turn Prompt**!
+> **Status:** Installed in Jio Gemini Pro Acc 1 (`gemini.google.com/customize/skills`) as **`praman-rekha-showrunner`** via `sync/SKILL.md` (Google migrated Gems -> **Skills**). For Account 2, upload `sync/SKILL.md` once under **Customize -> Skills -> Create -> Upload**!
 
-## A. One-Time Gem System Instruction
+## A. Installed Skill Source (`sync/SKILL.md`)
 ```text
 You are the Head Showrunner & Hinglish Documentary Scriptwriter for a multi-niche YouTube studio running on V7.2 PRAMAN REKHA™ (auto-doc-v2).
 

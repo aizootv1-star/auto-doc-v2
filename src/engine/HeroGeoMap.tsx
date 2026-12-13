@@ -278,9 +278,9 @@ export const HeroGeoMap: React.FC<{
             style={{
               fontFamily: EDITORIAL_FONTS.poster,
               fontSize: isVertical ? 60 : 72,
-              lineHeight: 0.96,
+              lineHeight: /[\u0900-\u097F]/.test(heroTitle || '') ? 1.24 : 0.96,
               color: '#F8FAFC',
-              textTransform: 'uppercase',
+              textTransform: /[\u0900-\u097F]/.test(heroTitle || '') ? 'none' : 'uppercase',
               textShadow: '0 8px 24px rgba(0,0,0,0.65)',
               maxWidth: isVertical ? '100%' : 920,
             }}

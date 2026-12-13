@@ -916,7 +916,7 @@ const GeoAtlasGraphic: React.FC<{
         style={{
           width: '100%',
           height: '100%',
-          transform: `perspective(1000px) rotateX(${interpolate(frame, [0, Math.max(1, durationInFrames)], [8, 13])}deg) scale(1.06)`,
+          transform: `perspective(1000px) rotateX(${interpolate(frame, [0, Math.max(1, durationInFrames)], [8, 13], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' })}deg) scale(1.06)`,
         }}
       >
         <svg

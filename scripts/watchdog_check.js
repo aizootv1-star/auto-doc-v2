@@ -63,7 +63,7 @@ if (!fs.existsSync(beatsPath)) {
 
 const doc = JSON.parse(fs.readFileSync(beatsPath, 'utf8'));
 const validStyles = new Set([
-  // 20 Core Legacy + Custom Studio Styles (118 + 1 PRAMAN REKHA™)
+  // 20 Core Legacy + Custom Studio Styles (118 + 1 PRAMAN REKHA™ = 119)
   '2d', '2.5d', '3d', 'network', 'quote',
   'dossier', 'candlestick', 'spreadsheet', 'evidence',
   'geomap', 'terminal', 'isometric', 'rivalry', 'archival',
@@ -540,7 +540,7 @@ for (const beat of beats) {
   }
 }
 if (isIdleSlate) skip('Gate 8 (Readcheck)', 'Idle slate.');
-else ok('Gate 8 (Readcheck & Safe-Zone)', 'All display texts fit reading speed & 150px safe-zone.');
+else ok('Gate 8 (Readcheck & Safe-Zone)', 'All display texts fit reading speed & 280px/182px safe-zones.');
 
 // Gate 9: Anti-PPT 3-Layer Visual Gate (Hero >= 48px, Backdrop Present, Zero Edge Arrows, Zero Emoji Stickers)
 const canvasCode = fs.readFileSync(path.join(ROOT, 'src', 'engine', 'InfiniteWorldCanvas.tsx'), 'utf8');

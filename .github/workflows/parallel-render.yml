@@ -1,4 +1,4 @@
-name: V6 Zero-Freeze 4K Cloud Factory
+name: V7.2 PRAMAN REKHA Cloud Factory
 
 on:
   workflow_dispatch:
@@ -89,7 +89,9 @@ jobs:
           PIXABAY_API_KEYS: ${{ secrets.PIXABAY_API_KEYS }}
           ELEVENLABSOFFICIAL_API_KEY: ${{ secrets.ELEVENLABSOFFICIAL_API_KEY }}
           VAULT_DIR: ${{ github.workspace }}/vault
-        run: .venv/bin/python scripts/cloud_preprocess.py
+        run: |
+          .venv/bin/python scripts/cloud_preprocess.py
+          .venv/bin/python scripts/earshot_qa.py public/master_audio.mp3
 
       - uses: pnpm/action-setup@v4
 

@@ -71,9 +71,9 @@ export const HeroChapterCard: React.FC<{
                 fontFamily: EDITORIAL_FONTS.mono,
                 fontSize: isVertical ? 24 : 26,
                 fontWeight: 800,
-                letterSpacing: 5,
+                letterSpacing: /[\u0900-\u097F]/.test(data?.actNumber ?? '') ? 0 : 5,
                 color: palette.accent,
-                textTransform: 'uppercase',
+                textTransform: /[\u0900-\u097F]/.test(data?.actNumber ?? '') ? 'none' : 'uppercase',
               }}
             >
               {data?.actNumber ?? 'CHAPTER'}
